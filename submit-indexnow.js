@@ -99,11 +99,12 @@ async function main() {
 
     const apiKey = getApiKey();
     const keyLocation = `https://${HOST}/${KEY_FILE}`;
-    const urlList = getUrlsFromSitemap();
+    const cliUrls = process.argv.slice(2).map(u => u.trim()).filter(u => /^https?:\/\//i.test(u));
+    const urlList = cliUrls.length > 0 ? Array.from(new Set(cliUrls)) : getUrlsFromSitemap();
 
     console.log(`🔑 验证密钥凭证: ${apiKey}`);
     console.log(`📍 密钥验证位置: ${keyLocation}`);
-    console.log(`📋 从 sitemap.xml 提取到 ${urlList.length} 个独立 URL：`);
+    console.log(`📋 ${cliUrls.length > 0 ? '通过命令行指定提交' : '从 sitemap.xml 提取到'} ${urlList.length} 个独立 URL：`);
     urlList.slice(0, 5).forEach(u => console.log(`   - ${u}`));
     if (urlList.length > 5) {
       console.log(`   ... 以及其他 ${urlList.length - 5} 个页面`);
