@@ -35,22 +35,32 @@ if (!fs.existsSync('go.html')) {
   }
 }
 
-// 1.1 Check 302 Redirection Configuration Files
-console.log('Checking 302 redirection configuration files (_redirects, nginx-redirects.conf)...');
+// 1.1 Check 301 & 302 Redirection Configuration Files (_redirects, nginx-redirects.conf)
+console.log('Checking 301/302 redirection configuration files (_redirects, nginx-redirects.conf)...');
 if (!fs.existsSync('_redirects')) {
-  console.error(`❌ Missing _redirects configuration for Cloudflare Pages / Netlify!`);
+  console.error(`❌ Missing _redirects configuration for Cloudflare Pages!`);
   failed = true;
+} else {
+  const redirectsContent = fs.readFileSync('_redirects', 'utf8');
+  if (!/\/index\.html\s+\/\s+301/i.test(redirectsContent)) {
+    console.error(`❌ [_redirects] Missing 301 rule for /index.html -> /`);
+    failed = true;
+  }
+  if (!/https:\/\/www\.jichangbianli\.org\/\*\s+https:\/\/jichangbianli\.org\/:splat\s+301/i.test(redirectsContent)) {
+    console.error(`❌ [_redirects] Missing 301 rule for www.jichangbianli.org -> jichangbianli.org`);
+    failed = true;
+  }
 }
 if (!fs.existsSync('nginx-redirects.conf')) {
   console.error(`❌ Missing nginx-redirects.conf configuration for VPS / BT-Panel!`);
   failed = true;
 }
 
-// 1.2 Check robots.txt for Bing/Google Compliance
+// 1.2 Check robots.txt for /go/ crawl protection & Sitemap declaration
 console.log('Checking robots.txt compliance...');
 const robotsContent = fs.readFileSync('robots.txt', 'utf8');
-if (/Disallow:\s*(\/go|\/go\.html)/i.test(robotsContent)) {
-  console.error(`❌ [robots.txt] Contains Disallow for /go or /go.html (Violates Bing Webmaster guidelines)!`);
+if (!/Disallow:\s*\/go\//i.test(robotsContent)) {
+  console.error(`❌ [robots.txt] Missing Disallow: /go/ rule!`);
   failed = true;
 }
 
@@ -112,8 +122,8 @@ for (const f of htmlFiles) {
     failed = true;
   }
 
-  // Ensure all /go.html links have proper rel="nofollow sponsored noopener noreferrer" and valid id
-  const goLinkMatches = content.match(/<a\s+[^>]*href=["']\/go\.html\?id=([^"']+)["'][^>]*>/gi) || [];
+  // Ensure all /go/* links have proper rel="nofollow noopener noreferrer" target="_blank" and valid id
+  const goLinkMatches = content.match(/<a\s+[^>]*href=["']\/go\/([^"'?#]+)["'][^>]*>/gi) || [];
   const validGoIds = [
     'huanqiuti', 'dalaoyun', 'liulianyun', 'yunjiexian', 'shandianshu',
     'shenxing', 'kexinyun', 'kosing', 'sujie', 'kuaili', 'edgenode',
@@ -121,21 +131,31 @@ for (const f of htmlFiles) {
     'tg-huanqiuti'
   ];
   for (const aTag of goLinkMatches) {
-    const idMatch = aTag.match(/href=["']\/go\.html\?id=([^"']+)["']/i);
+    const idMatch = aTag.match(/href=["']\/go\/([^"'?#]+)["']/i);
     if (idMatch && !validGoIds.includes(idMatch[1].toLowerCase())) {
       console.error(`❌ [${f}] Invalid or unregistered go id: ${idMatch[1]}`);
       failed = true;
     }
     const relMatch = aTag.match(/rel=["']([^"']+)["']/i);
-    if (!relMatch || !relMatch[1].includes('nofollow') || !relMatch[1].includes('sponsored')) {
-      console.error(`❌ [${f}] /go.html link missing rel="nofollow sponsored": ${aTag}`);
+    if (!relMatch || !relMatch[1].includes('nofollow') || !relMatch[1].includes('noopener') || !relMatch[1].includes('noreferrer')) {
+      console.error(`❌ [${f}] /go/* link missing rel="nofollow noopener noreferrer": ${aTag}`);
+      failed = true;
+    }
+    if (!/target=["']_blank["']/i.test(aTag)) {
+      console.error(`❌ [${f}] /go/* link missing target="_blank": ${aTag}`);
       failed = true;
     }
   }
 
-  const tg = content.match(/https?:\/\/t\.me\/(?!huanqiuti8899)[^\s"'<>]+/i);
+  const legacyGoLinks = content.match(/\/go\.html\?id=/i);
+  if (legacyGoLinks) {
+    console.error(`❌ [${f}] Still contains legacy /go.html?id= link!`);
+    failed = true;
+  }
+
+  const tg = content.match(/https?:\/\/t\.me\/[^\s"'<>]+/i);
   if (tg) {
-    console.error(`❌ [${f}] Contains unauthorized Telegram link: ${tg[0]}`);
+    console.error(`❌ [${f}] Contains direct Telegram link without /go/tg-* wrapper: ${tg[0]}`);
     failed = true;
   }
 
@@ -146,11 +166,11 @@ for (const f of htmlFiles) {
     failed = true;
   }
 
-  // G. Check for 404 dead links on internal references
+  // G. Check for 404 dead links on internal references (excluding /go/* 302 routes)
   const internalHrefs = content.match(/href="(\/[^"#?]+)/g) || [];
   internalHrefs.forEach(h => {
     const rawPath = h.replace('href="/', '').trim();
-    if (rawPath && !rawPath.startsWith('http')) {
+    if (rawPath && !rawPath.startsWith('http') && !rawPath.startsWith('go/')) {
       const filePath = path.join(__dirname, rawPath);
       if (!fs.existsSync(filePath)) {
         console.error(`❌ [${f}] Dead internal link: /${rawPath} does not exist!`);
