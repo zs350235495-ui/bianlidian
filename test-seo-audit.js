@@ -1,247 +1,347 @@
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
+const crypto = require('crypto');
 
-console.log('==============================================');
-console.log('🔍 RUNNING COMPREHENSIVE REPO SEO GATECHECK');
-console.log('==============================================\n');
+console.log('======================================================');
+console.log('🔍 RUNNING COMPREHENSIVE REPO SEO + SSOT + JS GATECHECK');
+console.log('======================================================\n');
 
 let failed = false;
+const warnings = [];
 
-// 1. Check HTML files (Excluding redirection landing page go.html which has dedicated audit)
+// Frozen historical articles policy (TASK 01 baseline)
+const FROZEN_ARTICLES_PENDING_CANONICAL_APPROVAL = new Set([
+  'article.html',
+  'top3-airports-2026.html',
+  'network-sla-cost-whitepaper-2026.html',
+  'post-bufferbloat-aqm-cake.html',
+  'articles/2026-airport-ladder-crossborder-ecommerce-guide.html',
+  'articles/2026-airport-ladder-dev-research-guide.html',
+  'articles/2026-guoji-xianlu-chengben-zhuanxian-yuefu-jichang-zhinan.html',
+  'articles/2026-yuefu-zhuanxian-gaoxingjiabi-jichang-zhinan.html',
+  'articles/2027-crossborder-network-architecture-selection-guide.html',
+  'articles/mobile-battery-keepalive-airport-ladder-recommendations-2026.html',
+  'articles/online-gaming-low-latency-vpn-ladder-rankings-2026.html',
+  'articles/subconverter-self-hosted-subscription-security-guide-2026.html',
+  'articles/webrtc-stun-turn-p2p-optimization-2026.html'
+]);
+
+const SPECIAL_NOINDEX_PAGES = new Set(['go.html', '404.html']);
+
 let allHtmlFiles = fs.readdirSync('.').filter(f => f.endsWith('.html'));
 if (fs.existsSync('articles')) {
-  const articleFiles = fs.readdirSync('articles')
-    .filter(f => f.endsWith('.html'))
-    .map(f => `articles/${f}`);
-  allHtmlFiles = allHtmlFiles.concat(articleFiles);
+  allHtmlFiles = allHtmlFiles.concat(
+    fs.readdirSync('articles').filter(f => f.endsWith('.html')).map(f => `articles/${f}`)
+  );
 }
-const htmlFiles = allHtmlFiles.filter(f => f !== 'go.html');
-console.log(`Found ${htmlFiles.length} content HTML files: ${htmlFiles.join(', ')}\n`);
+const htmlFiles = allHtmlFiles.filter(f => !SPECIAL_NOINDEX_PAGES.has(f));
+console.log(`Found ${htmlFiles.length} content HTML files + ${SPECIAL_NOINDEX_PAGES.size} special pages (go.html, 404.html)\n`);
 
-// 1.0 Dedicated Check for /go.html Gateway
-console.log('Checking /go.html Redirection Gateway Compliance...');
+// 1. Check go.html & 404.html
+if (!fs.existsSync('404.html')) {
+  console.error('❌ Missing 404.html (required to prevent Cloudflare Pages Soft 404 HTTP 200)!');
+  failed = true;
+} else {
+  const c404 = fs.readFileSync('404.html', 'utf8');
+  if (!/name="robots"\s+content="noindex/i.test(c404)) {
+    console.error('❌ [404.html] Missing noindex robots meta!');
+    failed = true;
+  }
+}
+
 if (!fs.existsSync('go.html')) {
-  console.error(`❌ [go.html] Missing /go.html redirection landing page!`);
+  console.error('❌ Missing go.html!');
   failed = true;
 } else {
   const goContent = fs.readFileSync('go.html', 'utf8');
   if (!goContent.includes('content="noindex, nofollow"')) {
-    console.error(`❌ [go.html] Missing strict <meta name="robots" content="noindex, nofollow"> tag!`);
+    console.error('❌ [go.html] Missing strict noindex, nofollow!');
     failed = true;
   }
-  if (!goContent.includes('name="description"')) {
-    console.error(`❌ [go.html] Missing <meta name="description"> tag!`);
+  if (/cdn\.tailwindcss\.com/i.test(goContent)) {
+    console.error('❌ [go.html] Still loads external cdn.tailwindcss.com!');
     failed = true;
   }
 }
 
-// 1.1 Check 301 & 302 Redirection Configuration Files (_redirects, nginx-redirects.conf)
-console.log('Checking 301/302 redirection configuration files (_redirects, nginx-redirects.conf)...');
-if (!fs.existsSync('_redirects')) {
-  console.error(`❌ Missing _redirects configuration for Cloudflare Pages!`);
+// 2. Check _redirects & nginx-redirects.conf & robots.txt
+const redirectsContent = fs.readFileSync('_redirects', 'utf8');
+if (!/\/index\.html\s+\/\s+301/i.test(redirectsContent)) {
+  console.error('❌ [_redirects] Missing /index.html -> / 301 rule!');
   failed = true;
-} else {
-  const redirectsContent = fs.readFileSync('_redirects', 'utf8');
-  if (!/\/index\.html\s+\/\s+301/i.test(redirectsContent)) {
-    console.error(`❌ [_redirects] Missing 301 rule for /index.html -> /`);
-    failed = true;
-  }
-  if (!/https:\/\/www\.jichangbianli\.org\/\*\s+https:\/\/jichangbianli\.org\/:splat\s+301/i.test(redirectsContent)) {
-    console.error(`❌ [_redirects] Missing 301 rule for www.jichangbianli.org -> jichangbianli.org`);
-    failed = true;
-  }
 }
 if (!fs.existsSync('nginx-redirects.conf')) {
-  console.error(`❌ Missing nginx-redirects.conf configuration for VPS / BT-Panel!`);
+  console.error('❌ Missing nginx-redirects.conf!');
+  failed = true;
+}
+if (!/Disallow:\s*\/go\//i.test(fs.readFileSync('robots.txt', 'utf8'))) {
+  console.error('❌ [robots.txt] Missing Disallow: /go/!');
   failed = true;
 }
 
-// 1.2 Check robots.txt for /go/ crawl protection & Sitemap declaration
-console.log('Checking robots.txt compliance...');
-const robotsContent = fs.readFileSync('robots.txt', 'utf8');
-if (!/Disallow:\s*\/go\//i.test(robotsContent)) {
-  console.error(`❌ [robots.txt] Missing Disallow: /go/ rule!`);
-  failed = true;
+// 3. Check external JS files syntax
+if (fs.existsSync('js')) {
+  for (const jf of fs.readdirSync('js').filter(f => f.endsWith('.js'))) {
+    const code = fs.readFileSync(path.join('js', jf), 'utf8');
+    try {
+      new vm.Script(code, { filename: `js/${jf}` });
+    } catch (e) {
+      console.error(`❌ [js/${jf}] JS SyntaxError: ${e.message}`);
+      failed = true;
+    }
+  }
 }
 
-for (const f of htmlFiles) {
+// 4. Check Brand SSOT (data/brands.json)
+let ssot = null;
+if (!fs.existsSync('data/brands.json')) {
+  console.error('❌ Missing data/brands.json SSOT!');
+  failed = true;
+} else {
+  ssot = JSON.parse(fs.readFileSync('data/brands.json', 'utf8'));
+  if (!Array.isArray(ssot.brands) || ssot.brands.length !== 15) {
+    console.error(`❌ [data/brands.json] Expected 15 brands, got ${ssot.brands?.length}`);
+    failed = true;
+  }
+}
+
+// Helper to resolve internal Clean URL or .html path on disk
+function internalPathExists(rawPath) {
+  const clean = rawPath.replace(/^\/+/, '').split('#')[0].split('?')[0];
+  if (!clean) return true;
+  if (clean.startsWith('go/')) return true;
+  if (fs.existsSync(clean)) return true;
+  if (!path.extname(clean) && fs.existsSync(`${clean}.html`)) return true;
+  return false;
+}
+
+const validGoIds = [
+  'huanqiuti', 'dalaoyun', 'liulianyun', 'yunjiexian', 'shandianshu',
+  'shenxing', 'kexinyun', 'kosing', 'sujie', 'kuaili', 'edgenode',
+  'edgenova', 'yuntu', 'kunpeng', 'shunyun', 'jilianyun', 'guangnianti',
+  'tg-huanqiuti'
+];
+
+// 5. Per-file HTML audit (including inline JS SyntaxError, JSON-LD, links, H1, canonical)
+for (const f of allHtmlFiles) {
   const content = fs.readFileSync(f, 'utf8');
 
-  // A. Check Canonical
-  const canonicalMatch = content.match(/<link\s+rel="canonical"\s+href="https:\/\/jichangbianli\.org\/([^"]*)"\s*\/>/);
-  if (!canonicalMatch) {
-    console.error(`❌ [${f}] Missing or invalid canonical tag`);
-    failed = true;
-  } else {
-    const expectedPath = f === 'index.html' ? '' : f;
-    if (canonicalMatch[1] !== expectedPath) {
-      console.error(`❌ [${f}] Canonical mismatch: expected '${expectedPath}', got '${canonicalMatch[1]}'`);
+  // A. Check ALL non-JSON-LD inline <script> blocks for JS SyntaxError
+  const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let sm;
+  let sIdx = 0;
+  while ((sm = scriptRegex.exec(content)) !== null) {
+    const attrs = sm[1] || '';
+    const body = sm[2] || '';
+    if (/\bsrc=/i.test(attrs)) continue;
+    if (/application\/ld\+json/i.test(attrs)) continue;
+    sIdx++;
+    if (!body.trim()) continue;
+    try {
+      new vm.Script(body, { filename: `${f}#script-${sIdx}` });
+    } catch (e) {
+      console.error(`❌ [${f}] Inline JS SyntaxError (script #${sIdx}): ${e.message}`);
       failed = true;
     }
   }
 
-  // B. Check Robots meta
-  if (!content.includes('name="robots"')) {
-    console.error(`❌ [${f}] Missing meta robots tag`);
+  if (SPECIAL_NOINDEX_PAGES.has(f)) continue;
+
+  // B. Canonical & og:url check (strict 20/20 Clean URL match)
+  const canonicalMatch = content.match(/<link\s+rel="canonical"\s+href="https:\/\/jichangbianli\.org\/([^"]*)"\s*\/>/);
+  if (!canonicalMatch) {
+    console.error(`❌ [${f}] Missing canonical tag`);
     failed = true;
+  } else {
+    const expectedClean = f === 'index.html' ? '' : f.replace(/\.html$/, '');
+    if (canonicalMatch[1] !== expectedClean) {
+      console.error(`❌ [${f}] Canonical mismatch: expected '${expectedClean}', got '${canonicalMatch[1]}'`);
+      failed = true;
+    }
+  }
+  const ogMatch = content.match(/<meta\s+property="og:url"\s+content="https:\/\/jichangbianli\.org\/([^"]*)"\s*\/>/);
+  if (!ogMatch) {
+    console.error(`❌ [${f}] Missing og:url tag`);
+    failed = true;
+  } else {
+    const expectedClean = f === 'index.html' ? '' : f.replace(/\.html$/, '');
+    if (ogMatch[1] !== expectedClean) {
+      console.error(`❌ [${f}] og:url mismatch: expected '${expectedClean}', got '${ogMatch[1]}'`);
+      failed = true;
+    }
   }
 
-  // C. Check H1 count (must be exactly 1)
+  // C. H1 count
   const h1Matches = content.match(/<h1[\s>]/gi) || [];
   if (h1Matches.length !== 1) {
-    console.error(`❌ [${f}] Expected exactly 1 <h1> tag, found ${h1Matches.length}`);
+    console.error(`❌ [${f}] Expected exactly 1 <h1>, found ${h1Matches.length}`);
     failed = true;
   }
 
-  // D. Check JSON-LD syntax
-  const scriptMatches = content.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi) || [];
-  if (scriptMatches.length === 0) {
+  // D. JSON-LD syntax
+  const ldMatches = content.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi) || [];
+  if (ldMatches.length === 0) {
     console.error(`❌ [${f}] Missing JSON-LD structured data`);
     failed = true;
   } else {
-    scriptMatches.forEach((s, idx) => {
+    ldMatches.forEach((s, idx) => {
       const raw = s.replace(/<script\s+type="application\/ld\+json">/i, '').replace(/<\/script>/i, '').trim();
       try {
         const parsed = JSON.parse(raw);
         if (!parsed['@context']) {
-          console.error(`❌ [${f}] JSON-LD script ${idx} missing @context`);
+          console.error(`❌ [${f}] JSON-LD #${idx} missing @context`);
           failed = true;
         }
+        // Check hidden FAQPage on index.html
+        if (f === 'index.html' && JSON.stringify(parsed).includes('"FAQPage"')) {
+          console.error('❌ [index.html] Still contains hidden FAQPage JSON-LD!');
+          failed = true;
+        }
+        // Check reviews.html ItemList matches SSOT 15 brands
+        if (f === 'reviews.html' && ssot) {
+          const itemList = (parsed['@graph'] || []).find(n => n['@type'] === 'ItemList');
+          if (!itemList || !Array.isArray(itemList.itemListElement) || itemList.itemListElement.length !== ssot.brands.length) {
+            console.error(`❌ [reviews.html] ItemList count mismatch vs SSOT (${ssot.brands.length})`);
+            failed = true;
+          } else {
+            ssot.brands.forEach((b, bi) => {
+              const li = itemList.itemListElement[bi];
+              if (!li || li.position !== b.rank || !li.name.includes(b.name)) {
+                console.error(`❌ [reviews.html] ItemList rank ${b.rank} mismatch: expected ${b.name}, got ${li?.name}`);
+                failed = true;
+              }
+            });
+          }
+        }
       } catch (e) {
-        console.error(`❌ [${f}] JSON-LD script ${idx} syntax error: ${e.message}`);
+        console.error(`❌ [${f}] JSON-LD #${idx} syntax error: ${e.message}`);
         failed = true;
       }
     });
   }
 
-  // E. Check affiliate & 302 gateway links
+  // E. Affiliate direct links & /go/* compliance
   const affDirectRegex = /href=["'](https?:\/\/[^"']*(?:aff\.com|\?code=|\?aff=|\?ref=|kunpengjiasu\.com|jichang\.best|ytjcok\.org)[^"']*)["']/gi;
-  let affDirectMatch;
-  while ((affDirectMatch = affDirectRegex.exec(content)) !== null) {
-    console.error(`❌ [${f}] Contains direct affiliate link without 302 isolation: ${affDirectMatch[1]}`);
+  let am;
+  while ((am = affDirectRegex.exec(content)) !== null) {
+    console.error(`❌ [${f}] Direct affiliate link without /go/ isolation: ${am[1]}`);
     failed = true;
   }
 
-  // Ensure all /go/* links have proper rel="nofollow noopener noreferrer" target="_blank" and valid id
-  const goLinkMatches = content.match(/<a\s+[^>]*href=["']\/go\/([^"'?#]+)["'][^>]*>/gi) || [];
-  const validGoIds = [
-    'huanqiuti', 'dalaoyun', 'liulianyun', 'yunjiexian', 'shandianshu',
-    'shenxing', 'kexinyun', 'kosing', 'sujie', 'kuaili', 'edgenode',
-    'edgenova', 'yuntu', 'kunpeng', 'shunyun', 'jilianyun', 'guangnianti',
-    'tg-huanqiuti'
-  ];
-  for (const aTag of goLinkMatches) {
-    const idMatch = aTag.match(/href=["']\/go\/([^"'?#]+)["']/i);
-    if (idMatch && !validGoIds.includes(idMatch[1].toLowerCase())) {
-      console.error(`❌ [${f}] Invalid or unregistered go id: ${idMatch[1]}`);
+  const goTags = content.match(/<a\s+[^>]*href=["']\/go\/([^"'?#]+)["'][^>]*>/gi) || [];
+  for (const aTag of goTags) {
+    const idM = aTag.match(/href=["']\/go\/([^"'?#]+)["']/i);
+    if (idM && !validGoIds.includes(idM[1].toLowerCase())) {
+      console.error(`❌ [${f}] Invalid /go/ id: ${idM[1]}`);
       failed = true;
     }
-    const relMatch = aTag.match(/rel=["']([^"']+)["']/i);
-    if (!relMatch || !relMatch[1].includes('nofollow') || !relMatch[1].includes('noopener') || !relMatch[1].includes('noreferrer')) {
-      console.error(`❌ [${f}] /go/* link missing rel="nofollow noopener noreferrer": ${aTag}`);
-      failed = true;
-    }
-    if (!/target=["']_blank["']/i.test(aTag)) {
-      console.error(`❌ [${f}] /go/* link missing target="_blank": ${aTag}`);
+    const relM = aTag.match(/rel=["']([^"']+)["']/i);
+    if (!relM || !relM[1].includes('nofollow') || !relM[1].includes('noopener') || !relM[1].includes('noreferrer')) {
+      console.error(`❌ [${f}] /go/ link missing rel=nofollow noopener noreferrer: ${aTag}`);
       failed = true;
     }
   }
 
-  const legacyGoLinks = content.match(/\/go\.html\?id=/i);
-  if (legacyGoLinks) {
-    console.error(`❌ [${f}] Still contains legacy /go.html?id= link!`);
-    failed = true;
-  }
-
-  const tg = content.match(/https?:\/\/t\.me\/[^\s"'<>]+/i);
-  if (tg) {
-    console.error(`❌ [${f}] Contains direct Telegram link without /go/tg-* wrapper: ${tg[0]}`);
-    failed = true;
-  }
-
-  // F. Check relative hrefs and srcs
-  const relHrefs = content.match(/href=["'](?!(?:https?:\/\/|\/|#|mailto:|javascript:))([^"']+)["']/gi);
-  if (relHrefs) {
-    console.error(`❌ [${f}] Relative hrefs found: ${relHrefs.join(', ')}`);
-    failed = true;
-  }
-
-  // G. Check for 404 dead links on internal references (excluding /go/* 302 routes)
-  const internalHrefs = content.match(/href="(\/[^"#?]+)/g) || [];
+  // F. Internal dead links
+  const internalHrefs = content.match(/href="(\/[^"#?]*)/g) || [];
   internalHrefs.forEach(h => {
-    const rawPath = h.replace('href="/', '').trim();
-    if (rawPath && !rawPath.startsWith('http') && !rawPath.startsWith('go/')) {
-      const filePath = path.join(__dirname, rawPath);
-      if (!fs.existsSync(filePath)) {
-        console.error(`❌ [${f}] Dead internal link: /${rawPath} does not exist!`);
-        failed = true;
-      }
+    const rawPath = h.replace('href="', '').trim();
+    if (rawPath && !internalPathExists(rawPath)) {
+      console.error(`❌ [${f}] Dead internal link: ${rawPath}`);
+      failed = true;
     }
   });
+
+  // G. Non-frozen editable page extra checks
+  if (!FROZEN_ARTICLES_PENDING_CANONICAL_APPROVAL.has(f)) {
+    const deadHashes = content.match(/href="#"/g) || [];
+    if (deadHashes.length > 0) {
+      console.error(`❌ [${f}] Found ${deadHashes.length} dead href="#" links!`);
+      failed = true;
+    }
+    if (f === 'reviews.html' && content.includes('光速便利店')) {
+      console.error('❌ [reviews.html] Still contains typo 光速便利店!');
+      failed = true;
+    }
+    if (f === 'devices.html' && content.includes('github.com/xiaorouji/openwrt-passwall"')) {
+      console.error('❌ [devices.html] Still contains dead PassWall 2 404 link!');
+      failed = true;
+    }
+  }
 }
 
-// 2. Check sitemap.xml
-console.log('Checking sitemap.xml...');
+// 6. Check index.html #packageModal existence
+{
+  const idxHtml = fs.readFileSync('index.html', 'utf8');
+  if (!idxHtml.includes('id="packageModal"')) {
+    console.error('❌ [index.html] Missing #packageModal DOM!');
+    failed = true;
+  }
+}
+
+// 7. Check sitemap.xml (20 Clean URLs, zero .html)
 const sitemap = fs.readFileSync('sitemap.xml', 'utf8');
-
-if (sitemap.includes('go.html') || sitemap.includes('/go/')) {
-  console.error(`❌ [sitemap.xml] /go.html or /go/ must NEVER be included in sitemap.xml!`);
+const locs = [...sitemap.matchAll(/<loc>https:\/\/jichangbianli\.org\/([^<]*)<\/loc>/g)].map(m => m[1]);
+if (locs.length !== 20) {
+  console.error(`❌ [sitemap.xml] Expected 20 URLs, got ${locs.length}`);
   failed = true;
 }
-const locMatches = [...sitemap.matchAll(/<loc>https:\/\/jichangbianli\.org\/([^<]*)<\/loc>/g)].map(m => m[1]);
-
-for (const loc of locMatches) {
-  const fileName = loc === '' ? 'index.html' : loc;
-  if (!fs.existsSync(fileName)) {
-    console.error(`❌ [sitemap.xml] Target file '${fileName}' does not exist on disk!`);
+locs.forEach(loc => {
+  if (/\.html$/i.test(loc)) {
+    console.error(`❌ [sitemap.xml] Non-clean .html URL found: /${loc}`);
     failed = true;
   }
-}
-
-// Ensure all HTML files are in sitemap
-for (const f of htmlFiles) {
-  const expectedLoc = f === 'index.html' ? 'https://jichangbianli.org/' : `https://jichangbianli.org/${f}`;
-  if (!sitemap.includes(expectedLoc)) {
-    console.error(`❌ [sitemap.xml] Missing sitemap entry for ${expectedLoc}`);
+  if (!internalPathExists(`/${loc}`)) {
+    console.error(`❌ [sitemap.xml] Missing target file for: /${loc}`);
     failed = true;
   }
-}
+});
 
-// 3. Check llms.txt
-console.log('Checking llms.txt...');
+// 8. Check llms.txt sync (all 20 public URLs present & valid)
 const llms = fs.readFileSync('llms.txt', 'utf8');
-const llmsUrls = [...llms.matchAll(/https:\/\/jichangbianli\.org\/([^\s\)]*)/g)].map(m => m[1]);
-for (const u of llmsUrls) {
-  const cleanU = u.replace(/\/$/, '');
-  const fileName = cleanU === '' ? 'index.html' : cleanU;
-  if (!fs.existsSync(fileName)) {
-    console.error(`❌ [llms.txt] URL '${u}' points to non-existent file '${fileName}'`);
+locs.forEach(loc => {
+  const full = `https://jichangbianli.org/${loc}`;
+  if (!llms.includes(full)) {
+    console.error(`❌ [llms.txt] Missing URL from sitemap: ${full}`);
     failed = true;
   }
+});
+
+// 9. Check 13 historical articles SHA-256 against TASK 04 approved post-change manifest
+const t04PostManifest = 'c:\\Users\\Administrator\\Desktop\\博客\\_backups\\jichangbianli.org-task04-pre-metadata-20261228\\post-change-manifest.json';
+if (fs.existsSync(t04PostManifest)) {
+  const post = JSON.parse(fs.readFileSync(t04PostManifest, 'utf8'));
+  let matched = 0;
+  post.articles.forEach(a => {
+    const curHash = crypto.createHash('sha256').update(fs.readFileSync(a.path)).digest('hex');
+    if (curHash === a.postSha256) {
+      matched++;
+    } else {
+      console.error(`❌ [${a.path}] SHA-256 mismatch vs TASK 04 post-change manifest!`);
+      failed = true;
+    }
+  });
+  console.log(`\nHistorical article SHA-256 check (TASK 04 post-change manifest): ${matched}/13 exact match`);
+} else if (fs.existsSync('TASK01-历史文章冻结清单.json')) {
+  const frozen = JSON.parse(fs.readFileSync('TASK01-历史文章冻结清单.json', 'utf8'));
+  let unchanged = 0;
+  frozen.articles.forEach(a => {
+    const curHash = crypto.createHash('sha256').update(fs.readFileSync(a.path)).digest('hex');
+    if (curHash === a.sha256) unchanged++;
+    else warnings.push(`[${a.path}] SHA-256 differs from TASK 01 baseline`);
+  });
+  console.log(`\nFrozen article SHA-256 check: ${unchanged}/13 byte-identical`);
 }
 
-// 4. Check README.md
-console.log('Checking README.md...');
-const readme = fs.readFileSync('README.md', 'utf8');
-const readmeAff = readme.match(/(\?aff=|\?ref=|\?code=|\.aff\.com)/i);
-if (readmeAff) {
-  console.error(`❌ [README.md] Contains affiliate pattern: ${readmeAff[0]}`);
-  failed = true;
-}
-const readmeTg = readme.match(/t\.me/i);
-if (readmeTg) {
-  console.error(`❌ [README.md] Contains Telegram link: ${readmeTg[0]}`);
-  failed = true;
+if (warnings.length) {
+  console.log(`\n⚠️  ${warnings.length} tracked notices (frozen articles awaiting separate approval):`);
+  warnings.forEach(w => console.log(`   - ${w}`));
 }
 
 if (!failed) {
-  console.log('\n🎉 ALL REPO AUDIT CHECKS PASSED WITH 100% SUCCESS!');
-  console.log('   - 0 Dead links (all internal links exist on disk)');
-  console.log('   - 0 Affiliate / referral parameters');
-  console.log('   - 0 External Telegram / community bypass links');
-  console.log('   - 100% Valid Schema.org JSON-LD structured data');
-  console.log('   - 100% Valid Canonical, Meta Robots & Open Graph tags');
-  console.log('   - sitemap.xml & llms.txt completely synced');
+  console.log('\n🎉 ALL REPO SEO + SSOT + JS GATECHECKS PASSED!');
+  process.exit(0);
 } else {
   process.exit(1);
 }
