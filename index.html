@@ -840,8 +840,8 @@
           </div>
           <!-- Horizontal Tabs with right-edge scroll fade hint -->
           <div class="relative">
-            <div id="modalBrandTabs" class="flex items-center gap-1 bg-oat/60 p-1.5 rounded-xl border border-oat overflow-x-auto no-scrollbar max-w-full pr-8"></div>
-            <div id="modalTabsFade" class="pointer-events-none absolute top-0 right-0 bottom-0 w-10 rounded-r-xl modal-tabs-fade transition-opacity" aria-hidden="true"></div>
+            <div id="modalBrandTabs" class="flex items-center gap-1 bg-oat/60 p-1.5 rounded-xl border border-oat overflow-x-auto no-scrollbar max-w-full pr-10"></div>
+            <div id="modalTabsFade" class="pointer-events-none absolute top-0 right-0 bottom-0 w-6 rounded-r-xl modal-tabs-fade transition-opacity" aria-hidden="true"></div>
           </div>
         </div>
 
@@ -958,8 +958,31 @@
 
       function syncModalTabsFade() {
         if (!tabsEl || !tabsFadeEl) return;
-        const canScroll = tabsEl.scrollWidth - tabsEl.clientWidth - tabsEl.scrollLeft > 6;
+        const canScroll = tabsEl.scrollWidth - tabsEl.clientWidth - tabsEl.scrollLeft > 4;
         tabsFadeEl.style.opacity = canScroll ? '1' : '0';
+      }
+
+      function positionActiveModalTab(brandId) {
+        if (!tabsEl) return;
+        const activeTab = tabsEl.querySelector(`button[data-brand-id="${brandId}"]`);
+        if (!activeTab) return;
+        const maxScroll = Math.max(0, tabsEl.scrollWidth - tabsEl.clientWidth);
+        if (maxScroll === 0) {
+          tabsEl.scrollLeft = 0;
+          syncModalTabsFade();
+          return;
+        }
+        const fadeW = tabsFadeEl ? (tabsFadeEl.offsetWidth || 24) : 24;
+        const safeRightPad = fadeW + 8;
+        // Center active tab, then clamp so its right edge clears the fade overlay when scrollable
+        let targetLeft = activeTab.offsetLeft - Math.max(0, (tabsEl.clientWidth - activeTab.offsetWidth) / 2);
+        targetLeft = Math.max(0, Math.min(maxScroll, targetLeft));
+        const activeRight = activeTab.offsetLeft + activeTab.offsetWidth;
+        if (targetLeft < maxScroll && activeRight > targetLeft + tabsEl.clientWidth - safeRightPad) {
+          targetLeft = Math.min(maxScroll, activeRight - tabsEl.clientWidth + safeRightPad);
+        }
+        tabsEl.scrollLeft = Math.round(targetLeft);
+        syncModalTabsFade();
       }
 
       if (tabsEl) {
@@ -977,10 +1000,8 @@
             tabsEl.querySelectorAll('button[data-brand-id]').forEach(btn => {
               btn.classList.add('min-h-[40px]', 'px-3.5');
             });
-            const activeTab = tabsEl.querySelector(`button[data-brand-id="${brandId}"]`);
-            if (activeTab && typeof activeTab.scrollIntoView === 'function') {
-              activeTab.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
-            }
+            positionActiveModalTab(brandId);
+            requestAnimationFrame(() => positionActiveModalTab(brandId));
           }
 
           // Eliminate duplicate top coupon button when every plan card already renders its own button
@@ -1058,6 +1079,67 @@
         return m ? Number(m[1]) : null;
       }
 
+      function parsePriceNumber(val) {
+        if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+        const m = String(val == null ? '' : val).replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+        return m ? Number(m[1]) : null;
+      }
+
+      // Independent plan-level discount verification (F-04): never assume brand.discountPercent applies to every plan
+      function computePlanDiscountInfo(brand, plan, usePlanPrices) {
+        const priceNum = usePlanPrices
+          ? parsePriceNumber(plan && plan.price)
+          : parsePriceNumber(brand && brand.monthlyStartPrice);
+        const origNum = usePlanPrices
+          ? parsePriceNumber(plan && plan.orig)
+          : parsePriceNumber(brand && brand.monthlyOriginalPrice);
+        const brandPct = (brand && typeof brand.discountPercent === 'number' && brand.discountPercent > 0)
+          ? brand.discountPercent
+          : null;
+
+        if (priceNum === null || origNum === null || origNum <= 0 || priceNum <= 0) {
+          return { status: 'unknown', label: '', title: '', actualPct: null, brandPct, diff: null };
+        }
+        if (priceNum >= origNum) {
+          return { status: 'no-discount', label: '', title: '', actualPct: 100, brandPct, diff: null };
+        }
+        const actualPct = Number(((priceNum / origNum) * 100).toFixed(2));
+        const foldNum = Number((actualPct / 10).toFixed(1));
+        const foldStr = Number.isInteger(foldNum) ? String(foldNum) : foldNum.toFixed(1);
+
+        if (brandPct !== null) {
+          const expectedPrice = origNum * (brandPct / 100);
+          const diff = Number((priceNum - expectedPrice).toFixed(2));
+          if (Math.abs(diff) <= 0.05) {
+            return {
+              status: 'consistent',
+              label: ` · ${brandPct / 10} 折`,
+              title: `已核验与品牌折扣口径一致（原价 ¥${origNum.toFixed(2)} × ${brandPct}% = ¥${expectedPrice.toFixed(2)}，实算 ${actualPct}%）`,
+              actualPct,
+              brandPct,
+              diff
+            };
+          }
+          return {
+            status: 'mismatch',
+            label: ' · 折扣待核验',
+            title: `折扣口径不一致：原价 ¥${origNum.toFixed(2)} / 现价 ¥${priceNum.toFixed(2)}（实算约 ${foldStr} 折），与品牌级 ${brandPct / 10} 折（¥${expectedPrice.toFixed(2)}）存在偏差，请以官网为准`,
+            actualPct,
+            brandPct,
+            diff
+          };
+        }
+        return {
+          status: 'computed-no-brand-pct',
+          label: Number.isInteger(actualPct / 10) ? ` · ${foldStr} 折` : ` · 约 ${foldStr} 折`,
+          title: `按当前套餐原价 ¥${origNum.toFixed(2)} 与现价 ¥${priceNum.toFixed(2)} 实算（品牌无统一折扣标记，待官网核验）`,
+          actualPct,
+          brandPct: null,
+          diff: null
+        };
+      }
+      window.__computePlanDiscountInfo = computePlanDiscountInfo;
+
       function getQualifiedPlan(brand, filterKey) {
         const plans = Array.isArray(brand.plans) ? brand.plans : [];
         if (filterKey === 'high_traffic_250') {
@@ -1134,6 +1216,11 @@
         const safeCode = esc(brand.couponCode || '');
         const safeLabel = esc(brand.discountLabel || '');
 
+        const discountInfo = computePlanDiscountInfo(brand, plan, isHighTraffic);
+        const discountHtml = discountInfo.label
+          ? `<span data-discount-status="${esc(discountInfo.status)}"${discountInfo.title ? ` title="${esc(discountInfo.title)}"` : ''} class="${discountInfo.status === 'mismatch' ? 'text-[#9A4310] font-semibold' : ''}">${esc(discountInfo.label)}</span>`
+          : '';
+
         const couponBlock = hasCoupon
           ? `<div class="flex items-center justify-between gap-2 bg-oat/55 border border-oat rounded-xl pl-3 pr-1 py-1 text-xs">
                <div class="flex items-center gap-1.5 min-w-0">
@@ -1175,7 +1262,7 @@
                 </div>
               </div>
               <div class="mt-1 flex items-center justify-between gap-2 text-[11px] text-carbonMuted">
-                <span class="truncate">${origPrice ? `原价 <span class="line-through font-mono">${esc(origPrice)}</span>` : '参考起价'}${brand.discountPercent ? ` · ${esc(brand.discountPercent / 10)} 折` : ''}</span>
+                <span class="truncate">${origPrice ? `原价 <span class="line-through font-mono">${esc(origPrice)}</span>` : '参考起价'}${discountHtml}</span>
                 <span class="font-mono font-bold text-carbon shrink-0">${esc(trafficText)}</span>
               </div>
             </div>

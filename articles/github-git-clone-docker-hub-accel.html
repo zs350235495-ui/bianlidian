@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub克隆与Docker拉取慢怎么排查：SSH走代理配置及镜像站安全取舍指南</title>
+  <meta name="description" content="面向开发者拆解GitHub仓库克隆超时、Releases大文件下载断流与Docker Hub拉取受限的常见成因，提供按域名生效的HTTPS设置、SSH的ProxyCommand代理转发范例以及Linux守护进程写法，并对比公共镜像站与官方源的供应链安全校验要点。" />
+  <meta name="keywords" content="GitHub克隆加速设置, SSH ProxyCommand配置, Docker Hub拉取慢, Git Releases下载超时, SHA256校验" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/github-git-clone-docker-hub-accel" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="GitHub克隆与Docker拉取慢怎么排查：SSH走代理配置及镜像站安全取舍指南" />
+  <meta property="og:description" content="面向开发者拆解GitHub仓库克隆超时、Releases大文件下载断流与Docker Hub拉取受限的常见成因，提供按域名生效的HTTPS设置、SSH的ProxyCommand代理转发范例以及Linux守护进程写法，并对比公共镜像站与官方源的供应链安全校验要点。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/github-git-clone-docker-hub-accel" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GitHub克隆与Docker拉取慢怎么排查：SSH走代理配置及镜像站安全取舍指南" />
+  <meta name="twitter:description" content="面向开发者拆解GitHub仓库克隆超时、Releases大文件下载断流与Docker Hub拉取受限的常见成因，提供按域名生效的HTTPS设置、SSH的ProxyCommand代理转发范例以及Linux守护进程写法，并对比公共镜像站与官方源的供应链安全校验要点。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/github-git-clone-docker-hub-accel#article",
+      "headline": "GitHub Clone、Releases与Docker Hub拉取慢怎么办：SSH走代理与镜像取舍",
+      "description": "面向开发者拆解GitHub仓库克隆超时、Releases大文件下载断流与Docker Hub拉取受限的常见成因，提供按域名生效的HTTPS设置、SSH的ProxyCommand代理转发范例以及Linux守护进程写法，并对比公共镜像站与官方源的供应链安全校验要点。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/github-git-clone-docker-hub-accel",
+      "keywords": "GitHub克隆加速设置, SSH ProxyCommand配置, Docker Hub拉取慢, Git Releases下载超时, SHA256校验",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/github-git-clone-docker-hub-accel#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "高频应用场景实操",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "GitHub Clone、Releases与Docker Hub拉取慢怎么办：SSH走代理与镜像取舍",
+          "item": "https://jichangbianli.org/articles/github-git-clone-docker-hub-accel"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/github-git-clone-docker-hub-accel#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么我开了代理的全局模式，终端 git clone 还是显示连接超时？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数桌面代理软件开启全局模式后，只是把系统代理设置成全局转发，并不会强制接管命令行工具的网络栈。Git 默认只认终端环境变量或自身配置文件里的代理参数，除非启用虚拟网卡接管系统底层路由，否则终端流量仍会尝试直连目标服务器并因此超时。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "SSH 克隆提示 22 端口连接被重置，改走 443 端口安全吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "改用平台官方提供的 ssh.github.com 的 443 端口同样走完整的 SSH 加密与主机密钥校验流程，并不会降低安全性。很多办公网和校园网会对非 Web 的 22 端口做拦截，切换到 443 端口再配合代理转发命令，反而能显著提升连接成功率与稳定性。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows 上没有 nc 命令，SSH 的 ProxyCommand 应该怎么写？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "安装 Git for Windows 后，系统目录的 mingw64 bin 文件夹里通常自带 connect.exe 工具。你可以把 ProxyCommand 改为指向该可执行文件的完整路径，并使用 -S 参数连接本地 SOCKS5 端口，或者使用 -H 参数连接 HTTP 代理端口，注意路径带空格时要用双引号包裹。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Git 配置了 HTTP 代理后，拉取公司内网仓库失败怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是把代理写成了全局无差别的 http.proxy 所致。解决办法是先取消全局 http.proxy 项，再改用带域名限定的 http.https://github.com.proxy 语法，或者在内网域名所在的环境变量 no_proxy 中补充内网后缀与网段，这样内网推送就不会绕行到外部代理。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "下载 GitHub Releases 大文件总在最后几兆断掉怎么解决？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大文件断点中断大多与长连接抖动或分发域名未走同一节点有关。建议改用支持断点续传的 curl 或 aria2 命令配合自动重试参数下载，同时检查分流规则是否完整覆盖对象存储与静态分发域名，避免请求中途在代理与直连之间跳转导致签名链接失效。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Docker pull 报错提示超出拉取频率限制，换节点能解决吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "换节点有时能暂时缓解，但如果新节点依然是多人共享的出口地址，很快又会遇到同样的限额提示。更持久的做法是注册并登录免费的个人仓库账号，使用只读访问令牌提高配额，并配合本地构建缓存或内部私有仓库减少对相同基础镜像的重复拉取。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Linux 服务器给 docker 服务配置完代理后为何还是不生效？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见漏掉的步骤有两个：一是没有把配置文件放在 docker.service.d 目录下的 conf 文件中，二是修改后忘记执行 systemctl daemon-reload 和重启 docker 服务。修改完成后可以通过 systemctl show 命令查看 Environment 输出，确认变量是否已经真正注入守护进程。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用第三方公共镜像加速站下载程序或镜像有什么隐患？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "第三方站点本质上处于你和官方源之间的中转位置，除了可能随时停服、限速或缓存旧版本外，还存在难以自行审计完整链路的风险。若只是临时应急下载公开产物，务必从官方发布页获取并比对 SHA256 校验值；涉及私钥、生产配置或商业代码的构建环境不建议依赖。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "git clone 时出现 RPC failed 或 HTTP/2 framing layer 错误怎么处理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这类报错通常出现在网络丢包偏高、MTU 不匹配或代理转发对 HTTP/2 多路复用兼容不佳时。可以临时把 git 的 http.version 设置回 HTTP/1.1，并适当降低并发或改用浅克隆减小单次数据包体积，如果问题仅在晚高峰集中出现，则需进一步评估出口线路的抖动情况。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "只拉取单个分支的最新代码，怎样能明显降低对跨境流量的消耗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "执行克隆时加上单深度参数 depth=1 可以跳过历史提交记录，再叠加按需过滤参数 blob:none 或只拉取特定子目录的稀疏检出，往往能把传输体积压缩到完整仓库的一小部分。后续确实需要追溯旧版本时，再按需补拉指定范围的提交历史即可。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>高频应用场景实操</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Git与镜像加速</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-teal-50 text-teal-800 border-teal-200">
+          <span>高频应用场景实操</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">GitHub Clone、Releases与Docker Hub拉取慢怎么办：SSH走代理与镜像取舍</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">终端里代码克隆动辄卡在百分比不动，或者容器镜像层反复重试超时，往往不是带宽不够，而是命令行工具压根没有继承系统代理，或选错了传输协议与分发域名。理清链路边界，才能兼顾速度与供应链安全。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>浏览器走代理不等于终端生效：Git、SSH 与 Docker 守护进程各自读取独立配置，需按协议分别接管。</li>
+          <li>HTTPS 克隆适合临时按域名设置代理，SSH 克隆则应优先用 ProxyCommand 配合 443 端口穿透受限网络。</li>
+          <li>Releases 与容器镜像层实际落在独立的 CDN 域名，分流规则遗漏这些静态域名是下载断流的主因。</li>
+          <li>公共镜像站只适合拉取可校验哈希的公开产物，私有仓库与敏感构建步骤应尽量直连官方源并核对签名。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">浏览器能打开仓库页，为何终端克隆依然超时</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>Git HTTPS 克隆通常依赖 libcurl 读取环境变量，仅在当前终端临时生效，关闭窗口就会还原。</li><li>Git SSH 克隆完全绕过 HTTP 代理环境变量，必须由 SSH 客户端配置文件显式指定转发命令。</li><li>Docker pull 由后台 daemon 发起请求，终端里设置环境变量对拉取镜像本身没有任何作用。</li><li>大体积 Releases 附件和 LFS 文件走单独分发域，若被误判为直连就会在数兆字节后频繁中断。</li></ul></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">先定位卡在 DNS 解析、握手还是传输阶段</h3>
+          <div class="space-y-3">
+</div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">HTTPS 与 SSH 两种协议的精确代理写法</h2>
+        <div class="space-y-3">
+
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">Windows 自带的 OpenSSH 通常不包含 GNU 版 netcat，可改用 Git for Windows 自带的 connect.exe 替代上述命令里的 nc，路径指向 Git 安装目录下的 mingw64 bin 文件夹，参数改为 -S 指定 SOCKS5 地址或 -H 指定 HTTP 代理。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Git 与 SSH 常见代理方案对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">方案类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适用协议</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">作用范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">内网仓库兼容性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见踩坑点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">终端环境变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS / HTTP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅当前 Shell 会话</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需配合 no_proxy 排除</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对 SSH 与后台守护进程无效</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Git 按域名配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅匹配指定托管域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，内网域名默认直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">子域或 LFS 域名需另行核对</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SSH ProxyCommand</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SSH (22/443)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按 Host 规则精准生效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，可单独留直连条目</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows 需替换 nc 为 connect.exe</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统虚拟网卡接管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全协议流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">整机应用与终端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖路由表与绕过列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可能与本地容器网桥或 VPN 冲突</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Git 协议降级调优</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS (HTTP/1.1)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">辅助缓解长连接中断</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无冲突，仅影响传输层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不解决路由缺失，仅降低断流概率</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">具体代理端口需以本地客户端实际监听地址为准；按域名定向配置通常比全局环境变量更少误伤内网服务。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">Git Releases 大文件与 LFS 断点续传策略</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>优先使用支持断点续传与自动重试的下载器，例如带续传参数的 curl 或 aria2，并合理限制并发连接数以免触发限流。</li><li>克隆大型历史仓库时若只需查看当前代码，加上浅克隆参数与按需过滤选项，显著减少对象传输总量。</li><li>将静态资产与对象存储相关域名纳入同一策略组，避免跳转后切换出口 IP 引起签名链接失效。</li><li>若必须使用第三方加速中转链接，只用于公开且带有官方校验值的压缩包，下载后务必核对哈希。</li></ol>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">Docker Hub 拉取受限：守护进程代理与镜像取舍</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">公共镜像站与自建同步仓库的边界</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Docker 镜像与 Releases 加速路径风险评估</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">加速方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">速度稳定性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">上游更新及时性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">供应链信任要求</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">守护进程直走代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">取决于线路晚高峰抖动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">与官方源完全一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅依赖官方与 TLS 校验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开发机与需最新安全补丁的镜像</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">官方源加登录令牌</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">减少匿名限流报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">与官方源完全一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需妥善管理令牌权限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">共享出口频繁遭遇拉取限额时</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">团队自建缓存仓库</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内网读取最稳定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">取决于定时同步周期</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">由内部安全策略托管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多人协作与 CI 流水线环境</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第三方公共镜像站</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">波动大且域名易变动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可能存在滞后或缺失</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较高，必须核对 digest</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限临时拉取公开非敏感镜像</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">离线导出导入 tar</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不受实时网络影响</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需人工维护版本台账</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需校验来源压缩包哈希</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隔离内网或弱网环境紧急部署</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">任何涉及生产部署或含凭证构建的镜像，均建议固定 sha256 digest 拉取并留存校验记录。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">供应链安全与日常排查校验清单</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>永远不要长期开启关闭 SSL 验证的配置，哪怕只是排查报错也应在定位后立刻恢复默认值。</li><li>拉取开源二进制包时，优先对照仓库官方发布页的 SHA256 清单或 Cosign 签名文件，而非只看文件大小。</li><li>在 CI 与团队协作机上，使用独立的低权限只读令牌，不把高权限个人密钥明文写入代理脚本。</li><li>若遇到克隆中途报 HTTP 2 帧错误或意外断流，先把 Git 的 HTTP 协议版本回退到 1.1 再对比稳定性。</li><li>定期检查本地 SSH 与 Git 配置文件里是否残留早已停用的旧端口，避免切换客户端后出现隐性超时。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">使用公共出口拉取 Docker Hub 镜像时，多个用户可能共用同一 IP 池，容易提前触及匿名拉取频次上限。建议绑定个人访问令牌提升配额，或将常用基础镜像缓存在本地构建机与内网仓库中，减少重复外网拉取。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/npm-pip-cargo-go-package-proxy" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">开发包管理器加速指南：npm、pip、Cargo与Go模块代理配置与缓存分离</a>、<a href="/articles/telegram-whatsapp-signal-im-setup" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Telegram、WhatsApp与Signal消息延迟排查：媒体分流与后台推送机制</a>、<a href="/articles/ipad-split-screen-proxy-tips" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iPad生产力环境配置：与iPhone共享订阅规则及外接显示器注意事项</a>。实际部署或排查阶段也可延伸参考 <a href="/blog" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">便利店日志：协议原理、套餐精算与排查笔记专栏</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-teal-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我开了代理的全局模式，终端 git clone 还是显示连接超时？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数桌面代理软件开启全局模式后，只是把系统代理设置成全局转发，并不会强制接管命令行工具的网络栈。Git 默认只认终端环境变量或自身配置文件里的代理参数，除非启用虚拟网卡接管系统底层路由，否则终端流量仍会尝试直连目标服务器并因此超时。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>SSH 克隆提示 22 端口连接被重置，改走 443 端口安全吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">改用平台官方提供的 ssh.github.com 的 443 端口同样走完整的 SSH 加密与主机密钥校验流程，并不会降低安全性。很多办公网和校园网会对非 Web 的 22 端口做拦截，切换到 443 端口再配合代理转发命令，反而能显著提升连接成功率与稳定性。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows 上没有 nc 命令，SSH 的 ProxyCommand 应该怎么写？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">安装 Git for Windows 后，系统目录的 mingw64 bin 文件夹里通常自带 connect.exe 工具。你可以把 ProxyCommand 改为指向该可执行文件的完整路径，并使用 -S 参数连接本地 SOCKS5 端口，或者使用 -H 参数连接 HTTP 代理端口，注意路径带空格时要用双引号包裹。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Git 配置了 HTTP 代理后，拉取公司内网仓库失败怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是把代理写成了全局无差别的 http.proxy 所致。解决办法是先取消全局 http.proxy 项，再改用带域名限定的 http.https://github.com.proxy 语法，或者在内网域名所在的环境变量 no_proxy 中补充内网后缀与网段，这样内网推送就不会绕行到外部代理。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>下载 GitHub Releases 大文件总在最后几兆断掉怎么解决？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大文件断点中断大多与长连接抖动或分发域名未走同一节点有关。建议改用支持断点续传的 curl 或 aria2 命令配合自动重试参数下载，同时检查分流规则是否完整覆盖对象存储与静态分发域名，避免请求中途在代理与直连之间跳转导致签名链接失效。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Docker pull 报错提示超出拉取频率限制，换节点能解决吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">换节点有时能暂时缓解，但如果新节点依然是多人共享的出口地址，很快又会遇到同样的限额提示。更持久的做法是注册并登录免费的个人仓库账号，使用只读访问令牌提高配额，并配合本地构建缓存或内部私有仓库减少对相同基础镜像的重复拉取。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Linux 服务器给 docker 服务配置完代理后为何还是不生效？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常见漏掉的步骤有两个：一是没有把配置文件放在 docker.service.d 目录下的 conf 文件中，二是修改后忘记执行 systemctl daemon-reload 和重启 docker 服务。修改完成后可以通过 systemctl show 命令查看 Environment 输出，确认变量是否已经真正注入守护进程。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用第三方公共镜像加速站下载程序或镜像有什么隐患？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">第三方站点本质上处于你和官方源之间的中转位置，除了可能随时停服、限速或缓存旧版本外，还存在难以自行审计完整链路的风险。若只是临时应急下载公开产物，务必从官方发布页获取并比对 SHA256 校验值；涉及私钥、生产配置或商业代码的构建环境不建议依赖。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>git clone 时出现 RPC failed 或 HTTP/2 framing layer 错误怎么处理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这类报错通常出现在网络丢包偏高、MTU 不匹配或代理转发对 HTTP/2 多路复用兼容不佳时。可以临时把 git 的 http.version 设置回 HTTP/1.1，并适当降低并发或改用浅克隆减小单次数据包体积，如果问题仅在晚高峰集中出现，则需进一步评估出口线路的抖动情况。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>只拉取单个分支的最新代码，怎样能明显降低对跨境流量的消耗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">执行克隆时加上单深度参数 depth=1 可以跳过历史提交记录，再叠加按需过滤参数 blob:none 或只拉取特定子目录的稀疏检出，往往能把传输体积压缩到完整仓库的一小部分。后续确实需要追溯旧版本时，再按需补拉指定范围的提交历史即可。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/npm-pip-cargo-go-package-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开发包管理器加速指南：npm、pip、Cargo与Go模块代理配置与缓存分离</a>
+            <span class="text-xs text-[#6B6560] block mt-1">解决完仓库克隆后，继续分离前端、Python 与 Rust/Go 的依赖源和代理缓存。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/telegram-whatsapp-signal-im-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Telegram、WhatsApp与Signal消息延迟排查：媒体分流与后台推送机制</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果团队同时使用海外即时通讯收发构建通知，可延伸排查媒体分流与后台推送。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ipad-split-screen-proxy-tips" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPad生产力环境配置：与iPhone共享订阅规则及外接显示器注意事项</a>
+            <span class="text-xs text-[#6B6560] block mt-1">移动端查阅仓库文档或审阅 PR 时，参考平板端与手机共享规则的实用做法。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志：协议原理、套餐精算与排查笔记专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">更多命令行协议原理、路由排查步骤与流量控制方法都在专栏持续更新。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-yuefu-zhuanxian-gaoxingjiabi-jichang-zhinan" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高性价比机场月付与流量包选型指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">高频拉取大型容器镜像与 Releases 前，合理评估月付流量包与线路稳定性。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">拉取卡顿不仅看延迟，晚高峰抖动与丢包同样决定长连接会不会断流。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜：Windows/macOS/iOS/Android/路由器客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">不同操作系统的终端代理端口与虚拟网卡接管入口可在设备专柜按平台查找。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ai-chatgpt-claude-gemini-node-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">ChatGPT、Claude与Gemini稳定访问指南：地区支持、IP纯净度与防风控</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在代码编辑器里联动海外 AI 编程助手时，可同时关注地区支持与出口纯净度。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海外高校Canvas、Zoom与IEEE学术检索访问方案：校园内网路由冲突排查</title>
+  <meta name="description" content="面向留学生与远程科研学习场景，逐项梳理Canvas提交作业附件超时、Zoom线上研讨课卡顿掉帧，以及IEEE和Google Scholar机构认证跳转失败的解决思路，重点拆解校园专用VPN与日常代理软件共存时的默认路由争夺与拆分分流做法。" />
+  <meta name="keywords" content="留学生文献检索网络, Canvas访问卡顿, 学校VPN路由冲突, IEEE Xplore机构认证, Zoom网课分流" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/overseas-study-lms-journal-access" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="海外高校Canvas、Zoom与IEEE学术检索访问方案：校园内网路由冲突排查" />
+  <meta property="og:description" content="面向留学生与远程科研学习场景，逐项梳理Canvas提交作业附件超时、Zoom线上研讨课卡顿掉帧，以及IEEE和Google Scholar机构认证跳转失败的解决思路，重点拆解校园专用VPN与日常代理软件共存时的默认路由争夺与拆分分流做法。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/overseas-study-lms-journal-access" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="海外高校Canvas、Zoom与IEEE学术检索访问方案：校园内网路由冲突排查" />
+  <meta name="twitter:description" content="面向留学生与远程科研学习场景，逐项梳理Canvas提交作业附件超时、Zoom线上研讨课卡顿掉帧，以及IEEE和Google Scholar机构认证跳转失败的解决思路，重点拆解校园专用VPN与日常代理软件共存时的默认路由争夺与拆分分流做法。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/overseas-study-lms-journal-access#article",
+      "headline": "海外高校Canvas、Zoom与IEEE/Google Scholar访问方案：校园内网兼容性",
+      "description": "面向留学生与远程科研学习场景，逐项梳理Canvas提交作业附件超时、Zoom线上研讨课卡顿掉帧，以及IEEE和Google Scholar机构认证跳转失败的解决思路，重点拆解校园专用VPN与日常代理软件共存时的默认路由争夺与拆分分流做法。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/overseas-study-lms-journal-access",
+      "keywords": "留学生文献检索网络, Canvas访问卡顿, 学校VPN路由冲突, IEEE Xplore机构认证, Zoom网课分流",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/overseas-study-lms-journal-access#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "高频应用场景实操",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "海外高校Canvas、Zoom与IEEE/Google Scholar访问方案：校园内网兼容性",
+          "item": "https://jichangbianli.org/articles/overseas-study-lms-journal-access"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/overseas-study-lms-journal-access#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "学校 VPN 显示已经连上了，为什么打开 IEEE Xplore 还是提示需要付费？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的原因是你的日常代理软件同时开着虚拟网卡模式，抢占了比学校 VPN 更高的路由优先级，导致数据库站点看到的依然是公共出口地址而不是校园网地址。建议暂时关闭日常代理，刷新页面并核对网页顶部是否显示所属高校名称后再尝试下载。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在国内用代理上 Canvas 交作业时，网页能开但上传附件一直转圈怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Canvas 网页框架和附件上传接口通常分布在不一样的对象存储域名上。如果分流规则只把学校主站放进了代理组，附件上传却走到了慢速直连或另一个不同地区的节点，就会因为超时或会话不一致失败。建议查看浏览器网络面板里的报错域名，并将其归入同一稳定策略组。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么连着学校 VPN 上 Zoom 网课，画面卡顿和声音延迟反而更严重？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "很多高校配发的 VPN 默认采用全隧道模式，开启后连视频会议流量也被强行绕回校园网出口再转出去，增加了不必要的绕路延迟和服务器拥塞。如果课堂本身不需要校园网权限，建议上课前先断开学校 VPN，改用本地更短路径直接连接会议服务器。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Google Scholar 经常跳出人机验证框，影响正常查文献怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "弹出验证通常是因为当前使用的共享出口节点同一时段发起查询的人太多。可以切换到负载相对较低的线路，避免同时开大量标签页高速翻页检索，或者先登录自己常用的个人账号并在校内环境尝试直接通过学校图书馆的发现系统检索所需论文。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在学校图书馆连不上 Eduroam 的网页登录框，和代理软件有关吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "非常有关。公共校园无线网的认证弹窗依赖本地 DHCP 返回的网关地址和明文探测域名，如果代理软件劫持了全部 DNS 请求，系统就会以为已经在联网或者把认证跳转发到外部导致页面空白。连接前先关闭代理完成认证，连上网络后再按需启用即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以把自己的高校邮箱域名或 .edu 后缀全部放进代理直连名单吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大部分情况下把就读高校主域名设为直连有助于避免校内认证冲突，但并不能简单一刀切涵盖所有高校。部分学校把学习平台或视频服务托管在海外云端，且国内直连某些海外高校网站也可能很慢，最好结合自己实际所在地理位置和网络测速来微调名单。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "参加带摄像头监控的线上考试时，代理软件需要完全退出吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "强烈建议完全退出代理客户端并确认系统代理开关已经关闭。许多在线监考插件会自动扫描网络适配器与本地转发端口，异常变动或双重网卡容易导致监考环境报错中断。考前最好提前进入模拟测试环节确认网络状态纯净，避免临考慌乱。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何避免用 Zotero 或文献工具批量下载全文时触发校园数据库封号？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "出版商和高校图书馆都有严格的流量风控机制，短时间内高频并发抓取 PDF 很容易被识别为异常爬虫并暂停个人校内访问权。日常阅读请控制按需下载频率，避免在文献插件里挂上自动全库轮询抓取任务，也切勿将自己的机构账号借给他人共用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "学校发来的 Duo 双因素验证推送在手机上收不到，有没有替代方案？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "推送收不到可能是校园认证服务延迟或手机端推送通道受限。最稳妥的办法是在校内账号安全设置里提前绑定一次性备用验证码、TOTP 验证器应用或者物理安全密钥，这些离线方式不依赖实时推送网络连接，关键时刻赶交作业或登考场更加可靠。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "实验室的校内 Linux 服务器能顺便当个人日常代理中转吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝对不建议这样做。高校与科研机构的算力与网络资源通常受严格的使用协议监管，私自部署代理转发服务不仅违反校园网合规规定，还可能因为异常外发流量导致整个课题组出口被监控甚至停用。校内服务器应仅用于合规的科研计算与实验数据访问。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>高频应用场景实操</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">高校课程与文献</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-teal-50 text-teal-800 border-teal-200">
+          <span>高频应用场景实操</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">海外高校Canvas、Zoom与IEEE/Google Scholar访问方案：校园内网兼容性</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">远程赶 due 时 Canvas 上传课件卡在最后一步，开完学校 VPN 查完论文，紧接着又发现 Zoom 听课音画不同步。高校场景真正的痛点，在于教务系统、机构授权与日常代理经常同时争夺同一张路由表。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>学校 VPN（如 Cisco AnyConnect、GlobalProtect）与日常代理同时开着极易抢夺默认路由与 DNS，应按需分时段或精细分流。</li>
+          <li>IEEE Xplore、Web of Science 与校内图书馆代理依赖高校机构出口 IP 鉴权，切记不要把这类域名绕给普通公共代理。</li>
+          <li>Canvas 课程视频与作业上传常常落在第三方云存储域名，Zoom 直播高度依赖 UDP 媒体通道与低抖动链路。</li>
+          <li>在 Eduroam 等受管校园无线网上，优先确认认证门户与内网网段直连，避免因代理接管导致无法弹出登录页。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">高校学习四大系统，各自依赖什么样的网络出口</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>Canvas 与 Blackboard 等 LMS 系统：主站域名加载课程表，大体积讲义、Panopto 录播视频和作业附件则分散在独立对象存储域名上。</li><li>Zoom 与 Teams 线上讨论课：信令走 HTTPS，实时语音、屏幕共享和白板同步极度依赖低抖动 UDP 传输。</li><li>IEEE Xplore 与出版商全文库：校外访问必须通过学校 VPN、EZproxy 或 Shibboleth 单点登录，核验通过才解锁 PDF 下载权限。</li><li>Google Scholar 与文献同步工具：检索本身要求稳定访问外部服务，但点进“通过机构获取全文”的跳转链接时，又必须回到学校授权通道。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">学校 VPN 与日常代理并存时，为什么会互相“打架”</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>查校内选课系统或下载付费期刊时，优先暂时关闭日常代理的虚拟网卡接管，只保留学校 VPN 工作，确认 PDF 权限定位准确。</li><li>如果学校 VPN 本身支持拆分隧道，核对其只接管校内网段与图书馆域名，日常外部流量依然由本地按规则分流。</li><li>绝对不要在同一台电脑上盲目叠加两套“全局接管”模式；必要时可采用“主系统连学校 VPN + 独立浏览器配置或另一台设备连日常网络”的物理隔离办法。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">参加线上闭卷考试前，请务必提前退出所有非学校要求的代理与后台网络接管工具。监考客户端经常会检测异常网络适配器、系统代理端口或出口突变，一旦误判触发中断可能耽误宝贵的作答时间。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">高校学习与科研四大场景的路由归属对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">系统或场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心鉴权依赖</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐走法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">冲突高发点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">排查首选工具</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Canvas / Blackboard</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单点登录 Cookie 与云存储签名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">海外直连；国内按主域同组代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主站与视频存储域名分流不一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器开发者工具 Network 面板</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Zoom / Teams 网课</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">账户会话与实时 UDP 流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先低抖动且支持 UDP 的路径</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">学校全隧道 VPN 绕远导致高延迟</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Zoom 客户端内建 Statistics 窗口</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IEEE / 期刊全文库</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高校出口 IP 或 EZproxy 会话</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">学校 VPN 或 Shibboleth 认证通道</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常代理抢占路由触发付费墙</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对页面右上角机构名称是否识别</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Google Scholar</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外部检索与图书馆链接跳转</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检索走稳定代理，跳转交校园通道</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公共共享 IP 频繁弹验证码</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查图书馆链接配置与分流日志</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Eduroam / 认证门户</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地 DHCP 与 Captive Portal</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">认证阶段彻底直连绕过劫持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理接管 DNS 导致认证页空白</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">临时停用代理并重新触发 Wi-Fi</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">域名与网段需严格按照个人就读高校 IT 部门公布的信息核实，切勿套用来源不明的全网直连清单。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">Canvas 作业提交与 Zoom 线上研讨课稳定优化</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>确保 Canvas 主站域名与配套 CDN、录播域名落在同一策略分支，避免跨出口跳转导致会话令牌过期被踢回登录页。</li><li>Zoom 会议若出现老师讲话断断续续、共享屏幕模糊发灰，先在会议统计窗口查看音频与视频的丢包率和抖动，再决定是否换节点或直连校园出口。</li><li>在身处海外校园宿舍时，访问本校 Canvas 与 Zoom 绝大多数情况应当直连，多挂一层跨境代理只会徒增绕路延迟。</li><li>寒暑假回国远程修读课程时，尽量提前在开课前一天试进测试会议室并试传一个小型测试文档，避开临场排查。</li></ul></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为何 Zoom 客户端有时候比网页版更吃 UDP 质量</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">Google Scholar 联动校内图书馆代理的顺滑写法</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">高校图书馆与 IEEE 对短时间批量爬虫式下载极其敏感。即使你走的是正规学校 VPN，使用文献管理工具一次性拉取上百篇全文也可能触发安全审计导致校内账号临时受限。正常阅读请按篇手动保存，切勿开启激进的多线程全库抓取。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">学校 VPN 与日常代理共存时的常见方案对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">共存方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置难度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">DNS 冲突风险</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适合场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">注意事项</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按时段手动切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，无需改规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最低，同时只开一个</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偶尔下论文、平时主要听课</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">下完论文记得切回平时所需环境</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">校内域白名单直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，需整理域名后缀</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低，需配好本地 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高频在检索与校内页面间跳转</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">注意校方 EZproxy 域名常独立于 edu</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拆分隧道学校 VPN</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">取决于学校 IT 配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，需留意路由优先级</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">学校支持 split-tunneling 时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全隧道模式会强制吞没其他路由</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">虚拟机/双设备隔离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，占用一定内存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，网络栈物理隔离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需要同时开实验室远程与查资料</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">共享剪贴板方便，但留意考试合规</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双虚拟网卡硬叠加</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高且极不稳定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高，经常断网或死循环</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不推荐日常使用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排错耗时远大于切换本身的成本</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">若只是为了查几篇文献，按时段切换或双浏览器搭配代理往往比硬叠两套虚拟网卡省心得多。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">Eduroam 校园无线网与宿舍路由器的兼容清单</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>连接陌生的校园或会议 Wi-Fi 前，先暂停代理几秒钟，等网页认证跳转完毕并确认能正常 ping 通外部网关后再按需启用。</li><li>留意高校 IT 部门的网络使用政策：严禁在实验室共享网段或课题组服务器上私自搭建未授权的转发节点，避免牵连课题组 IP。</li><li>在多设备学习场景里，把大文件资料备份与文献管理库同步放到稳定 Wi-Fi 时段执行，减轻移动热点和晚高峰链路的负担。</li><li>遇到单点登录 Duo 推送验证收不到时，优先改用离线验证码口令或硬件密钥作为兜底，以免网课或实验登录卡在二次验证。</li></ol></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/tiktok-instagram-youtube-creator-ops" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">YouTube、Instagram与TikTok创作者上传优化：上行带宽与账号环境一致性</a>、<a href="/articles/shopify-amazon-seller-network-safety" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Amazon、Shopify与PayPal后台登录风控要点：固定出口与浏览器环境隔离</a>、<a href="/articles/harmonyos-next-compatibility-status" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">HarmonyOS与HarmonyOS NEXT兼容现状：安卓兼容层差异与替代方案</a>。实际部署或排查阶段也可延伸参考 <a href="/blog" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">便利店日志：协议原理、套餐精算与排查笔记专栏</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-teal-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>学校 VPN 显示已经连上了，为什么打开 IEEE Xplore 还是提示需要付费？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的原因是你的日常代理软件同时开着虚拟网卡模式，抢占了比学校 VPN 更高的路由优先级，导致数据库站点看到的依然是公共出口地址而不是校园网地址。建议暂时关闭日常代理，刷新页面并核对网页顶部是否显示所属高校名称后再尝试下载。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在国内用代理上 Canvas 交作业时，网页能开但上传附件一直转圈怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Canvas 网页框架和附件上传接口通常分布在不一样的对象存储域名上。如果分流规则只把学校主站放进了代理组，附件上传却走到了慢速直连或另一个不同地区的节点，就会因为超时或会话不一致失败。建议查看浏览器网络面板里的报错域名，并将其归入同一稳定策略组。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么连着学校 VPN 上 Zoom 网课，画面卡顿和声音延迟反而更严重？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">很多高校配发的 VPN 默认采用全隧道模式，开启后连视频会议流量也被强行绕回校园网出口再转出去，增加了不必要的绕路延迟和服务器拥塞。如果课堂本身不需要校园网权限，建议上课前先断开学校 VPN，改用本地更短路径直接连接会议服务器。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Google Scholar 经常跳出人机验证框，影响正常查文献怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">弹出验证通常是因为当前使用的共享出口节点同一时段发起查询的人太多。可以切换到负载相对较低的线路，避免同时开大量标签页高速翻页检索，或者先登录自己常用的个人账号并在校内环境尝试直接通过学校图书馆的发现系统检索所需论文。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在学校图书馆连不上 Eduroam 的网页登录框，和代理软件有关吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">非常有关。公共校园无线网的认证弹窗依赖本地 DHCP 返回的网关地址和明文探测域名，如果代理软件劫持了全部 DNS 请求，系统就会以为已经在联网或者把认证跳转发到外部导致页面空白。连接前先关闭代理完成认证，连上网络后再按需启用即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>可以把自己的高校邮箱域名或 .edu 后缀全部放进代理直连名单吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大部分情况下把就读高校主域名设为直连有助于避免校内认证冲突，但并不能简单一刀切涵盖所有高校。部分学校把学习平台或视频服务托管在海外云端，且国内直连某些海外高校网站也可能很慢，最好结合自己实际所在地理位置和网络测速来微调名单。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>参加带摄像头监控的线上考试时，代理软件需要完全退出吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">强烈建议完全退出代理客户端并确认系统代理开关已经关闭。许多在线监考插件会自动扫描网络适配器与本地转发端口，异常变动或双重网卡容易导致监考环境报错中断。考前最好提前进入模拟测试环节确认网络状态纯净，避免临考慌乱。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如何避免用 Zotero 或文献工具批量下载全文时触发校园数据库封号？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">出版商和高校图书馆都有严格的流量风控机制，短时间内高频并发抓取 PDF 很容易被识别为异常爬虫并暂停个人校内访问权。日常阅读请控制按需下载频率，避免在文献插件里挂上自动全库轮询抓取任务，也切勿将自己的机构账号借给他人共用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>学校发来的 Duo 双因素验证推送在手机上收不到，有没有替代方案？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">推送收不到可能是校园认证服务延迟或手机端推送通道受限。最稳妥的办法是在校内账号安全设置里提前绑定一次性备用验证码、TOTP 验证器应用或者物理安全密钥，这些离线方式不依赖实时推送网络连接，关键时刻赶交作业或登考场更加可靠。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>实验室的校内 Linux 服务器能顺便当个人日常代理中转吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝对不建议这样做。高校与科研机构的算力与网络资源通常受严格的使用协议监管，私自部署代理转发服务不仅违反校园网合规规定，还可能因为异常外发流量导致整个课题组出口被监控甚至停用。校内服务器应仅用于合规的科研计算与实验数据访问。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tiktok-instagram-youtube-creator-ops" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">YouTube、Instagram与TikTok创作者上传优化：上行带宽与账号环境一致性</a>
+            <span class="text-xs text-[#6B6560] block mt-1">留学生同时经营留学 Vlog 或作品集频道时，可参考视频上传带宽与账号环境一致性建议。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/shopify-amazon-seller-network-safety" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Amazon、Shopify与PayPal后台登录风控要点：固定出口与浏览器环境隔离</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若需处理海外学费支付或兼职电商后台，了解固定出口与浏览器环境隔离能少踩风控。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/harmonyos-next-compatibility-status" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">HarmonyOS与HarmonyOS NEXT兼容现状：安卓兼容层差异与替代方案</a>
+            <span class="text-xs text-[#6B6560] block mt-1">使用鸿蒙设备配合校园网和会议工具学习前，先确认当前客户端兼容现状。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志：协议原理、套餐精算与排查笔记专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想把 DNS 分流、路由表优先级与协议原理一次看懂，可继续阅读便利店日志。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估与排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">课余连外服放松或想深入理解 UDP 丢包与抖动排查思路，可延伸参考这篇。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">Zoom 线上讨论课卡顿并非看峰值下载，学会测延迟抖动和丢包率更有针对性。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜：Windows/macOS/iOS/Android/路由器客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">不同系统关闭或配置虚拟网卡、配合校内 VPN 切换的操作指引见设备专柜。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ai-chatgpt-claude-gemini-node-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">ChatGPT、Claude与Gemini稳定访问指南：地区支持、IP纯净度与防风控</a>
+            <span class="text-xs text-[#6B6560] block mt-1">科研写作辅助用到海外 AI 工具时，注意区分学术合规与地区支持及 IP 纯净度要求。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/app-store-google-play-download-rules" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外区App Store与Google Play下载慢怎么分流：商店页与CDN域名区别</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>主路由加旁路由防断网：DHCP网关指定与单设备试跑方案</title>
+  <meta name="description" content="详解主路由与旁路由共存时的透明代理拓扑设计，重点拆解地址冲突、二层环路与非对称路由断流三大常见隐患，并给出仅手动指定单台测试设备网关的零风险灰度试跑步骤与快速回滚清单。" />
+  <meta name="keywords" content="旁路由透明代理设置, 主路由旁路由拓扑, DHCP网关指定, 防全家断网, 单设备试跑" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/side-router-bypass-gateway-topology" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="主路由加旁路由防断网：DHCP网关指定与单设备试跑方案" />
+  <meta property="og:description" content="详解主路由与旁路由共存时的透明代理拓扑设计，重点拆解地址冲突、二层环路与非对称路由断流三大常见隐患，并给出仅手动指定单台测试设备网关的零风险灰度试跑步骤与快速回滚清单。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/side-router-bypass-gateway-topology" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="主路由加旁路由防断网：DHCP网关指定与单设备试跑方案" />
+  <meta name="twitter:description" content="详解主路由与旁路由共存时的透明代理拓扑设计，重点拆解地址冲突、二层环路与非对称路由断流三大常见隐患，并给出仅手动指定单台测试设备网关的零风险灰度试跑步骤与快速回滚清单。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/side-router-bypass-gateway-topology#article",
+      "headline": "主路由加旁路由怎么避免全家断网：DHCP网关指定与单设备试跑方案",
+      "description": "详解主路由与旁路由共存时的透明代理拓扑设计，重点拆解地址冲突、二层环路与非对称路由断流三大常见隐患，并给出仅手动指定单台测试设备网关的零风险灰度试跑步骤与快速回滚清单。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/side-router-bypass-gateway-topology",
+      "keywords": "旁路由透明代理设置, 主路由旁路由拓扑, DHCP网关指定, 防全家断网, 单设备试跑",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/side-router-bypass-gateway-topology#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "主路由加旁路由怎么避免全家断网：DHCP网关指定与单设备试跑方案",
+          "item": "https://jichangbianli.org/articles/side-router-bypass-gateway-topology"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/side-router-bypass-gateway-topology#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "旁路由一定要和主路由放在同一网段吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "对于家用“手动指定网关”拓扑，旁路由和主路由必须处于同一个局域网网段（比如都在 192.168.1.x/24），这样终端才能直接把旁路由当作二层下一跳网关通信。如果强行跨网段部署，就得额外配置静态路由表或三层交换，日常排查会复杂许多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旁路由只有一个网口（单臂模式），转发速度会不会减半？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "由于局域网流量需要从同一个网口进出，理论上限确实会受单口全双工与交换机背板调度影响。但对于常规千兆网口和百兆级跨境代理流量来说，日常浏览、4K 缓冲与下载通常远未触及单口瓶颈，只有在同时跑大体积内网 NAS 拷贝时才容易感受到竞争。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旁路由停电或死机了，手动指定过网关的设备能自动切回主路由吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "默认情况下不能自动切换，因为终端操作系统并不知道静态填写的网关只是备选出口，旁路由离线后该设备就会断网。这也是为什么推荐只给少量主力设备改网关，而且遇到异常时，手边只需把 IP 改回自动获取即可立刻恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旁路由里的“关闭桥接接口”选项什么时候需要勾选？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果旁路由是在虚拟机里只挂载了一张虚拟网卡，或者物理机只插了一根网线、不打算把其他闲置网口当成交换机来用，取消冗余桥接能避免虚拟交换机误触发环路或广播风暴，也让网卡性能表现更干脆。修改前务必确认自己不会因此失去管理入口。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "主路由开着 UPnP 和防火墙硬件加速，会不会影响旁路由转发？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "部分硬路由开启流加速（Flow Offloading）或特定厂商的 NAT 加速后，旁路由进出的回程包可能绕开正常转发检查，造成连接偶发中断。测试初期如果遇到莫名其妙的断流，不妨对照关闭主路由的硬件加速测试一轮，看看症状是否消失。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我能不能把旁路由当成普通 NAS 或下载机一起使用？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "x86 旁路由硬件性能富余时确实可以顺带跑轻量容器，但强烈建议把网络转发与重负载下载任务隔离开。一旦 BT 下载或转码任务打满磁盘 I/O 与 CPU，旁路由的代理延迟和 DNS 响应都会跟着抖动，排查起来也更难分清是网络问题还是宿主机负载问题。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "浏览器打开了“安全 DNS（DoH）”会导致旁路由分流失效吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会的。现代浏览器如果绕过系统下发的 192.168.1.2 DNS 直接通过 HTTPS 向公共 DNS 提问，旁路由就无法在解析阶段及时捕获域名并匹配规则，常见表现就是网页按直连或错误节点出去。在需要走旁路由分流的电脑上，通常应关闭浏览器自带的安全 DNS。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么在主路由后台看到所有测试设备的流量都算在了旁路由名下？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是因为旁路由开启了源地址伪装（Masquerading），它替后端终端去和主路由通信，因此主路由只能看到旁路由自己的 IP。若想精细统计每台设备的流量或做家长控制，应在旁路由自己的统计面板里查看，而不是看主路由的终端报表。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "家里有一台不支持手输网关的智能设备，怎么让它走旁路由？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "确实有少量封闭系统或早期电视盒子限制修改静态网关。碰到这种情况，可以先查看主路由是否支持按 MAC 地址单独下发 DHCP 网关；如果主路由功能受限，也可以让旁路由接一个独立的小路由器或无线 AP 发射专用测试 Wi-Fi，把该设备连过去即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用旁路由代理科研资料检索或开发拉取镜像，和本机开客户端相比哪个稳？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "本机客户端在外出携带笔记本、切换咖啡厅网络时更灵活，且方便直接给终端设置局部代理变量；旁路由则适合固定在书房的台式机、Linux 编译机或没有原生客户端的盒子设备，省去每台机器单独维护订阅的麻烦，两者完全可以按场景共存互补。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">旁路由防断网</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">主路由加旁路由怎么避免全家断网：DHCP网关指定与单设备试跑方案</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">家里人正连着会议、刷着视频，你突然把全屋流量切到刚装好的旁路由上，结果一处配置失误就全家断网——这是软路由玩家最经典的翻车现场。最稳的做法，是从一开始就把故障范围锁死在单台测试设备上。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 6 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>旁路由必须关闭自身 DHCP 服务，且LAN 口只留静态内网 IP，绝不和主路由抢地址池。</li>
+          <li>优先采用“主路由保持默认不变，仅在指定终端手动填旁路由网关和 DNS”的灰度拓扑。</li>
+          <li>留意主路由防火墙的 ICMP 重定向与非对称路由问题，必要时在旁路由配置源地址伪装（SNAT）。</li>
+          <li>准备一份 30 秒回滚方案：出问题时把测试设备改回自动获取 IP，全家网络全程不受牵连。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">为什么全屋一刀切最容易翻车：故障域与心理压力</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">在验证阶段，绝不要动主路由的 PPPoE 拨号、绝不要在旁路由打开 DHCPv4/DHCPv6 抢答、也不要顺手把家里老人手机和办公笔记本的默认网关改过去。任何一条踩线，都会成倍放大排障成本。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">推荐的安全拓扑：仅给指定设备手动改旁路由网关</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">进阶：主路由支持 DHCP Option 时如何按设备下发</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见旁路由部署方式的风险范围与日常维护成本对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">部署方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">故障波及范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置难度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适合阶段与建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单设备手动改网关与 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅当前测试终端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强烈推荐作为首选与长期稳妥方案</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主路由按 MAC 下发 DHCP Option</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅分组内登记设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设备超过 5 台且主路由支持标签时选用</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单独开测试 Wi-Fi 绑定旁路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅连入该热点的设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">适合给访客、电视盒子或手机按需切换</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主路由默认网关整体改为旁路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全家所有联网设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅在旁路由硬件可靠且已有备用方案后考虑</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旁路由抢开 DHCP 接管全屋</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全家（极易地址冲突）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排障成本大，一般家庭不建议采纳</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">任何涉及修改主路由全局 DHCP 的方案，都建议提前导出主路由配置备份并留好本地管理网线。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">避开两类隐形坑：二层DHCP冲突与非对称路由断流</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">四步解决回程丢包与IPv6绕行问题</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>确认旁路由 LAN 口已取消桥接冗余网口（单臂旁路由只需绑定单一物理口或虚拟网卡），避免意外形成二层环路。</li><li>在防火墙区域设置中检查是否需要开启动态伪装，或只在关闭状态防火墙丢弃无效包规则后观察稳定性。</li><li>若是单设备测试阶段发现结果飘忽不定，先临时在旁路由或测试终端关闭 IPv6，排除运营商下发地址带来的直连抢跑。</li><li>确认测试终端开启代理插件的直连分流后，国内视频、办公会议与网银都能顺畅走通，再逐步纳入第二台设备。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">开启多层地址伪装可能改变 NAT 类型，导致部分主机游戏联机受限。建议游戏主机默认仍走主路由直连，或单独排查 UDP 转发与延迟表现后再决定是否接入旁路由。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">旁路由试跑常见故障与快速排查回滚清单</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">异常现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">高概率原因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先检查位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">应急恢复手段</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">插上网线后全家随机掉线</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旁路由误开 DHCP 或 IPv6 RA 抢答</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旁路由 LAN 口 DHCP 忽略选项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先拔掉旁路由网线，停用服务后再接回</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">测试机能 ping 通但网页打不开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS 未监听、循环解析或代理内核未启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">nslookup</code> 测试 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.1.2</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将测试机 DNS 临时改回主路由地址</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网页加载一半卡住、SSH 偶发断开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">典型非对称路由被防火墙丢包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">防火墙区域动态伪装与无效包规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启 LAN 伪装并重载防火墙验证</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内 App 明显绕路变慢</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分流名单缺失或国内域名走了远程 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">插件 DNS 分流与大陆白名单状态</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">暂停代理核心或切回主路由直连对照</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">终端明明改了网关却没走代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IPv6 直连抢跑或浏览器自带安全 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">终端网卡 IPv6 及浏览器 DoH 设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭测试机冗余安全 DNS 后复测</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">排查遵循“一次只改一个变量”的原则，改完立即用单台终端对照验证，避免越调越乱。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">单设备试跑验收与30秒回滚演练</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/apple-tv-tvos-proxy-setup-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Apple TV 旁路由与原生方案对比</a>、<a href="/articles/android-tv-google-tv-setup" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Android TV 代理客户端与解码适配</a>、<a href="/articles/clash-verge-rev-linux-desktop-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Linux 桌面安装 Clash Verge Rev 指南</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜多平台客户端清单</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旁路由一定要和主路由放在同一网段吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">对于家用“手动指定网关”拓扑，旁路由和主路由必须处于同一个局域网网段（比如都在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.1.x/24</code>），这样终端才能直接把旁路由当作二层下一跳网关通信。如果强行跨网段部署，就得额外配置静态路由表或三层交换，日常排查会复杂许多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旁路由只有一个网口（单臂模式），转发速度会不会减半？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">由于局域网流量需要从同一个网口进出，理论上限确实会受单口全双工与交换机背板调度影响。但对于常规千兆网口和百兆级跨境代理流量来说，日常浏览、4K 缓冲与下载通常远未触及单口瓶颈，只有在同时跑大体积内网 NAS 拷贝时才容易感受到竞争。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旁路由停电或死机了，手动指定过网关的设备能自动切回主路由吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">默认情况下不能自动切换，因为终端操作系统并不知道静态填写的网关只是备选出口，旁路由离线后该设备就会断网。这也是为什么推荐只给少量主力设备改网关，而且遇到异常时，手边只需把 IP 改回自动获取即可立刻恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旁路由里的“关闭桥接接口”选项什么时候需要勾选？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果旁路由是在虚拟机里只挂载了一张虚拟网卡，或者物理机只插了一根网线、不打算把其他闲置网口当成交换机来用，取消冗余桥接能避免虚拟交换机误触发环路或广播风暴，也让网卡性能表现更干脆。修改前务必确认自己不会因此失去管理入口。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>主路由开着 UPnP 和防火墙硬件加速，会不会影响旁路由转发？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">部分硬路由开启流加速（Flow Offloading）或特定厂商的 NAT 加速后，旁路由进出的回程包可能绕开正常转发检查，造成连接偶发中断。测试初期如果遇到莫名其妙的断流，不妨对照关闭主路由的硬件加速测试一轮，看看症状是否消失。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我能不能把旁路由当成普通 NAS 或下载机一起使用？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">x86 旁路由硬件性能富余时确实可以顺带跑轻量容器，但强烈建议把网络转发与重负载下载任务隔离开。一旦 BT 下载或转码任务打满磁盘 I/O 与 CPU，旁路由的代理延迟和 DNS 响应都会跟着抖动，排查起来也更难分清是网络问题还是宿主机负载问题。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>浏览器打开了“安全 DNS（DoH）”会导致旁路由分流失效吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会的。现代浏览器如果绕过系统下发的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.1.2</code> DNS 直接通过 HTTPS 向公共 DNS 提问，旁路由就无法在解析阶段及时捕获域名并匹配规则，常见表现就是网页按直连或错误节点出去。在需要走旁路由分流的电脑上，通常应关闭浏览器自带的安全 DNS。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么在主路由后台看到所有测试设备的流量都算在了旁路由名下？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是因为旁路由开启了源地址伪装（Masquerading），它替后端终端去和主路由通信，因此主路由只能看到旁路由自己的 IP。若想精细统计每台设备的流量或做家长控制，应在旁路由自己的统计面板里查看，而不是看主路由的终端报表。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>家里有一台不支持手输网关的智能设备，怎么让它走旁路由？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">确实有少量封闭系统或早期电视盒子限制修改静态网关。碰到这种情况，可以先查看主路由是否支持按 MAC 地址单独下发 DHCP 网关；如果主路由功能受限，也可以让旁路由接一个独立的小路由器或无线 AP 发射专用测试 Wi-Fi，把该设备连过去即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用旁路由代理科研资料检索或开发拉取镜像，和本机开客户端相比哪个稳？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">本机客户端在外出携带笔记本、切换咖啡厅网络时更灵活，且方便直接给终端设置局部代理变量；旁路由则适合固定在书房的台式机、Linux 编译机或没有原生客户端的盒子设备，省去每台机器单独维护订阅的麻烦，两者完全可以按场景共存互补。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/apple-tv-tvos-proxy-setup-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Apple TV 旁路由与原生方案对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">给客厅 Apple TV 指定旁路由网关是最典型的单设备应用之一。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/android-tv-google-tv-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Android TV 代理客户端与解码适配</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照电视端直装客户端方案，说明不想用旁路由时的替代路径。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-verge-rev-linux-desktop-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Linux 桌面安装 Clash Verge Rev 指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">补充开发机在旁路由与本机客户端之间的灵活切换方式。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜多平台客户端清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当用户发现硬件不适合组旁路由时，引导回多平台客户端指引。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-airport-ladder-dev-research-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">科研文献检索与开发加速选型</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对应书房多终端开发与学术检索场景的线路稳定性诉求。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手订阅导入与上手步骤</a>
+            <span class="text-xs text-[#6B6560] block mt-1">为尚不熟悉订阅链接与分流概念的入门读者提供衔接入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见报错与安全避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">指向断网、冲突与安全风险相关的常见问题自检。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟评估与排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">支撑文中关于主机游戏与 NAT/UDP 转发的谨慎提醒。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

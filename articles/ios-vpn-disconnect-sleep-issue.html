@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPhone息屏断VPN与切网重连排障指南</title>
+  <meta name="description" content="解析iPhone锁屏休眠与Wi-Fi切换蜂窝时VPN反复断开的成因，梳理按需连接规则、低数据模式与低电量影响，并教你区分系统回收与扩展崩溃日志。" />
+  <meta name="keywords" content="iPhone锁屏断VPN, iOS息屏断流, 按需连接On Demand, 低数据模式, Wi-Fi切蜂窝重连, Network Extension内存回收" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/ios-vpn-disconnect-sleep-issue" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="iPhone息屏断VPN与切网重连排障指南" />
+  <meta property="og:description" content="解析iPhone锁屏休眠与Wi-Fi切换蜂窝时VPN反复断开的成因，梳理按需连接规则、低数据模式与低电量影响，并教你区分系统回收与扩展崩溃日志。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/ios-vpn-disconnect-sleep-issue" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="iPhone息屏断VPN与切网重连排障指南" />
+  <meta name="twitter:description" content="解析iPhone锁屏休眠与Wi-Fi切换蜂窝时VPN反复断开的成因，梳理按需连接规则、低数据模式与低电量影响，并教你区分系统回收与扩展崩溃日志。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/ios-vpn-disconnect-sleep-issue#article",
+      "headline": "iPhone息屏或切Wi-Fi时VPN反复重连：按需连接（On Demand）与低数据模式",
+      "description": "解析iPhone锁屏休眠与Wi-Fi切换蜂窝时VPN反复断开的成因，梳理按需连接规则、低数据模式与低电量影响，并教你区分系统回收与扩展崩溃日志。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/ios-vpn-disconnect-sleep-issue",
+      "keywords": "iPhone锁屏断VPN, iOS息屏断流, 按需连接On Demand, 低数据模式, Wi-Fi切蜂窝重连, Network Extension内存回收",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/ios-vpn-disconnect-sleep-issue#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "iPhone息屏或切Wi-Fi时VPN反复重连：按需连接（On Demand）与低数据模式",
+          "item": "https://jichangbianli.org/articles/ios-vpn-disconnect-sleep-issue"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/ios-vpn-disconnect-sleep-issue#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "iPhone锁屏后VPN图标短暂消失又出现，一定会漏掉微信推送吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "多数情况下不会漏掉走苹果APNs通道的系统通知。真正受影响的是依赖长连接实时同步的应用及境外消息提醒。偶发被节流后快速重连，亮屏几秒即可补收；若是内存超限反复重启，延迟才会明显加重。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启按需连接（On Demand）会比手动开关更费电吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "规范配置几乎不额外耗电，因为它由系统网络状态变化被动触发，并非持续轮询。真正耗电的是错误规则导致的反复断连死循环，以及设得太密的后台测速。做好信任Wi-Fi豁免后，按需连接反而比人工频繁开关省心。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么确认iPhone是不是被低数据模式偷偷限流了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "需同时核对两处独立开关：一是当前Wi-Fi详情页的低数据模式，二是蜂窝网络数据选项里的数据模式。这两项互不同步，且在部分热点或重置网络设置后可能被默认开启，更换常用网络环境后记得顺手复查一遍。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "同样一套规则，电脑用着没压力，导入iPhone就频繁重启？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "差距在内存配额。桌面内核占几百兆毫无感觉，iOS网络扩展却受严格内存红线约束。过多规则集、完整GeoIP与GeoSite常驻、详细抓包历史和大量图标缓存，都会让扩展进程在锁屏瞬间轻松撞线并被系统回收。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "关闭Wi-Fi助理之后，在弱信号区域会不会彻底没网？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。关闭后只是阻止系统在Wi-Fi弱而未断时偷偷分流至蜂窝导致隧道摇摆。真正走出覆盖范围后手机依然自动切回蜂窝；若遇到极差但未断开的角落，手动点一下控制中心关掉Wi-Fi，切换反而更干脆利落。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "iCloud专用代理转送（Private Relay）能和第三方代理同时开吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "排障时不建议叠加。它虽主要影响Safari等苹果生态流量，但与代理并存会让DNS路径和出口IP判断变复杂，切网时也更容易触发重复握手与验证弹窗。排查期间先关闭该项，排除干扰后再决定是否恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "“故障转移”和“自动测速”模式会让iPhone更容易断流吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "若检查间隔过短确实会。批量测速会反复唤醒蜂窝射频推高耗电，且切网波动瞬间容易误判节点超时，触发策略组疯狂切线，进而打断上传、会议或长连接。手机端更推荐固定主力节点，遇到异常再手动切换备用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "给代理客户端开启“后台App刷新”能阻止锁屏断开吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。网络扩展生命周期由iOS内核单独调度，与主App后台刷新无关。它只影响主界面偶尔拉取更新，既无法突破内存上限，也阻止不了低电量下的系统回收。真正管用的仍然是精简规则、理顺按需条件并排除系统冲突。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "分析数据里看不到任何崩溃文件，就说明一定是节点的问题吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能绝对断定，但基本排除了内存超限被强杀。下一步看客户端日志断开前几行，区分本地失联、DNS超时、证书异常还是上游拒连，同时拿另一台同网设备测试相同节点，就能迅速分清是单机环境还是远端线路波动。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "特定软件在iPhone锁屏后收不到消息，该先改全局还是查分流？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "建议先查分流规则和通知权限。盲目全局会让国内推送、银行和视频流量都绕行境外，既耗电耗流量又推高扩展内存压力。先通过日志确认该应用域名到底走了直连还是代理，精准归位后再观察收消息表现会稳得多。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">iOS断流排障</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">iPhone息屏或切Wi-Fi时VPN反复重连：按需连接（On Demand）与低数据模式</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">手机亮屏时一切顺畅，刚锁屏放进口袋两分钟再掏出来，状态栏VPN图标闪回，消息晚半拍涌入，视频停在缓冲圈。这多半不是节点挂了，而是苹果系统的节能与网络调度正在接管后台隧道。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>iOS为网络扩展进程设了严格内存与电量上限，锁屏后断开闲置连接多属系统策略。</li>
+          <li>低数据模式、低电量模式与Wi-Fi助理会改变后台心跳与路由，排查时先关掉干扰项。</li>
+          <li>按需连接规则做好信任Wi-Fi豁免，能把切网频繁握手收敛为平滑过渡。</li>
+          <li>对比系统JetsamEvent与客户端日志，几秒即可分清内存强杀和网络波动。</li>
+          <li>精简规则集并放宽测速周期，比盲目提高保活频率更能稳住续航与连接。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">锁屏后几分钟就断，多半不是节点先挂了</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>亮屏使用半小时非常稳，息屏三五分钟唤醒后出现两到五秒无响应。</li><li>从Wi-Fi走进电梯切蜂窝时，图标连续闪烁两三次，聊天软件卡在收取中。</li><li>同条订阅在电脑或安卓端稳定，唯独iPhone反复重连且后台耗电偏高。</li></ul>
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">先让同路由下的另一台设备挂同一节点观察十分钟。若那边全程稳定，直接把排查范围锁在iPhone系统开关、规则体积和按需规则上，不必急着反复切换节点或重装订阅。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">系统级节流机制：低数据模式、低电量与Wi-Fi助理怎么插手</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>在「设置 → 无线局域网」打开当前Wi-Fi详情，关闭「低数据模式」并留意「限制IP地址追踪」。</li><li>在「设置 → 蜂窝网络 → 蜂窝数据选项 → 数据模式」临时选回「标准」。</li><li>在蜂窝网络底部关闭「Wi-Fi助理」，复测室内弱信号走动是否还频繁重连。</li><li>在「通用 → 后台App刷新」仅保留刚需通信软件，减少熄屏瞬间并发抢占。</li></ol>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">iOS常见系统节能与网络机制对VPN隧道的影响</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">机制名称</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">触发条件</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">直观表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对扩展影响</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低数据模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Wi-Fi/蜂窝开启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">消息延迟、锁屏断连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">压缩后台心跳易超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双边均关闭或选标准</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低电量模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低电或手动开启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">唤醒重连数秒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">降频冻结后台网络任务</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排障测试时先关闭</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Wi-Fi助理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Wi-Fi弱但未断</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">走动时卡住后重连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双接口摇摆触发重建</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">蜂窝底部关闭后复测</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Jetsam回收</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则/日志过大</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">闪退后秒重启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内存超限被强杀无日志</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精简规则与关闭抓包</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">休眠断开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">勾选相关选项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">锁屏几秒即断开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主动拆隧道换待机续航</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需推送时关该开关</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">把按需连接（On Demand）规则写对，减少切网时的反复握手</h2>
+        <div class="space-y-3">
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>优先级 1：命中家庭旁路由 Wi-Fi SSID → Disconnect
+优先级 2：其他 Wi-Fi 网络 → Connect
+优先级 3：蜂窝网络 Cellular → Connect
+兜底项：Disconnect on Sleep（休眠断开）→ 按需关闭
+注意：仅保留简洁稳定的评估域名，避免轮询第三方测速站</code></pre>
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>若客户端支持切网重建延迟，可设两到三秒，等DHCP或蜂窝IP就绪再握手。</li><li>单连接复用配合温和心跳，能减少蜂窝射频频繁唤醒耗电。</li><li>故障转移检查间隔别低于三十秒，防止切网抖动被误判为节点掉线。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">区分“系统正常回收”和“客户端扩展崩溃”的日志信号</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">桌面端几十GB内存随便用，iOS网络扩展却只有极紧的配额。精简规则集、改用轻量二进制数据库并关闭全量抓包历史，往往能立刻把闪断压低一个数量级。</div>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">按需连接场景与日志信号速查表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">现象或日志特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心层级</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见误判</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">处理思路</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分析数据含JetsamEvent</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统内存配额层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误以为节点被封</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">裁剪规则与数据库降并发</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无崩溃但报不可达</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">物理与接口层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误以为软件严重bug</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">放宽切网重建延迟</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">连家中Wi-Fi无限重连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需规则冲突层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">怀疑路由器拦流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">为旁路由SSID设Disconnect</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">频繁TLS握手超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">协议与节点层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">反复调低数据模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">换设备交叉验证线路</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">VPN图标被办公应用挤掉</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">描述文件互斥层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">以为基带损坏</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">停用多余隧道描述文件</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">熄屏耗电偏高发热</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">测速与策略组层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全怪协议费电</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拉长测速间隔关全量抓包</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">排查后仍频繁重连：日常设置清单与稳定度自测</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>备份后换用只含核心分流与常规DNS的极简配置，锁屏十五分钟测是否闪烁。</li><li>手动关Wi-Fi切蜂窝等十秒再开网页，随后切回Wi-Fi记录重连耗时。</li><li>先恢复信任Wi-Fi豁免，半天无异常再逐个加回过滤集合，复发即锁定元凶。</li><li>核对策略组测速间隔，避免后台每分钟批量探测拖垮电量与连接。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/captcha-frequent-google-cloudflare" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">共享IP与验证码缓解思路</a>、<a href="/articles/reading-client-core-logs-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">读懂Mihomo/sing-box日志</a>、<a href="/articles/client-proxy-group-types-explained" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">策略组模式选择技巧</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错与安全问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>iPhone锁屏后VPN图标短暂消失又出现，一定会漏掉微信推送吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">多数情况下不会漏掉走苹果APNs通道的系统通知。真正受影响的是依赖长连接实时同步的应用及境外消息提醒。偶发被节流后快速重连，亮屏几秒即可补收；若是内存超限反复重启，延迟才会明显加重。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启按需连接（On Demand）会比手动开关更费电吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">规范配置几乎不额外耗电，因为它由系统网络状态变化被动触发，并非持续轮询。真正耗电的是错误规则导致的反复断连死循环，以及设得太密的后台测速。做好信任Wi-Fi豁免后，按需连接反而比人工频繁开关省心。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么确认iPhone是不是被低数据模式偷偷限流了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">需同时核对两处独立开关：一是当前Wi-Fi详情页的低数据模式，二是蜂窝网络数据选项里的数据模式。这两项互不同步，且在部分热点或重置网络设置后可能被默认开启，更换常用网络环境后记得顺手复查一遍。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>同样一套规则，电脑用着没压力，导入iPhone就频繁重启？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">差距在内存配额。桌面内核占几百兆毫无感觉，iOS网络扩展却受严格内存红线约束。过多规则集、完整GeoIP与GeoSite常驻、详细抓包历史和大量图标缓存，都会让扩展进程在锁屏瞬间轻松撞线并被系统回收。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>关闭Wi-Fi助理之后，在弱信号区域会不会彻底没网？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会。关闭后只是阻止系统在Wi-Fi弱而未断时偷偷分流至蜂窝导致隧道摇摆。真正走出覆盖范围后手机依然自动切回蜂窝；若遇到极差但未断开的角落，手动点一下控制中心关掉Wi-Fi，切换反而更干脆利落。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>iCloud专用代理转送（Private Relay）能和第三方代理同时开吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">排障时不建议叠加。它虽主要影响Safari等苹果生态流量，但与代理并存会让DNS路径和出口IP判断变复杂，切网时也更容易触发重复握手与验证弹窗。排查期间先关闭该项，排除干扰后再决定是否恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>“故障转移”和“自动测速”模式会让iPhone更容易断流吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">若检查间隔过短确实会。批量测速会反复唤醒蜂窝射频推高耗电，且切网波动瞬间容易误判节点超时，触发策略组疯狂切线，进而打断上传、会议或长连接。手机端更推荐固定主力节点，遇到异常再手动切换备用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>给代理客户端开启“后台App刷新”能阻止锁屏断开吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能。网络扩展生命周期由iOS内核单独调度，与主App后台刷新无关。它只影响主界面偶尔拉取更新，既无法突破内存上限，也阻止不了低电量下的系统回收。真正管用的仍然是精简规则、理顺按需条件并排除系统冲突。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>分析数据里看不到任何崩溃文件，就说明一定是节点的问题吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能绝对断定，但基本排除了内存超限被强杀。下一步看客户端日志断开前几行，区分本地失联、DNS超时、证书异常还是上游拒连，同时拿另一台同网设备测试相同节点，就能迅速分清是单机环境还是远端线路波动。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>特定软件在iPhone锁屏后收不到消息，该先改全局还是查分流？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">建议先查分流规则和通知权限。盲目全局会让国内推送、银行和视频流量都绕行境外，既耗电耗流量又推高扩展内存压力。先通过日志确认该应用域名到底走了直连还是代理，精准归位后再观察收消息表现会稳得多。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/captcha-frequent-google-cloudflare" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">共享IP与验证码缓解思路</a>
+            <span class="text-xs text-[#6B6560] block mt-1">切网重连导致出口变动易伴生验证，可对照降低异常信号。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/reading-client-core-logs-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">读懂Mihomo/sing-box日志</a>
+            <span class="text-xs text-[#6B6560] block mt-1">拿到客户端导出的报错后，对照关键错误词快速定位环节。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-proxy-group-types-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">策略组模式选择技巧</a>
+            <span class="text-xs text-[#6B6560] block mt-1">区分手动、测速与故障转移，减少移动端切网连锁切换。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总日常排障、计费争议与安全自检常见问答。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2027-crossborder-network-architecture-selection-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境网络架构选型参考</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排除系统因素后若仍波动，可结合架构差异做长远参考。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/all-nodes-timeout-diagnosis" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全部节点Timeout排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">重连后全部无响应时，迅速区分本地断网与服务故障。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">延迟与抖动评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">用客观的晚高峰与抖动指标验证调优前后改善幅度。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

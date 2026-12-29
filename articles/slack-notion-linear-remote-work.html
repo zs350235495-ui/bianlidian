@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slack、Notion、Linear与Figma远程办公提速：工具域名分流矩阵与长连接防白屏实操</title>
+  <meta name="description" content="系统梳理Slack、Notion、Linear与Figma四款主流协作软件的主站接口、静态附件分发节点与持久长连接保活特征，给出独立固定策略组与精细分流规则矩阵，逐项排查网页白屏无限转圈、桌面客户端与浏览器表现不一致、图片裂框以及授权回环回调失败等高频故障。" />
+  <meta name="keywords" content="远程办公工具分流, Slack WebSocket保活, Notion白屏转圈排查, Figma画布同步优化, Linear协作提速, SaaS分流规则矩阵" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/slack-notion-linear-remote-work" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Slack、Notion、Linear与Figma远程办公提速：工具域名分流矩阵与长连接防白屏实操" />
+  <meta property="og:description" content="系统梳理Slack、Notion、Linear与Figma四款主流协作软件的主站接口、静态附件分发节点与持久长连接保活特征，给出独立固定策略组与精细分流规则矩阵，逐项排查网页白屏无限转圈、桌面客户端与浏览器表现不一致、图片裂框以及授权回环回调失败等高频故障。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/slack-notion-linear-remote-work" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Slack、Notion、Linear与Figma远程办公提速：工具域名分流矩阵与长连接防白屏实操" />
+  <meta name="twitter:description" content="系统梳理Slack、Notion、Linear与Figma四款主流协作软件的主站接口、静态附件分发节点与持久长连接保活特征，给出独立固定策略组与精细分流规则矩阵，逐项排查网页白屏无限转圈、桌面客户端与浏览器表现不一致、图片裂框以及授权回环回调失败等高频故障。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/slack-notion-linear-remote-work#article",
+      "headline": "Slack、Notion、Linear与Figma协作提速：办公软件稳定直连/代理策略",
+      "description": "系统梳理Slack、Notion、Linear与Figma四款主流协作软件的主站接口、静态附件分发节点与持久长连接保活特征，给出独立固定策略组与精细分流规则矩阵，逐项排查网页白屏无限转圈、桌面客户端与浏览器表现不一致、图片裂框以及授权回环回调失败等高频故障。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/slack-notion-linear-remote-work",
+      "keywords": "远程办公工具分流, Slack WebSocket保活, Notion白屏转圈排查, Figma画布同步优化, Linear协作提速, SaaS分流规则矩阵",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/slack-notion-linear-remote-work#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "高频应用场景实操",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Slack、Notion、Linear与Figma协作提速：办公软件稳定直连/代理策略",
+          "item": "https://jichangbianli.org/articles/slack-notion-linear-remote-work"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/slack-notion-linear-remote-work#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Slack、Notion、Linear和Figma有必要单独拆成一个办公策略组吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "非常有必要。如果你把办公软件和YouTube 4K、系统更新或大文件下载混在同一个策略组里，晚高峰或后台下载时很容易挤占同一条线路的连接槽位，甚至因为切节点看流媒体而导致正在编辑的文档瞬间掉线。拆出独立的Office-SaaS策略组后，只要固定在低抖动、不断流的稳定节点上，日常办公体验会踏实很多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么Slack能正常收发文字消息，但同事发的截图和附件总是加载失败？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是最典型的“规则只写了主站没写CDN”问题。Slack的文字消息主要走slack.com相关接口，而图片、缩略图、表情与上传附件大多托管在slack-files.com、slack-imgs.com及slack-edge.com等独立域名上。你可以在代理软件的实时连接列表里点击那张裂图，看它到底命中了直连还是其他出口，把对应后缀补进Office-SaaS规则组即可恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Notion打开一直转圈白屏，怎么快速分辨是网络问题还是页面太大？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最简单的对照方法是先在同一个浏览器里新建一个极简的纯文本测试页，或者查看Notion官方Status页面是否绿灯。如果纯文本页也长时间白屏转圈，打开F12开发者工具的Network面板就能看到是JS静态资源卡住还是API超时，多半属于分流或DNS问题；如果纯文本秒开唯独某个包含大量高清原图与关联数据库的页面极慢，就应该拆分页面并压缩图片体积。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Figma桌面客户端一直白屏，但浏览器网页版打开非常顺畅怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "桌面版Figma本质上是基于Electron的壳应用，除了网络代理继承可能与浏览器不同之外，它还常受本地旧缓存损坏和显卡硬件加速兼容性影响。排查顺序建议为：先开启代理客户端TUN模式排除进程未走代理的可能；再尝试重置桌面客户端缓存并重新登录；如果窗口纯白连报错字样都没有，则检查系统显卡驱动或尝试临时关闭硬件加速启动验证。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用Linear时偶尔提示离线或看板操作回弹，该调哪些代理参数？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Linear主打快速本地状态同步，但仍依赖后台WebSocket和GraphQL增量请求把变更落盘到云端。出现操作回弹通常意味着某条长连接刚刚被中间网络悄悄断开，或者节点频繁抖动导致提交超时。建议将linear.app固定到手动选择的低抖动节点，关掉url-test自动跳切，并留意客户端是否设置了过短的空闲连接回收时间。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在Slack里开Huddles语音 huddle 经常断音，与普通发消息规则一样吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不完全一样。文字聊天走的是HTTPS和WebSocket（TCP），只要不断流就很稳；而Slack Huddles属于实时音视频通话，底层高度依赖WebRTC与UDP媒体通道。如果代理客户端仅开了系统代理而没接管UDP，或者所选节点丢包严重，文字依然顺畅但语音会变成电音卡顿。频繁开Huddles的用户建议开启TUN并核查UDP转发与就近低抖动线路。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "浏览器里同时开着几十个SaaS标签页，为什么切换回来总要重新加载？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这种情况未必全是网络掉线，很多时候是现代浏览器自带的“内存节省程序”或休眠标签页机制把后台久未点击的标签冻结回收了，切回来自然需要重建WebSocket和重新拉取状态。你可以在浏览器设置里把Slack、Notion、Linear与Figma的域名加入“始终保持活跃”例外列表，避免浏览器主动杀掉这些需要持续同步的工作台标签。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "代理客户端切换节点后，为什么已经打开的Notion或Figma还是连着旧IP卡死？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为切换策略组节点通常只对“新建立的连接”生效，浏览器和桌面客户端此前打开的HTTP/2与WebSocket长连接池会继续试图往旧出口发心跳包，直到彻底超时报错才会重建。切完节点后最干脆的办法是在代理面板中手动断开相关域名的存量连接，然后对办公标签页执行一次强制刷新（Ctrl/Cmd+Shift+R），同步立刻恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "公司电脑如果已经连了内网VPN，怎么避免把海外办公软件和内网系统搅混？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "双层网络叠放时最忌讳两套软件互抢路由表与DNS。正确做法是先核清公司VPN允许的边界与合规政策，将内网OA、私有Git和内部域名严格交给公司通道直连或企业分流处理；不要把个人代理配置成覆盖公司私网网段的全局劫持模式，并在NO_PROXY与规则顶部保留完整的内网域名后缀与私有IP绕过项。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "四款工具放在一起，每月大概会消耗多少代理流量？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "纯文字沟通、看板协作与日常文档编辑极其省流，通常每人每月只消耗几百MB到数GB不等。真正会让流量明显上涨的只有三类动作：在Figma里频繁打开动辄数百MB的高清大图设计库、在Notion里堆砌大量未压缩原图或内嵌视频，以及每天用Slack Huddles长时间开启视频屏幕共享。把大附件按需本地缓存，普通月流量包绰绰有余。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>高频应用场景实操</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">办公SaaS分流</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-teal-50 text-teal-800 border-teal-200">
+          <span>高频应用场景实操</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Slack、Notion、Linear与Figma协作提速：办公软件稳定直连/代理策略</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">日常协作工具并不怕慢几十毫秒，最怕网页白屏转圈、消息漏推和设计稿光标僵住。本文从长连接保活与静态资源拆分切入，整理Slack、Notion、Linear与Figma的实用分流矩阵。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li><strong class="font-semibold text-[#2E2A27]">区分动态信令与大体积静态资源</strong>：协作SaaS普遍把WebSocket实时同步放在主域名，而图片、附件、字体和代码包托管在第三方CDN，规则漏写一半最容易触发白屏或图片裂开。</li>
+          <li><strong class="font-semibold text-[#2E2A27]">长连接怕静默断流而非峰值带宽小</strong>：Slack、Linear与Figma都依赖持续在线的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">wss://</code>通道，频繁切换节点会立刻触发重新同步、离线横幅与消息重复加载。</li>
+          <li><strong class="font-semibold text-[#2E2A27]">桌面客户端未必老实走系统代理</strong>：基于Electron的Slack、Notion和Figma桌面版常出现浏览器能开、客户端白屏的情况，需排查代理继承、GPU渲染与DNS解析缓存。</li>
+          <li><strong class="font-semibold text-[#2E2A27]">独立“办公协作”策略组避免被影音拖累</strong>：将四款软件绑定到固定低负载出口，与大流量视频及下载任务隔离，能显著减少工作时段无故掉线。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">办公软件频繁转圈，往往不是带宽小而是连接断断续续</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">遇到Notion或Linear一直转圈别急着重启电脑。在浏览器按<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">F12</code>切到Network面板，过滤<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">WS</code>（WebSocket）或状态码<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">4xx/5xx/pending</code>，一眼就能看出到底是主API超时、实时推送被断，还是某个外部CDN图片/脚本阻断了整页渲染。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">四款主力协作工具的域名拆解与流量特征</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为何静态资源与动态API最好保持同组一致</h3>
+          <div class="space-y-3"><ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">避免跨域鉴权Cookie/签名失效</strong>：部分文件预览链接会校验发起请求的出口IP或短期签名，主站走代理而文件域走直连容易报403。</li><li><strong class="font-semibold text-[#2E2A27]">消除首屏加载“木桶效应”</strong>：即使主HTML在200毫秒内返回，只要一个关键JS包卡在直连慢链路上十秒，浏览器依然维持白屏等待。</li><li><strong class="font-semibold text-[#2E2A27]">统一排查视角</strong>：在客户端连接面板里按“Office-SaaS”策略组过滤，能一眼看清到底哪条子域名在反复重试。</li></ul></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Slack、Notion、Linear与Figma核心域名与同步特征矩阵</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">协作工具</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主站与API域名</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见静态资源/附件CDN</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">实时同步特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">漏配规则时的典型症状</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Slack</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">slack.com</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">slack-msgs.com</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">slack-edge.com</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">slack-files.com</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">slack-imgs.com</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">长连接WebSocket推送消息与状态；Huddles音视频需UDP或专用媒体域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能发纯文本但截图裂开、红条提示不断重连、语音通话卡顿</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Notion</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">notion.so</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">notion.site</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">notion-static.com</code>、AWS S3图片与附件域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高频增量API与长连接协同编辑，强依赖前端JS包完整性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">页面无限转圈白屏、内嵌图片加载极慢、离线修改同步卡住</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Linear</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">linear.app</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">api.linear.app</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">静态脚本及上传附件边缘CDN</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地优先状态同步叠加GraphQL增量拉取，对往返抖动较敏感</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">快捷键切换视图延迟、看板拖拽后回弹或提示离线</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Figma</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">figma.com</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">figma.site</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设计资源、预览缩略图与云端字体CDN</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多人画布实时WebSocket协作，大文件首次载入吞吐较高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">打开设计稿长时间卡在进度条、光标冻结、组件预览图空白</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">各家SaaS会按迭代调整第三方对象存储与媒体子域名；日常配置建议配合连接日志按需补齐。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">打造稳健的“办公协作”分流矩阵与长连接保活设置</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">桌面版白屏、浏览器正常？排查Electron与缓存的常见陷阱</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Figma大文件与Notion多图文档的提速小技巧</h3>
+          <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>Figma加载上百兆设计稿时，尽量把字体与大型组件库按页拆分；切换节点后若依然报版本冲突，先保存本地<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.fig</code>副本再强制刷新标签页。</li><li>Notion里尽量避免单页堆砌几十张未压缩原图或巨型嵌入看板，合理开启客户端离线缓存功能，弱网时也能秒开常用索引页。</li><li>在Slack中关闭不活跃频道的后台自动高清预览下载，降低闲置状态下的并发连接压力。</li><li>若同时需要调用本地OAuth登录跳转（如从浏览器授权唤起桌面App），确保<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code>与代理软件绕过列表中保留了<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost</code>与<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code>。</li></ol></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">办公SaaS常见故障定位与分流调整对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见故障现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">高概率根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">快速验证手段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐处理方式</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Slack反复弹出“正在重新连接”</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">策略组自动切节点或TCP空闲连接被回收</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">观察代理面板是否频繁切换出口及WS断开时间</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改为手动<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code>固定办公节点，关闭短时自动切换</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Notion桌面端白屏但浏览器正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Electron缓存损坏或未正确继承系统代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对照Chrome无痕模式访问状态与桌面端启动日志</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启用TUN接管或执行Force Reload重置桌面应用缓存</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Figma多人光标卡死但能刷网页</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WebSocket长连接断流或UDP/MTU干扰</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">打开DevTools过滤<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">WS</code>状态码看是否反复1006断开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切至低抖动同组稳定节点，排查是否叠加了公司双层VPN</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">图片/附件全部裂图，文字却秒出</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则仅覆盖主域名，附件CDN漏出直连超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在代理连接日志里搜<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">files</code>/<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">static</code>/<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">s3</code>看实际出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">补齐对应CDN后缀规则，确保与主站走同一稳定出口</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">授权登录跳转回桌面客户端失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost</code>回环回调被代理规则误截走</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看浏览器跳转URL端口及<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code>清单</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost,127.0.0.1,::1</code>加入直连绕过列表</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">排除本地网络与分流规则前，可顺便浏览各厂商官方Status页确认是否属于上游服务短时维护。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">用“直连还是代理”按场景拍板，减少无意义的折腾</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">日常协作网络维护的三条极简准则</h3>
+          <div class="space-y-3"><ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>工作时间内尽量固定一条办公节点，不要一边开着Figma协作一边手动切地区测速。</li><li>每隔一两个月检查一次<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Office-SaaS</code>策略组命中的未归类域名，及时把新增CDN后缀补进规则集。</li><li>在浏览器里把四个高频SaaS单独整理成一个固定标签组，方便区分网络问题和单个标签页内存卡死。</li></ul></div>
+        </div>
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/blog" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">便利店日志专栏</a>、<a href="/article" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">跨境网络选型与稳定连接总纲</a>、<a href="/speedtest" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱评估方法</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-teal-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Slack、Notion、Linear和Figma有必要单独拆成一个办公策略组吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">非常有必要。如果你把办公软件和YouTube 4K、系统更新或大文件下载混在同一个策略组里，晚高峰或后台下载时很容易挤占同一条线路的连接槽位，甚至因为切节点看流媒体而导致正在编辑的文档瞬间掉线。拆出独立的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Office-SaaS</code>策略组后，只要固定在低抖动、不断流的稳定节点上，日常办公体验会踏实很多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么Slack能正常收发文字消息，但同事发的截图和附件总是加载失败？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是最典型的“规则只写了主站没写CDN”问题。Slack的文字消息主要走<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">slack.com</code>相关接口，而图片、缩略图、表情与上传附件大多托管在<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">slack-files.com</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">slack-imgs.com</code>及<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">slack-edge.com</code>等独立域名上。你可以在代理软件的实时连接列表里点击那张裂图，看它到底命中了直连还是其他出口，把对应后缀补进<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Office-SaaS</code>规则组即可恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Notion打开一直转圈白屏，怎么快速分辨是网络问题还是页面太大？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最简单的对照方法是先在同一个浏览器里新建一个极简的纯文本测试页，或者查看Notion官方Status页面是否绿灯。如果纯文本页也长时间白屏转圈，打开<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">F12</code>开发者工具的Network面板就能看到是JS静态资源卡住还是API超时，多半属于分流或DNS问题；如果纯文本秒开唯独某个包含大量高清原图与关联数据库的页面极慢，就应该拆分页面并压缩图片体积。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Figma桌面客户端一直白屏，但浏览器网页版打开非常顺畅怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">桌面版Figma本质上是基于Electron的壳应用，除了网络代理继承可能与浏览器不同之外，它还常受本地旧缓存损坏和显卡硬件加速兼容性影响。排查顺序建议为：先开启代理客户端TUN模式排除进程未走代理的可能；再尝试重置桌面客户端缓存并重新登录；如果窗口纯白连报错字样都没有，则检查系统显卡驱动或尝试临时关闭硬件加速启动验证。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用Linear时偶尔提示离线或看板操作回弹，该调哪些代理参数？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Linear主打快速本地状态同步，但仍依赖后台WebSocket和GraphQL增量请求把变更落盘到云端。出现操作回弹通常意味着某条长连接刚刚被中间网络悄悄断开，或者节点频繁抖动导致提交超时。建议将<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">linear.app</code>固定到手动选择的低抖动节点，关掉<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code>自动跳切，并留意客户端是否设置了过短的空闲连接回收时间。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在Slack里开Huddles语音 huddle 经常断音，与普通发消息规则一样吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不完全一样。文字聊天走的是HTTPS和WebSocket（TCP），只要不断流就很稳；而Slack Huddles属于实时音视频通话，底层高度依赖WebRTC与UDP媒体通道。如果代理客户端仅开了系统代理而没接管UDP，或者所选节点丢包严重，文字依然顺畅但语音会变成电音卡顿。频繁开Huddles的用户建议开启TUN并核查UDP转发与就近低抖动线路。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>浏览器里同时开着几十个SaaS标签页，为什么切换回来总要重新加载？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这种情况未必全是网络掉线，很多时候是现代浏览器自带的“内存节省程序”或休眠标签页机制把后台久未点击的标签冻结回收了，切回来自然需要重建WebSocket和重新拉取状态。你可以在浏览器设置里把Slack、Notion、Linear与Figma的域名加入“始终保持活跃”例外列表，避免浏览器主动杀掉这些需要持续同步的工作台标签。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>代理客户端切换节点后，为什么已经打开的Notion或Figma还是连着旧IP卡死？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为切换策略组节点通常只对“新建立的连接”生效，浏览器和桌面客户端此前打开的HTTP/2与WebSocket长连接池会继续试图往旧出口发心跳包，直到彻底超时报错才会重建。切完节点后最干脆的办法是在代理面板中手动断开相关域名的存量连接，然后对办公标签页执行一次强制刷新（Ctrl/Cmd+Shift+R），同步立刻恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>公司电脑如果已经连了内网VPN，怎么避免把海外办公软件和内网系统搅混？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">双层网络叠放时最忌讳两套软件互抢路由表与DNS。正确做法是先核清公司VPN允许的边界与合规政策，将内网OA、私有Git和内部域名严格交给公司通道直连或企业分流处理；不要把个人代理配置成覆盖公司私网网段的全局劫持模式，并在<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code>与规则顶部保留完整的内网域名后缀与私有IP绕过项。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>四款工具放在一起，每月大概会消耗多少代理流量？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">纯文字沟通、看板协作与日常文档编辑极其省流，通常每人每月只消耗几百MB到数GB不等。真正会让流量明显上涨的只有三类动作：在Figma里频繁打开动辄数百MB的高清大图设计库、在Notion里堆砌大量未压缩原图或内嵌视频，以及每天用Slack Huddles长时间开启视频屏幕共享。把大附件按需本地缓存，普通月流量包绰绰有余。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">更多分流规则拆解、协议原理与真实办公排障笔记统一汇总在便利店日志中。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/article" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境网络选型与稳定连接总纲</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果想从顶层框架梳理多场景线路选型与日常稳定性建设，可先读这份核心总纲。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">为办公协作策略组挑选低抖动节点前，建议参考这里的延迟、丢包与晚高峰观察方法。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查看Windows、macOS及移动端客户端安装与TUN接管基础指引，直达设备专柜。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ai-chatgpt-claude-gemini-node-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">ChatGPT、Claude与Gemini稳定访问指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">日常办公若高频搭配AI助手工作，这篇指南补充了地区支持与IP纯净度的选型差异。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/github-git-clone-docker-hub-accel" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">GitHub Clone、Releases与Docker Hub拉取慢怎么办：SSH走代理与镜像取舍</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/npm-pip-cargo-go-package-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开发包管理器加速指南：npm、pip、Cargo与Go模块代理配置与缓存分离</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ps5-nintendo-switch-xbox-nat-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">PS5、Switch与Xbox联网优化方案：软路由UDP转发与NAT类型提升</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

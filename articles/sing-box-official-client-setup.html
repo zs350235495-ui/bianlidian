@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sing-box客户端教程：跨平台配置结构、二进制规则集与TUN模式入门</title>
+  <meta name="description" content="深入拆解新一代统一代理内核sing-box及其官方多端客户端的实际用法，全面解析配置文件六大核心模块职责、轻量化二进制规则集演进优势、不同操作系统导入差异、虚拟网卡三种协议栈权衡以及解析防泄漏与字段升级排错思路。" />
+  <meta name="keywords" content="sing-box客户端教程, sing-box JSON配置, SRS规则集, sing-box TUN模式, SFI SFA SFM使用, 统一代理内核" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/sing-box-official-client-setup" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="sing-box客户端教程：跨平台配置结构、二进制规则集与TUN模式入门" />
+  <meta property="og:description" content="深入拆解新一代统一代理内核sing-box及其官方多端客户端的实际用法，全面解析配置文件六大核心模块职责、轻量化二进制规则集演进优势、不同操作系统导入差异、虚拟网卡三种协议栈权衡以及解析防泄漏与字段升级排错思路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/sing-box-official-client-setup" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="sing-box客户端教程：跨平台配置结构、二进制规则集与TUN模式入门" />
+  <meta name="twitter:description" content="深入拆解新一代统一代理内核sing-box及其官方多端客户端的实际用法，全面解析配置文件六大核心模块职责、轻量化二进制规则集演进优势、不同操作系统导入差异、虚拟网卡三种协议栈权衡以及解析防泄漏与字段升级排错思路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/sing-box-official-client-setup#article",
+      "headline": "sing-box跨平台客户端入门：JSON配置结构、SRS规则集与TUN模式",
+      "description": "深入拆解新一代统一代理内核sing-box及其官方多端客户端的实际用法，全面解析配置文件六大核心模块职责、轻量化二进制规则集演进优势、不同操作系统导入差异、虚拟网卡三种协议栈权衡以及解析防泄漏与字段升级排错思路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/sing-box-official-client-setup",
+      "keywords": "sing-box客户端教程, sing-box JSON配置, SRS规则集, sing-box TUN模式, SFI SFA SFM使用, 统一代理内核",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/sing-box-official-client-setup#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "sing-box跨平台客户端入门：JSON配置结构、SRS规则集与TUN模式",
+          "item": "https://jichangbianli.org/articles/sing-box-official-client-setup"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/sing-box-official-client-setup#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "sing-box官方客户端支持直接导入Clash YAML订阅吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不支持。sing-box原生只识别自身定义的JSON配置结构，不会直接解析Clash YAML或Base64单节点文本。你可以先在机场面板确认是否提供sing-box专用订阅地址；若只提供其他格式，则需要借助可靠的本地转换工具或改用兼容多格式的第三方GUI外壳。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "什么是.srs规则集，它和以前的geoip/geosite数据库相比强在哪？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": ".srs是sing-box推出的专用二进制规则集格式，加载时无需在内存里反复解析庞大文本，体积更小、检索更快，而且支持只按需订阅自己真正用得到的分类规则。对iPhone这类受严格内存上限约束的移动设备来说，迁移到.srs能明显降低后台闪退概率。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "修改config.json后客户端直接启动失败，怎么最快定位哪一行写错了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不要靠肉眼逐行找逗号，最稳的办法是在电脑终端里执行sing-box check -c config.json。校验命令不会真的拉起代理网卡，但会立刻验证JSON语法完整性、检查字段类型以及提示是否存在当前内核已弃用的旧参数，几秒钟就能拿到明确报错行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "TUN模式里的mixed、system和gvisor到底该选哪个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数Windows、Android和日常办公场景优先选mixed，它在TCP吞吐和UDP兼容性之间比较均衡。如果追求极低CPU占用且在Linux路由器等标准网络环境中运行，可以尝试system；只有在遇到系统协议栈异常冲突或特殊虚拟化环境时，再切换成gvisor兜底。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么sing-box升级到新版本后，原本正常的老配置忽然报错不能用了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "sing-box一直处于快速演进期，开发者会按计划清理早期过渡性字段，例如将内置旧geoip/geosite迁移到rule_set、规范dns与route中的action动作语法等。建议跨大版本升级客户端前先备份可用配置，并查阅该版本的迁移说明完成字段替换。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "iOS端使用SFI开启远程.srs规则集时，首次启动一直卡住怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见原因是规则集下载链接在当前直连网络下被限速或阻断，而download_detour又没能正确指向可用节点，导致客户端启动时苦等拉取超时。可以先检查规则源URL在手机浏览器里能否打开，或者改用带有本地兜底缓存、镜像加速且体积更精简的SRS规则地址。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows用户想体验sing-box内核，一定要学会写命令行和JSON吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全不需要。sing-box CLI更适合软路由部署、服务端运维和极客玩家；普通Windows桌面用户如果想零代码享受到新内核优势，可以直接使用Hiddify、v2rayN（核心切至sing-box）或Karing等成熟图形前端，它们会自动在后台帮你生成合法配置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "sing-box配置里的sniff（协议嗅探）有什么实际作用？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "当应用程序只以IP地址发起连接（比如某些基于DNS缓存的客户端或Fake-IP场景）时，单靠目标IP很难精确判断它想访问哪个域名。开启sniff动作后，内核可以从TLS ClientHello或HTTP头里提取出真实域名特征，从而让基于域名后缀的分流规则精准命中。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么开了auto_route之后，本地Docker或局域网SSH连不上了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这往往是TUN默认路由把私有网段或虚拟网桥地址也一并卷入了代理通道。检查route.rules最上方是否包含ip_is_private为true时走direct的规则，必要时把Docker网桥网段（例如172.17.0.0/16）和家庭局域网段显式排除或置顶直连，再重新启动服务测试。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何判断自己的sing-box DNS配置有没有发生泄漏或死循环？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "排查死循环可以看日志里是否瞬间刷出大量发往自身TUN地址的连接，并确认auto_detect_interface已开启且远程节点域名有直连bootstrap解析器。检查泄漏则可以访问常用在线DNS泄漏检测页，确认解析出口符合预期策略且没有把海外隐私查询全部漏回本地运营商。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">sing-box入门</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">sing-box跨平台客户端入门：JSON配置结构、SRS规则集与TUN模式</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">如果你留意过近两年各类新客户端的底层架构，会发现一个高频名字：sing-box。它把多协议入站出站、现代DNS路由和轻量二进制规则集收束到同一套JSON引擎里，但也因为高度模块化，让习惯了傻瓜式界面的新手容易望而却步。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>sing-box配置文件由log、dns、inbounds、outbounds、route和experimental六大顶层对象组成，语法严格但结构极为清晰。</li>
+          <li>二进制.srs规则集取代了笨重的旧式geoip/geosite数据库，显著降低移动端内存占用并加快冷启动加载速度。</li>
+          <li>官方图形客户端涵盖iOS（SFI）、macOS（SFM）与Android（SFA），Windows和Linux桌面端则以CLI核心搭配第三方GUI外壳为主。</li>
+          <li>排查自定义JSON配置是否合法，最快的方法是在本地终端运行sing-box check -c config.json，而不是盲目重启客户端。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">为什么新一代客户端都在转向sing-box内核</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">移动端SFI/SFA与桌面端的导入差异</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">iOS与macOS（SFI / SFM）</strong>：面向苹果设备的原生图形客户端，通常通过对应地区的App Store获取。支持添加远程JSON配置URL、扫码导入与本地文件导入，且需在系统设置中批准VPN网络扩展权限。</li><li><strong class="font-semibold text-[#2E2A27]">Android（SFA）</strong>：提供官方商店与发布页APK渠道，自带分应用代理（Per-app Proxy）与前台通知保活能力，可指定只让特定应用走代理通道。</li><li><strong class="font-semibold text-[#2E2A27]">Windows与Linux</strong>：官方重心在于命令行核心<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sing-box</code>（服务部署、软路由或极客自用）；如果桌面办公想要点鼠标切节点，通常会搭配Hiddify、v2rayN或Karing等封装了sing-box内核的外壳前端。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">官方客户端SFI/SFA/SFM只识别合规的sing-box JSON配置，不会自动解析Clash YAML或Base64单行节点列表。导入前请确认机场后台是否提供专门的sing-box订阅格式，或使用可信的订阅转换服务生成标准JSON。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">sing-box官方各平台客户端形态与要点对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">平台名称</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">官方客户端简称</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要交付形态</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型优势与留意点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">iOS / iPadOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SFI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">App Store原生应用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内存控制优秀，需使用远程.srs减少内联规则</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">macOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SFM</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">App Store或系统扩展版</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持系统级TUN接管，留意局域网绕过段</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Android</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SFA</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">商店渠道与开源发布APK</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生分应用代理，建议关闭后台电池限制</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows / Linux</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sing-box CLI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">命令行核心（可配第三方GUI）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极轻巧可作为服务常驻，支持check预检</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同地区应用商店上架情况可能随政策波动，安装前请核实开发者签名与官方发布说明。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">拆解JSON六大核心块与SRS规则集写法</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">TUN模式协议栈选择与DNS防泄漏要点</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">关注版本升级时的字段迁移提示</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">sing-box TUN模式协议栈与核心参数权衡</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">参数选项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">工作机制</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">性能与资源表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适用环境建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">stack: system</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接借助操作系统网络协议栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">吞吐高、CPU开销较低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">环境干净的Linux桌面或常规路由</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">stack: gvisor</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在用户态模拟完整TCP/IP栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隔离度最高，高并发CPU偏高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统路由异常或容器隔离排障</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">stack: mixed</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP走system、UDP走gvisor</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼顾下载速率与UDP稳定性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多数Windows与移动端的首选折中</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">strict_route: true</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更严格收敛未匹配流量防止泄漏</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">略微影响复杂多网卡共存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单网卡办公推荐，多VPN环境慎开</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">auto_detect_interface</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自动绑定默认物理出站网卡</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">几乎无额外性能损耗</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强烈建议开启以防止自身流量回环</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">若开启strict_route后局域网共享或特定内网软件失联，可先改为false并核对路由排除段。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">谁应该直接用官方客户端，谁更适合用套壳前端</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/hiddify-cross-platform-quickstart" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Hiddify全平台轻量上手指南</a>、<a href="/articles/karing-unified-client-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Karing多订阅聚合与分流模板入门</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台设备客户端指引专柜</a>。实际部署或排查阶段也可延伸参考 <a href="/post-bufferbloat-aqm-cake" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">缓冲区膨胀与AQM/CAKE队列调度指南</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>sing-box官方客户端支持直接导入Clash YAML订阅吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不支持。sing-box原生只识别自身定义的JSON配置结构，不会直接解析Clash YAML或Base64单节点文本。你可以先在机场面板确认是否提供sing-box专用订阅地址；若只提供其他格式，则需要借助可靠的本地转换工具或改用兼容多格式的第三方GUI外壳。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>什么是.srs规则集，它和以前的geoip/geosite数据库相比强在哪？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">.srs是sing-box推出的专用二进制规则集格式，加载时无需在内存里反复解析庞大文本，体积更小、检索更快，而且支持只按需订阅自己真正用得到的分类规则。对iPhone这类受严格内存上限约束的移动设备来说，迁移到.srs能明显降低后台闪退概率。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>修改config.json后客户端直接启动失败，怎么最快定位哪一行写错了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不要靠肉眼逐行找逗号，最稳的办法是在电脑终端里执行sing-box check -c config.json。校验命令不会真的拉起代理网卡，但会立刻验证JSON语法完整性、检查字段类型以及提示是否存在当前内核已弃用的旧参数，几秒钟就能拿到明确报错行。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>TUN模式里的mixed、system和gvisor到底该选哪个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数Windows、Android和日常办公场景优先选mixed，它在TCP吞吐和UDP兼容性之间比较均衡。如果追求极低CPU占用且在Linux路由器等标准网络环境中运行，可以尝试system；只有在遇到系统协议栈异常冲突或特殊虚拟化环境时，再切换成gvisor兜底。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么sing-box升级到新版本后，原本正常的老配置忽然报错不能用了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">sing-box一直处于快速演进期，开发者会按计划清理早期过渡性字段，例如将内置旧geoip/geosite迁移到rule_set、规范dns与route中的action动作语法等。建议跨大版本升级客户端前先备份可用配置，并查阅该版本的迁移说明完成字段替换。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>iOS端使用SFI开启远程.srs规则集时，首次启动一直卡住怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常见原因是规则集下载链接在当前直连网络下被限速或阻断，而download_detour又没能正确指向可用节点，导致客户端启动时苦等拉取超时。可以先检查规则源URL在手机浏览器里能否打开，或者改用带有本地兜底缓存、镜像加速且体积更精简的SRS规则地址。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows用户想体验sing-box内核，一定要学会写命令行和JSON吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全不需要。sing-box CLI更适合软路由部署、服务端运维和极客玩家；普通Windows桌面用户如果想零代码享受到新内核优势，可以直接使用Hiddify、v2rayN（核心切至sing-box）或Karing等成熟图形前端，它们会自动在后台帮你生成合法配置。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>sing-box配置里的sniff（协议嗅探）有什么实际作用？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">当应用程序只以IP地址发起连接（比如某些基于DNS缓存的客户端或Fake-IP场景）时，单靠目标IP很难精确判断它想访问哪个域名。开启sniff动作后，内核可以从TLS ClientHello或HTTP头里提取出真实域名特征，从而让基于域名后缀的分流规则精准命中。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么开了auto_route之后，本地Docker或局域网SSH连不上了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这往往是TUN默认路由把私有网段或虚拟网桥地址也一并卷入了代理通道。检查route.rules最上方是否包含ip_is_private为true时走direct的规则，必要时把Docker网桥网段（例如172.17.0.0/16）和家庭局域网段显式排除或置顶直连，再重新启动服务测试。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如何判断自己的sing-box DNS配置有没有发生泄漏或死循环？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">排查死循环可以看日志里是否瞬间刷出大量发往自身TUN地址的连接，并确认auto_detect_interface已开启且远程节点域名有直连bootstrap解析器。检查泄漏则可以访问常用在线DNS泄漏检测页，确认解析出口符合预期策略且没有把海外隐私查询全部漏回本地运营商。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/hiddify-cross-platform-quickstart" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Hiddify全平台轻量上手指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">不想手写JSON配置的新手可直接选择基于sing-box封装的Hiddify轻量前端。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/karing-unified-client-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Karing多订阅聚合与分流模板入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要多订阅聚合与跨端同步模板时，Karing是另一款顺手的sing-box生态工具。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台设备客户端指引专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按操作系统与路由器分类对比客户端选型，快速确定最适合你的终端方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/post-bufferbloat-aqm-cake" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">缓冲区膨胀与AQM/CAKE队列调度指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若TUN吞吐与高负载延迟依然不稳，可进一步排查家庭网关的缓冲区膨胀问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零开始的订阅导入新手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">先掌握订阅、规则集与代理模式的基本概念，再回头读JSON配置会顺畅很多。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">常见连接报错、规则失效与账户安全核验问题均已整理在问答库中。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ssl-certificate-handshake-errors" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">访问网站出现SSL错误或ERR_CONNECTION_RESET：中间拦截、SNI与TLS版本排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-party-mihomo-party-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Clash Party（Mihomo Party）新手设置：界面分区、覆写模板与TUN开关</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

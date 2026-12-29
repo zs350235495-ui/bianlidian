@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自建VPS节点还是直接用机场：时间成本、IP质量与运维门槛对比</title>
+  <meta name="description" content="客观对照自建海外云服务器节点与商业机场服务在月度账单、晚高峰抗拥堵能力、独享出口干净度、多地区切换灵活性及排障精力消耗上的真实差异，并给出适合普通用户、开发者与重度办公族的混合搭配思路。" />
+  <meta name="keywords" content="自建VPS和机场对比, 自建节点还是买机场, VPS自建时间成本, 独享IP与共享出口区别, 自建VPS运维门槛" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/self-built-vps-vs-airport-service" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="自建VPS节点还是直接用机场：时间成本、IP质量与运维门槛对比" />
+  <meta property="og:description" content="客观对照自建海外云服务器节点与商业机场服务在月度账单、晚高峰抗拥堵能力、独享出口干净度、多地区切换灵活性及排障精力消耗上的真实差异，并给出适合普通用户、开发者与重度办公族的混合搭配思路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/self-built-vps-vs-airport-service" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="自建VPS节点还是直接用机场：时间成本、IP质量与运维门槛对比" />
+  <meta name="twitter:description" content="客观对照自建海外云服务器节点与商业机场服务在月度账单、晚高峰抗拥堵能力、独享出口干净度、多地区切换灵活性及排障精力消耗上的真实差异，并给出适合普通用户、开发者与重度办公族的混合搭配思路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/self-built-vps-vs-airport-service#article",
+      "headline": "自建VPS节点还是直接用机场：时间成本、IP质量与运维门槛对比",
+      "description": "客观对照自建海外云服务器节点与商业机场服务在月度账单、晚高峰抗拥堵能力、独享出口干净度、多地区切换灵活性及排障精力消耗上的真实差异，并给出适合普通用户、开发者与重度办公族的混合搭配思路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/self-built-vps-vs-airport-service",
+      "keywords": "自建VPS和机场对比, 自建节点还是买机场, VPS自建时间成本, 独享IP与共享出口区别, 自建VPS运维门槛",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/self-built-vps-vs-airport-service#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "机场选型与对比",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "自建VPS节点还是直接用机场：时间成本、IP质量与运维门槛对比",
+          "item": "https://jichangbianli.org/articles/self-built-vps-vs-airport-service"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/self-built-vps-vs-airport-service#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "新手零基础完全没碰过命令行，推荐从自建节点开始学吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果只是为了日常稳定查阅资料和办公，不建议一上来就硬磕自建。命令行操作、防火墙配置、证书续签以及路由故障排查都有不低的学习曲线，很容易在折腾两天连不通之后挫败放弃。更稳妥的节奏是先用透明月付机场满足眼前刚需，等日后确实有兴趣学习系统运维时，再买一台低价测试机慢慢练手。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么同样花二十块钱一个月，很多人说机场比普通自建VPS更快？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "关键差异在于规模化采购与线路结构。二十元买到的个人云主机多半只提供普通公网直连，晚高峰时段必须跟海量民用流量共同挤过拥堵的国际出口；而商业机场可以把成百上千份订阅收入汇总起来，去租用单价高昂的多线中转或跨境内网专线入口，因此单人分摊到的高峰期吞吐与延迟表现往往明显更优。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "自建节点用起来到底比商业机场更安全、更私密吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在“服务端谁能接触到配置与访问日志”这个层面上，自己掌控主机确实边界更清晰，只要你自己做好系统加固、禁用弱密码并定期打补丁，就不必担心第三方运营方的内部管理风险。但如果服务器安全配置疏忽导致被入侵，或者误信来源不明的一键脚本，自建同样可能带来比正规机场更高的安全隐患。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "自建节点突然连不上时，最常见的原因通常是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见故障大致分为五类：一是云主机到期欠费或当月流量包用尽被厂商停机；二是防火墙规则或安全组误拦了对应监听端口；三是绑定域名解析失效或加密证书过期未续签；四是上游机房正在进行网络维护或遭遇突发攻击；五是本地宽带到该海外地址的公网路由出现临时阻断或严重丢包。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用机场经常遇到网页弹验证码，换成自建VPS就能彻底解决吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会有明显缓解，因为你不再与陌生用户共享出口导致信誉分被反复拉低，但并不能保证百分之百消失。部分大型站点与金融风控系统不仅看是否有人滥用，还会直接识别出口所属网段是不是云服务器机房。如果碰上只认真实家庭宽带网段的极严风控，即便是独享机房主机同样可能触发额外验证。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我已经有了一台海外云主机部署个人博客，顺便跑节点划算吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你本来就按年维护着那台主机且剩余带宽充裕，在不影响博客正常访问的前提下顺便承担轻量办公与备份通道，边际成本几乎为零，确实非常划算。不过要注意做好资源隔离与流量上限监控，避免某次大文件同步把月度出站流量跑光，连带拖慢或关停了线上对外展示的正常网站服务。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "自建和机场混合搭配时，怎么在客户端里合理分工？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最清晰的思路是按风险等级与流量大小拆组：把看视频、下资料和跨地区临时查阅放进机场的一倍常规组，充分发挥多地区冗余与高峰吞吐优势；把少数需要固定干净地址登录的重要管理后台或开发测试端点，通过域名规则单独指定走自己的独享云主机，既节省宝贵主机流量，又兼顾体验与稳定性。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "多人合租一台稍贵的优化线路VPS，会不会比各自买机场更划算？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "表面上平摊租金似乎降低了人均开销，但实际操作中隐性摩擦不少。不仅需要一位懂技术的人长期充当免费管理员，负责处理大家的连接故障、配额争抢和续费催款，而且一旦其中某位成员跑了大流量或触发异常风控，所有合租者都会同时断线。相比之下，各自按需买透明月付机场通常省心得多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果担心机场某天突然跑路或失联，自建是最可靠的备胎吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "自建确实可以作为独立于商业机场体系之外的异构备线，因为它不共享同一套面板和上游采购链，不过前提是你提前把主机配置与测试跑通，而不是等主线断网当天才临时购买部署。对于不太懂技术的用户，其实也可以采用“主力月付机场 + 另一家不同路线轻量流量包”的双备方案，同样能分散单一故障风险。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "自建服务器是不是选离国内越近的地区（比如香港或日本）就一定最好？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "物理距离近确实有利于降低基础往返时延，但实际体验还要看该机房对电信、联通、移动三家宽带的回程路由质量。香港与日本热门地区的优质优化线路普遍租金偏高、流量配额偏紧；如果预算有限，部分美西优化线路虽然物理延迟多出一百毫秒左右，但在大带宽与晚高峰性价比上反而可能更适合日常下载与浏览。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>机场选型与对比</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">自建与机场对比</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-orange-50 text-orange-800 border-orange-200">
+          <span>机场选型与对比</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">自建VPS节点还是直接用机场：时间成本、IP质量与运维门槛对比</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">买一台便宜的海外云服务器自己搭节点，听上去既省钱又掌控全局；但当你真正遭遇晚高峰丢包、出口被风控或深夜排障时，账面省下的几十元往往远不够抵消精力损耗。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>只算月租金时普通直连云主机看似便宜，但叠加优质优化线路、域名证书、换地址费用与排障工时后，总成本未必低于成熟机场。</li>
+          <li>商业机场的核心价值在于<strong class="font-semibold text-[#2E2A27]">多地区即时切换与内网专线分摊</strong>，而自建服务器不可替代的优势在于<strong class="font-semibold text-[#2E2A27]">独享出口与完全自主的日志边界</strong>。</li>
+          <li>对绝大多数仅需稳定查资料、办公与看视频的人而言，直接选择透明月付机场通常更省心；对需要固定干净出口的开发者，混合组合才是更优解。</li>
+          <li>涉及商业机场的历史价格与规格均标注为<strong class="font-semibold text-[#2E2A27]">待官网核验</strong>，云主机费用仅作常见市场区间估算。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">算清真实总拥有成本：账单数字之外的隐性账本</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">线路架构与晚高峰稳定性：单点直连难敌多线分摊</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">多地区切换弹性是机场的天然护城河</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">自建单台 VPS 与商业机场核心维度客观对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-orange-50/90 text-orange-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">评估维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">自建单台海外 VPS</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主流商业月付机场</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">决策倾向建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">账面月费用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普通直连约十几至三十余元；优化线更高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">入门专线多在 ¥10–¥20 区间（历史参考）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单人单月成本往往接近</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多地区节点切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">每增一地区须另购实例，成本倍增</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">天然提供多国家地区出口一键切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多地区需求明显偏向机场</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚高峰稳定性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高度依赖所购线路等级与本地运营商</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可借多线入口与专线资源分摊拥堵</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">怕波动优先看中转/专线机场</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">出口 IP 干净度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单人独享，不受他人异常操作连累</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多数为共享出口，偶发验证码增多</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">敏感办公固定登录偏向自建</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隐私与掌控边界</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">服务器与日志策略完全由自己掌握</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需信任运营方隐私承诺与面板安全</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强掌控需求倾向独享自建</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">运维时间成本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需自行处理安全加固、更新与故障排查</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">导入订阅即用，故障由运维方兜底</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">怕折腾用户果断选机场</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">VPS 费用仅为常见市场估算区间；商业机场历史参考价源自历史档案，均待官网核验。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">出口IP干净度、账号风控与数据边界对比</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">独享并不等于零风控。大多数云厂商分配的仍然是数据中心网段地址，少数对地域审查极严的流媒体或金融站点依旧会标记该地址，购买前应明确区分“独享机房出口”与“真实家庭宽带出口”。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">运维门槛与时间机会成本：你愿意在深夜修线路吗</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">如果你把折腾网络当成技术爱好</strong>：自建本身就是极好的实战练习，顺便掌握系统管理、路由表分析与传输层排查能力，这笔时间花得物超所值。</li><li><strong class="font-semibold text-[#2E2A27]">如果你正在赶项目、写论文或跑外贸业务</strong>：在关键会议前十分钟发现自建机失联却无备线可切，一次延误造成的损失远大于一年的机场订阅费。</li><li><strong class="font-semibold text-[#2E2A27]">如果家里还有不擅长技术的成员</strong>：机场现成的一键订阅链接与客户端分流模板，显然比反复远程帮家人排查服务器端口现实得多。</li></ol></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">四类典型用户路线选择与预算参考（机场数据为历史记录，待官网核验）</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-orange-50/90 text-orange-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">用户类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐部署方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">参考方案与历史月付量级</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心权衡点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">学生党与轻量日常族</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯商业机场（纯月付）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">闪电鼠·极速版 ¥14.00 / 120GB</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">省时省心，避免把精力耗在排障上</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多端影音与办公族</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯商业机场（专线优先）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">环球梯·轻量·月付包 ¥14.70 / 100GB</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重晚高峰体验与多地区流畅切换</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重度大流量与多设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高配机场主力 + 规则分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">光年梯·光年先锋版 ¥36.80 / 250GB</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单人自建同等优化带宽成本更高</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开发者与跨境固定办公</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">机场主力 + 轻量独享 VPS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">边缘节点·智能轻量版 ¥19.00 + 自建主机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼顾多地区日常与独享固定出口</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">表格中的品牌套餐名称、折后价格与流量额度均摘自历史记录，最新规则待官网核验；自建主机费用视具体地区与线路而定。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">实用决策框架：什么时候选机场，什么时候搞混合搭配</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">无论是自建服务器还是使用订阅服务，都应坚持开启系统防火墙最小权限原则、禁用弱口令登录并定期更新客户端；同时在重要账号上启用独立两步验证，不要把安全防护寄托在单一网络通道上。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/direct-vs-bgp-relay-vs-iepl-choice" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">直连、BGP 中转与 IPLC/IEPL 专线怎么选</a>、<a href="/articles/isp-telecom-unicom-mobile-routing-guide" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">电信、联通、移动宽带选机场的运营商匹配逻辑</a>、<a href="/articles/monthly-vs-quarterly-vs-annual-billing" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">月付、季付还是年付更划算：风险溢价与资金占用</a>。实际部署或排查阶段也可延伸参考 <a href="/guide" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">从零开始的订阅导入与上手教程</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-orange-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>新手零基础完全没碰过命令行，推荐从自建节点开始学吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果只是为了日常稳定查阅资料和办公，不建议一上来就硬磕自建。命令行操作、防火墙配置、证书续签以及路由故障排查都有不低的学习曲线，很容易在折腾两天连不通之后挫败放弃。更稳妥的节奏是先用透明月付机场满足眼前刚需，等日后确实有兴趣学习系统运维时，再买一台低价测试机慢慢练手。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么同样花二十块钱一个月，很多人说机场比普通自建VPS更快？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">关键差异在于规模化采购与线路结构。二十元买到的个人云主机多半只提供普通公网直连，晚高峰时段必须跟海量民用流量共同挤过拥堵的国际出口；而商业机场可以把成百上千份订阅收入汇总起来，去租用单价高昂的多线中转或跨境内网专线入口，因此单人分摊到的高峰期吞吐与延迟表现往往明显更优。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>自建节点用起来到底比商业机场更安全、更私密吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在“服务端谁能接触到配置与访问日志”这个层面上，自己掌控主机确实边界更清晰，只要你自己做好系统加固、禁用弱密码并定期打补丁，就不必担心第三方运营方的内部管理风险。但如果服务器安全配置疏忽导致被入侵，或者误信来源不明的一键脚本，自建同样可能带来比正规机场更高的安全隐患。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>自建节点突然连不上时，最常见的原因通常是什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常见故障大致分为五类：一是云主机到期欠费或当月流量包用尽被厂商停机；二是防火墙规则或安全组误拦了对应监听端口；三是绑定域名解析失效或加密证书过期未续签；四是上游机房正在进行网络维护或遭遇突发攻击；五是本地宽带到该海外地址的公网路由出现临时阻断或严重丢包。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用机场经常遇到网页弹验证码，换成自建VPS就能彻底解决吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会有明显缓解，因为你不再与陌生用户共享出口导致信誉分被反复拉低，但并不能保证百分之百消失。部分大型站点与金融风控系统不仅看是否有人滥用，还会直接识别出口所属网段是不是云服务器机房。如果碰上只认真实家庭宽带网段的极严风控，即便是独享机房主机同样可能触发额外验证。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我已经有了一台海外云主机部署个人博客，顺便跑节点划算吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你本来就按年维护着那台主机且剩余带宽充裕，在不影响博客正常访问的前提下顺便承担轻量办公与备份通道，边际成本几乎为零，确实非常划算。不过要注意做好资源隔离与流量上限监控，避免某次大文件同步把月度出站流量跑光，连带拖慢或关停了线上对外展示的正常网站服务。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>自建和机场混合搭配时，怎么在客户端里合理分工？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最清晰的思路是按风险等级与流量大小拆组：把看视频、下资料和跨地区临时查阅放进机场的一倍常规组，充分发挥多地区冗余与高峰吞吐优势；把少数需要固定干净地址登录的重要管理后台或开发测试端点，通过域名规则单独指定走自己的独享云主机，既节省宝贵主机流量，又兼顾体验与稳定性。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>多人合租一台稍贵的优化线路VPS，会不会比各自买机场更划算？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">表面上平摊租金似乎降低了人均开销，但实际操作中隐性摩擦不少。不仅需要一位懂技术的人长期充当免费管理员，负责处理大家的连接故障、配额争抢和续费催款，而且一旦其中某位成员跑了大流量或触发异常风控，所有合租者都会同时断线。相比之下，各自按需买透明月付机场通常省心得多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果担心机场某天突然跑路或失联，自建是最可靠的备胎吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">自建确实可以作为独立于商业机场体系之外的异构备线，因为它不共享同一套面板和上游采购链，不过前提是你提前把主机配置与测试跑通，而不是等主线断网当天才临时购买部署。对于不太懂技术的用户，其实也可以采用“主力月付机场 + 另一家不同路线轻量流量包”的双备方案，同样能分散单一故障风险。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>自建服务器是不是选离国内越近的地区（比如香港或日本）就一定最好？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">物理距离近确实有利于降低基础往返时延，但实际体验还要看该机房对电信、联通、移动三家宽带的回程路由质量。香港与日本热门地区的优质优化线路普遍租金偏高、流量配额偏紧；如果预算有限，部分美西优化线路虽然物理延迟多出一百毫秒左右，但在大带宽与晚高峰性价比上反而可能更适合日常下载与浏览。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/direct-vs-bgp-relay-vs-iepl-choice" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">直连、BGP 中转与 IPLC/IEPL 专线怎么选</a>
+            <span class="text-xs text-[#6B6560] block mt-1">承接第二节线路架构对比，详解三类传输路径的适用网络环境。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/isp-telecom-unicom-mobile-routing-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">电信、联通、移动宽带选机场的运营商匹配逻辑</a>
+            <span class="text-xs text-[#6B6560] block mt-1">补充不同国内宽带运营商对自建回程和机场入口的影响差异。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/monthly-vs-quarterly-vs-annual-billing" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">月付、季付还是年付更划算：风险溢价与资金占用</a>
+            <span class="text-xs text-[#6B6560] block mt-1">帮助读者权衡自建包年成本与机场月付灵活性之间的资金占用。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零开始的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">面向放弃自建转投机场的用户提供订阅导入上手指引。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估与排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">针对需要低抖动游戏连接的读者给出专项评估入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/reviews" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">15 款主流品牌参数对照与货架评分</a>
+            <span class="text-xs text-[#6B6560] block mt-1">提供品牌参数对照入口，标注历史参考数据待官网核验。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">指导读者用统一的晚高峰评估方法对比自建机与机场线路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">为倾向直接选用机场方案的读者提供深度横评参考。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

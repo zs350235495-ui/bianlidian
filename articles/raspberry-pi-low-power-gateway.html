@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>树莓派旁路由功耗实测：吞吐上限、散热与TF卡寿命</title>
+  <meta name="description" content="客观评估树莓派旁路由功耗表现、ARM单核加密吞吐天花板、被动散热方案与TF卡日志降写保护技巧，帮你在家用轻量旁路由、普通软路由与单端客户端之间做出务实选择。" />
+  <meta name="keywords" content="树莓派旁路由功耗, 树莓派旁路由, ARM旁路由性能, TF卡寿命保护, 旁路由散热, 家庭轻量网关" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/raspberry-pi-low-power-gateway" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="树莓派旁路由功耗实测：吞吐上限、散热与TF卡寿命" />
+  <meta property="og:description" content="客观评估树莓派旁路由功耗表现、ARM单核加密吞吐天花板、被动散热方案与TF卡日志降写保护技巧，帮你在家用轻量旁路由、普通软路由与单端客户端之间做出务实选择。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/raspberry-pi-low-power-gateway" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="树莓派旁路由功耗实测：吞吐上限、散热与TF卡寿命" />
+  <meta name="twitter:description" content="客观评估树莓派旁路由功耗表现、ARM单核加密吞吐天花板、被动散热方案与TF卡日志降写保护技巧，帮你在家用轻量旁路由、普通软路由与单端客户端之间做出务实选择。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/raspberry-pi-low-power-gateway#article",
+      "headline": "树莓派做轻量旁路由实测指南：吞吐上限、散热与TF卡寿命保护",
+      "description": "客观评估树莓派旁路由功耗表现、ARM单核加密吞吐天花板、被动散热方案与TF卡日志降写保护技巧，帮你在家用轻量旁路由、普通软路由与单端客户端之间做出务实选择。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/raspberry-pi-low-power-gateway",
+      "keywords": "树莓派旁路由功耗, 树莓派旁路由, ARM旁路由性能, TF卡寿命保护, 旁路由散热, 家庭轻量网关",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/raspberry-pi-low-power-gateway#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "树莓派做轻量旁路由实测指南：吞吐上限、散热与TF卡寿命保护",
+          "item": "https://jichangbianli.org/articles/raspberry-pi-low-power-gateway"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/raspberry-pi-low-power-gateway#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "树莓派做旁路由一年到底要花多少电费？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常规树莓派3B+或4B在轻载待机与日常分流时的整机功率通常落在2W到6W之间，折算下来每天用电量大概只有0.05到0.14度，全年耗电往往不到50度。按常见家庭电价计算，一年电费通常在几十元以内。相比电费，更值得关心的是电源效率、供电稳定性以及后续配件采购成本。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "没有闲置树莓派，现在专门买一套来做旁路由划算吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多时候不算最划算。一块新板子加上合格电源、高耐久TF卡和金属散热壳之后，总花费经常已经接近甚至超过入门级双网口x86软路由或支持刷机的成品路由器。如果你只是手里刚好有吃灰开发板，拿来再利用很香；如果是从零采购，直接看原生双网口设备通常省心很多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "树莓派只有单网口，为什么还能当家庭旁路由？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "旁路由工作在局域网二层同网段内，并不需要物理上串联在光猫和主路由之间。你只需要用一根网线把它插到主路由的LAN口，再把需要分流的设备默认网关和DNS指向树莓派IP即可。数据包会经由主路由转发到树莓派处理后再返回主路由出海，但代价是同口进出会在高带宽下产生一定折返开销。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我按网上的方法搭完旁路由，家里部分网页反而打不开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的问题出在两处：一是DNS解析形成循环或远端解析超时，导致域名根本查不到结果；二是旁路由开启了非对称路由却没有正确配置NAT转发或关闭对应防火墙重定向校验。排查时可以先在单台测试设备上验证ping网关是否通畅，再单独测DNS解析与目标连接日志。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "树莓派用金属被动散热壳足够吗，必须装小风扇吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "对于放在开放桌面、书架或通风电视柜里的轻载旁路由，质量合格的全铝合金被动散热壳通常完全够用，既没有噪音也不会往主板上吸灰。只有在封闭不透风的弱电箱里长期处于较高室温，或者你使用的是持续高并发运行的树莓派5且核心温度逼近降频线时，才需要考虑加装低转速静音风扇。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何判断TF卡是不是因为旁路由日志写入太频繁而坏掉了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "典型征兆包括修改配置文件保存后重启又恢复原样、系统命令行频繁弹出只读文件系统警告、或者重启后彻底卡在引导阶段无法启动。平时若发现代理日志体积天天暴涨、SQLite统计库持续刷盘，就应立刻调低日志级别并把易变目录迁入内存盘，同时提前做好系统镜像备份。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把日志全放进内存盘（tmpfs），会不会把树莓派内存撑爆？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要明确设置了容量上限就不会。你可以在挂载参数中为日志目录限制一个合理上限，例如几十兆到一百兆，并开启日志自动轮转覆盖旧记录。这样既能消除TF卡的日夜擦写压力，又能保证哪怕某个插件异常疯狂报错，也不会把整个系统可用内存耗尽导致网关宕机。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "树莓派旁路由适合拿来做OpenClash还是PassWall等插件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "几款主流插件都能在ARM架构系统上运行，选型重点取决于你自己的维护习惯以及板子的内存容量。如果内存较小且更看重精简规则与稳定直连，优先选资源开销更克制的方案；如果习惯精细化图形界面和丰富分流策略组，则需控制规则库规模并做好缓存与日志降写设置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用树莓派当旁路由后，手机在外面出门怎么连回或保活？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "旁路由只负责你处在家里Wi-Fi局域网内的流量转发，出门切换到蜂窝移动网络后并不会自动走家里这台树莓派。外出场景建议在手机上使用原生轻量代理客户端，并按省电保活配置优化后台运行策略；除非你另有正规的内网穿透或远程组网需求，否则没必要让手机远程绕回家中再出海。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "树莓派旁路由到底适不适合全家所有设备一起接入？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "一般不建议无差别接管全家设备。家里不少智能家电、门锁、摄像头和老人常用手机对稳定直连要求极高，一旦被误卷入异常规则或碰上开发板折腾重启，日常体验反而变差。更稳妥的策略是仅把有明确需求的电视盒子、平板和工作台电脑接入旁路由，其余设备全部留在主路由直连通道。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">树莓派旁路由</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">树莓派做轻量旁路由实测指南：吞吐上限、散热与TF卡寿命保护</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">不少手里刚好闲置一块开发板的用户，都动过让它常年充当家庭轻量网关的念头。真正决定体验的往往不只是树莓派旁路由功耗有多低，还包括单网口折返上限、长时间高负载散热以及TF卡高频写入寿命。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 10 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>树莓派旁路由功耗在轻载待机时通常仅数瓦，一年电费十分便宜，但别把电源适配器、USB扩展与散热风扇的附加耗电漏算在内。</li>
+          <li>真正卡住家庭高带宽场景的往往是单网口“进出同口”折返以及加密转发开销，百兆到数百兆级日常够用，千兆满速跑分流会比较吃力。</li>
+          <li>密闭塑料外壳加无散热片连续跑代理与DNS缓存容易触发高温降频，金属被动散热壳比廉价小风扇更适合放在卧室或客厅长期静音运行。</li>
+          <li>TF卡反复报只读或系统突然无法启动，绝大多数源于代理日志、统计数据库和系统缓存日夜不停地小块随机写入。</li>
+          <li>如果本来没有闲置板卡，新购全套开发板加配件的总价常与入门级双网口x86小主机接近，此时要重新算一笔性价比账。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">树莓派旁路由的真实功耗账本与适用边界</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>最适合的人群：手里恰好有闲置树莓派3B+/4B/5，家里设备不多，主要满足网页查阅、视频流畅播放、智能电视和轻量海外网课分流。</li><li>容易产生落差的人群：追求千兆宽带跑满单线程加密下载、家里同时挂着大量BT做种设备，或者想在一块板子上顺带塞进影音转码和复杂数据库服务。</li><li>容易漏掉的隐性成本：正经稳压电源、高质量TF卡、金属散热壳加上网线，全部新买一遍往往已经够入手一台成品入门级软路由。</li><li>电源稳定性红线：代理转发遇到突发并发时瞬间电流会有毛刺，电压不足会直接导致板子重启、网卡掉线甚至TF卡文件系统损坏。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">树莓派不需要替换你原有的主路由器。把它接在主路由LAN口下，只把需要分流的电脑、电视或平板手动指向它的网关地址，其余智能家居与家人手机照旧走主路由直连，哪怕开发板重启折腾也不会让全家断网。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">单网口瓶颈、ARM算力与加密吞吐天花板</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>协议复杂度直接影响上限：无多余封装的现代轻量加密协议，在ARM核心上往往比层层嵌套的旧式复杂混淆更省CPU。</li><li>分流规则规模决定内存压力：加载过于庞大的纯文本规则库或同时开启多份重复合集，会让小内存板卡频繁触发回收卡顿。</li><li>规则命中顺序决定日常体感：把国内直连IP与常用媒体域放在高效规则前缀里，减少无关内网流量反复进出用户态核心。</li><li>避免把USB廉价百兆网卡当主链路：外接转换芯片容易引发高负载丢包与额外中断开销，真有双口需求不如直接换原生双网口设备。</li></ol>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同硬件平台充当家庭轻量旁路由的典型功耗与能力参考</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">硬件平台</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型待机至轻载功耗</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">网口形态</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">日常分流适用度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要短板或注意事项</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">树莓派3B / 3B+</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">约2W至4W</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单百兆/USB共享总线千兆</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">适合轻度网页查阅与低并发设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">总线瓶颈明显，不适合高带宽流媒体并发</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">树莓派4B</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">约3W至6W</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">独立原生单千兆网口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主流家用轻量旁路由甜点档位</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">密闭外壳易积热，重度加密吞吐有限</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">树莓派5</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">约3W至9W</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">独立原生单千兆网口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加密算力显著增强，规则库余量足</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需重视主动或大面积被动散热与电源规格</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">入门双网口x86小主机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">约6W至15W</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生双千兆及以上网口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">适合全屋接入、千兆宽带与复杂插件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">整机待机耗电略高，选购需注意散热风道</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主力电脑单端客户端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">零额外常驻硬件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">沿用本机现有网络接口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">性能几乎无瓶颈，排查与切换最直观</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电脑关机后其他客厅或移动设备无法共享</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">发热降频与散热方案选择：静音还是稳定</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>首选方案是全铝合金被动散热外壳：依靠导热硅脂垫把芯片热量直接传导到外壳鳍片上，零噪音、不进灰，常规家庭轻载下足以长期压住降频线。</li><li>弱电箱闷罐环境要留空气对流：就算用了金属壳，如果塞进完全不透风的金属弱电箱且旁边还有烫手的光猫，箱内积热仍会持续抬高基准温度。</li><li>小散热片必须配靠谱导热贴：部分便宜散热片粘性差且热阻高，垂直摆放几个月后甚至可能脱落砸到板载电容造成短路。</li><li>定期看一眼温度与降频状态：系统稳定运行一周后抽空检查晚高峰核心温度，若长期徘徊在70摄氏度以上，应优先改善摆放位置和散热结构。</li></ul>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">TF卡为什么容易写坏：日志降写与存储保护方案</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>关闭非必要的调试级日志：正常运行期间把代理核心与DNS服务日志级别降为warning或error，排障时再临时调高。</li><li>将易变目录挂载到内存盘（tmpfs）：把系统日志、临时运行目录与非关键缓存指向RAM，从源头抹掉绝大部分高频小块写入。</li><li>禁用系统swap交换分区或改为zram：TF卡充当虚拟内存是典型的“杀卡机器”，内存紧张时宁可精简插件也别开磁盘swap。</li><li>选用高耐久监控级存储卡并留足余量：优先挑标明耐擦写、面向行车记录仪或安防摄像头的卡种，容量适当买大一点利用磨损均衡。</li><li>养成离线镜像备份习惯：把配置调通并清理垃圾后做一份整卡快照备份，真遇到硬件异常时十分钟就能换卡恢复。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">对于树莓派4B/5等支持USB启动的型号，如果手里正好有闲置小容量SATA固态硬盘加稳定主控硬盘盒，改用外置SSD运行系统和规则数据库会稳妥得多。只是别忘把硬盘盒自身1W到2W的额外耗电也算进整机账本里。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">部署排查清单：什么时候该停手换方案</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>核对静态IP与ARP防冲突：给树莓派在主路由里绑定固定地址，并避免局域网出现两台设备同时开启DHCP派发导致地址混乱。</li><li>检查DNS环路与解析延迟：确认主路由与旁路由之间没有形成“我查你、你查我”的死循环，优先用简洁清晰的上下游分流层级。</li><li>单独验证代理组与节点健康度：如果某台平板看海外课程卡顿，先区分是板子CPU打满还是节点本身延迟抖动，再调整策略组类型。</li><li>把物联网设备留在直连通道：米家插座、扫地机、门铃等IoT设备一旦被误卷进旁路由，极易出现云端离线和局域网失联。</li><li>设置定时轻重启需谨慎：除非已知某个老旧插件存在缓慢内存泄漏，否则与其靠每天半夜强行重启掩盖问题，不如找出异常组件替换掉。</li></ul>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">TF卡常见高频写入来源与针对性降写保护措施</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">写入来源</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">磨损特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐处理方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">潜在副作用</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">检查要点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理核心连接日志</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">每次请求均产生零碎追加写入</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日志级别调至error或重定向内存盘</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重启后丢失历史排查明细</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">故障期间临时开启，排查完立即还原</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS查询统计数据库</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">小块SQLite事务频繁刷盘</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">缩短保留天数或移入RAM定期快照</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">断电会丢失最近一段时间统计曲线</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">观察内存剩余容量，防止被日志撑满</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统swap交换分区</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内存吃紧时连续高强度随机擦写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接关闭磁盘swap，精简多余后台插件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极端情况下可能直接触发进程被杀</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">预留充足可用内存，避免加载重复大规则</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统journald与syslog</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常驻服务定时输出心跳与警告记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改为纯内存存储并限制最大体积上限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无持久化启动报错记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设置容量封顶，杜绝内存泄漏拖垮网关</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则集过于频繁拉取</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重复下载覆盖同一批大体积文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拉长自动更新周期至每天或数天一次</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新规则生效略有延迟但不影响日常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合本地缓存机制，避免拉取失败清空</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/smart-home-iot-bypass-rules" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">开了全局/旁路由后米家和HomeKit离线？IoT设备直连白名单配置</a>、<a href="/articles/tablet-stylus-overseas-course-setup" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">海外网课与直播课堂防卡顿：平板端分流与熄屏防断连配置</a>、<a href="/articles/client-proxy-group-types-explained" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">客户端里的手动选择、自动测速、故障转移和负载均衡分别怎么用</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜：Windows/macOS/iOS/Android/路由器客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>树莓派做旁路由一年到底要花多少电费？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常规树莓派3B+或4B在轻载待机与日常分流时的整机功率通常落在2W到6W之间，折算下来每天用电量大概只有0.05到0.14度，全年耗电往往不到50度。按常见家庭电价计算，一年电费通常在几十元以内。相比电费，更值得关心的是电源效率、供电稳定性以及后续配件采购成本。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>没有闲置树莓派，现在专门买一套来做旁路由划算吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多时候不算最划算。一块新板子加上合格电源、高耐久TF卡和金属散热壳之后，总花费经常已经接近甚至超过入门级双网口x86软路由或支持刷机的成品路由器。如果你只是手里刚好有吃灰开发板，拿来再利用很香；如果是从零采购，直接看原生双网口设备通常省心很多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>树莓派只有单网口，为什么还能当家庭旁路由？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">旁路由工作在局域网二层同网段内，并不需要物理上串联在光猫和主路由之间。你只需要用一根网线把它插到主路由的LAN口，再把需要分流的设备默认网关和DNS指向树莓派IP即可。数据包会经由主路由转发到树莓派处理后再返回主路由出海，但代价是同口进出会在高带宽下产生一定折返开销。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我按网上的方法搭完旁路由，家里部分网页反而打不开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的问题出在两处：一是DNS解析形成循环或远端解析超时，导致域名根本查不到结果；二是旁路由开启了非对称路由却没有正确配置NAT转发或关闭对应防火墙重定向校验。排查时可以先在单台测试设备上验证ping网关是否通畅，再单独测DNS解析与目标连接日志。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>树莓派用金属被动散热壳足够吗，必须装小风扇吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">对于放在开放桌面、书架或通风电视柜里的轻载旁路由，质量合格的全铝合金被动散热壳通常完全够用，既没有噪音也不会往主板上吸灰。只有在封闭不透风的弱电箱里长期处于较高室温，或者你使用的是持续高并发运行的树莓派5且核心温度逼近降频线时，才需要考虑加装低转速静音风扇。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如何判断TF卡是不是因为旁路由日志写入太频繁而坏掉了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">典型征兆包括修改配置文件保存后重启又恢复原样、系统命令行频繁弹出只读文件系统警告、或者重启后彻底卡在引导阶段无法启动。平时若发现代理日志体积天天暴涨、SQLite统计库持续刷盘，就应立刻调低日志级别并把易变目录迁入内存盘，同时提前做好系统镜像备份。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把日志全放进内存盘（tmpfs），会不会把树莓派内存撑爆？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要明确设置了容量上限就不会。你可以在挂载参数中为日志目录限制一个合理上限，例如几十兆到一百兆，并开启日志自动轮转覆盖旧记录。这样既能消除TF卡的日夜擦写压力，又能保证哪怕某个插件异常疯狂报错，也不会把整个系统可用内存耗尽导致网关宕机。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>树莓派旁路由适合拿来做OpenClash还是PassWall等插件？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">几款主流插件都能在ARM架构系统上运行，选型重点取决于你自己的维护习惯以及板子的内存容量。如果内存较小且更看重精简规则与稳定直连，优先选资源开销更克制的方案；如果习惯精细化图形界面和丰富分流策略组，则需控制规则库规模并做好缓存与日志降写设置。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用树莓派当旁路由后，手机在外面出门怎么连回或保活？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">旁路由只负责你处在家里Wi-Fi局域网内的流量转发，出门切换到蜂窝移动网络后并不会自动走家里这台树莓派。外出场景建议在手机上使用原生轻量代理客户端，并按省电保活配置优化后台运行策略；除非你另有正规的内网穿透或远程组网需求，否则没必要让手机远程绕回家中再出海。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>树莓派旁路由到底适不适合全家所有设备一起接入？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">一般不建议无差别接管全家设备。家里不少智能家电、门锁、摄像头和老人常用手机对稳定直连要求极高，一旦被误卷入异常规则或碰上开发板折腾重启，日常体验反而变差。更稳妥的策略是仅把有明确需求的电视盒子、平板和工作台电脑接入旁路由，其余设备全部留在主路由直连通道。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/smart-home-iot-bypass-rules" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开了全局/旁路由后米家和HomeKit离线？IoT设备直连白名单配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">旁路由上线后务必把智能家居设备排除在代理之外，防止云端掉线与控制失灵。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tablet-stylus-overseas-course-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">海外网课与直播课堂防卡顿：平板端分流与熄屏防断连配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当家里平板接入树莓派网关听海外直播课时，可配合优化熄屏防断连与分流规则。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-proxy-group-types-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">客户端里的手动选择、自动测速、故障转移和负载均衡分别怎么用</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理清策略组切换逻辑，避免在算力有限的旁路由上因测速过于频繁引发CPU波动。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜：Windows/macOS/iOS/Android/路由器客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按不同终端类型对照适合装单端软件还是接入轻量旁路由方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mobile-battery-keepalive-airport-ladder-recommendations-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">手机移动端省电保活配置与推荐指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">外出离开家庭Wi-Fi后，手机端可参考省电保活指南维持稳定体验。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/openwrt-passwall-vs-openclash" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">OpenClash、PassWall与HomeProxy怎么选：软路由三款插件横向对照</a>
+            <span class="text-xs text-[#6B6560] block mt-1">准备在树莓派或x86小主机上选择插件时，可先对比三款主流工具的开销与特性。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零开始的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">第一次接触分流配置时，先按基础教程跑通单设备再扩展至旁路由更稳妥。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/multiple-browsers-isolated-profiles" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">工作与生活浏览器分开走代理：多Profile端口隔离与Cookie防串号</a>
+            <span class="text-xs text-[#6B6560] block mt-1">即便已有旁路由，主力电脑仍可搭配多Profile端口隔离进一步拆分工作与生活。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

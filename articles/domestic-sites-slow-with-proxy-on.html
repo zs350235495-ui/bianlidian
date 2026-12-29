@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>开着代理国内网站和微信反而卡顿：规则误命中与DNS回源绕路排查</title>
+  <meta name="description" content="开启代理后淘宝、B站加载变慢，微信发图与公司内网反而超时卡顿？常见病根在于误开全局模式、国内直连规则集残缺或海外解析器把国内内容分发节点指到了远端。本文给出从模式初筛到连接日志取证的完整排查步骤与配置思路。" />
+  <meta name="keywords" content="开代理后国内变慢, 微信图片发不出去, DNS回源绕路排查, 国内域名直连规则, 规则误命中代理" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/domestic-sites-slow-with-proxy-on" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="开着代理国内网站和微信反而卡顿：规则误命中与DNS回源绕路排查" />
+  <meta property="og:description" content="开启代理后淘宝、B站加载变慢，微信发图与公司内网反而超时卡顿？常见病根在于误开全局模式、国内直连规则集残缺或海外解析器把国内内容分发节点指到了远端。本文给出从模式初筛到连接日志取证的完整排查步骤与配置思路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/domestic-sites-slow-with-proxy-on" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="开着代理国内网站和微信反而卡顿：规则误命中与DNS回源绕路排查" />
+  <meta name="twitter:description" content="开启代理后淘宝、B站加载变慢，微信发图与公司内网反而超时卡顿？常见病根在于误开全局模式、国内直连规则集残缺或海外解析器把国内内容分发节点指到了远端。本文给出从模式初筛到连接日志取证的完整排查步骤与配置思路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/domestic-sites-slow-with-proxy-on#article",
+      "headline": "开着代理国内网站和微信反而卡顿：规则误命中与DNS回源绕路排查",
+      "description": "开启代理后淘宝、B站加载变慢，微信发图与公司内网反而超时卡顿？常见病根在于误开全局模式、国内直连规则集残缺或海外解析器把国内内容分发节点指到了远端。本文给出从模式初筛到连接日志取证的完整排查步骤与配置思路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/domestic-sites-slow-with-proxy-on",
+      "keywords": "开代理后国内变慢, 微信图片发不出去, DNS回源绕路排查, 国内域名直连规则, 规则误命中代理",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/domestic-sites-slow-with-proxy-on#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "开着代理国内网站和微信反而卡顿：规则误命中与DNS回源绕路排查",
+          "item": "https://jichangbianli.org/articles/domestic-sites-slow-with-proxy-on"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/domestic-sites-slow-with-proxy-on#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么我明明选了「规则模式」，微信发图片还是比关掉代理慢很多？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "主要有两个常见原因：一是你使用的规则集漏掉了微信图片、视频号或小程序使用的某些静态 CDN 子域名，导致这些大文件误走了海外节点；二是虽然域名命中了 DIRECT 直连，但你的客户端把 DNS 请求发给了海外解析器，微信 CDN 误以为你在国外而返回了境外边缘服务器 IP，造成直连反而绕远。去实时日志里看一眼出站标签和解析 IP 就能立刻分辨。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "什么是「DNS 回源绕路」，为什么它比规则误命中更难发现？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "规则误命中至少在客户端监控里还能明显看到 taobao.com 或 bilibili.com 挂着海外节点的名字；而 DNS 回源绕路极具迷惑性——连接列表里清清楚楚写着 DIRECT（直连），可因为解析这步问了海外公共 DNS，返回的是新加坡或北美机房的 CDN 地址，你的电脑只能老老实实直连跨国去拿本该在省内机房就有的图片，所以排查时只盯着策略名称往往会漏掉它。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在 Chrome 或 Edge 浏览器里开了「安全 DNS（DoH）」，会不会破坏代理软件的国内分流？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会的，而且非常容易被忽视。如果你在浏览器安全设置里手动指定了 Cloudflare 或 Google 的 DoH 地址，浏览器会绕过操作系统和代理软件自带的国内 DNS 分流策略，直接把淘宝、B站等国内域名拿去问海外解析器，从而诱发 CDN 调度错位。日常使用建议关闭浏览器独立的海外 DoH，或者将其交由本地客户端统一接管解析。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "v2rayN 里的「绕过大陆」和「全局」切换之后，为什么公司内网后台还是打不开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "「绕过大陆」主要识别公开的国内域名和大陆 IP 段，很多企业自建的内网系统使用的是自定义私有后缀（如 .corp、.lan、.internal）或保留地址，有时甚至把公网域名解析到了内网地址。若未在系统代理忽略列表或客户端路由设置里明确把私有网段（如 10.0.0.0/8、192.168.0.0/16、172.16.0.0/12）设为直连，访问内网后台依然会被代理拦截或超时。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用 Clash 系客户端时，开启 fake-ip 模式会不会让国内网站变慢？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。恰恰相反，规范配置下的 fake-ip 模式能把 DNS 查询延迟压到极低：代理内核先瞬间返回一个本地虚拟 IP 让应用立刻发起连接，随后再按真实域名精准决定走 DIRECT 还是走节点。只要你的 nameserver-policy 明确指定了 geosite:cn 走国内可信 DoH，国内网站不仅不会变慢，首屏响应往往还会更利落。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么判断我手头这份分流规则是不是把国内规则写在了错误的位置？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "打开规则文件或客户端的「规则」页面，重点检查两条线：第一，GEOSITE,cn,DIRECT、GEOIP,CN,DIRECT,no-resolve 以及常见内网规则是否排在宽泛兜底规则（MATCH 或 FINAL）之上；第二，前面有没有存在误伤面极大的关键词规则（例如把含 api、cdn、cloud 等字样的请求一律推给代理）。如果规则支持在线测试工具，直接输入 bilibili.com 测一下最终命中的是哪一行最快。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "家里宽带千兆，为什么路由器开了透明代理后，不走代理的国内视频也卡？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不少老旧或入门级路由器 CPU 算力有限，当透明代理模式配置成「全量流量先进入代理内核再判断直连」时，就算最终判为 DIRECT，高码率的国内 4K 直播和下载数据依然得在路由器内存和用户态进程里兜一圈，很容易把 CPU 占满引发丢包。优化方向是利用内核或路由防火墙按大陆 IP 段直接在底层放行，减少纯国内大流量的无谓转发。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机开着代理用了一整天，晚上突然连微信消息都转圈，重开软件就好了怎么回事？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这种情况在安卓和部分 iOS 机型上并不少见，多半是系统的省电管理机制在熄屏或低电量时限制了代理 App 的后台活跃度，或者代理服务进程被半休眠挂起，导致长连接转发队列堆积。建议把常用代理客户端设为电池「无限制/不优化」，并在锁屏前养成定期检查状态栏是否异常断开的习惯。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怀疑国内网站变慢和代理有关，但关了代理还是有些慢，该往哪查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果彻底退出代理（并确认系统代理选项已被清空、浏览器没有残留扩展接管）之后国内网页依然卡顿，那问题多半不在分流规则本身。此时应依次排查光猫与路由器是否过热降频、局域网内是否有其他设备正在跑满上行下载、本地宽带是否存在晚高峰出口拥塞，以及电脑防火墙或安全软件是否异常拦截了 HTTPS 握手。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "日常上网想做到「国内和裸连一样快、海外随时可用」，最省心的三个配置习惯是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "第一，日常永远停留在「规则模式」，只有短时定位故障才切全局，定位完毕立刻切回；第二，使用维护活跃、内置最新国内域名与大陆 IP 段的规则集，并在末尾加上 no-resolve；第三，做好 DNS 分流，让国内域名由阿里或腾讯等可信国内 DoH 解析、海外域名走远端或专用 DoH，从源头上避免 CDN 调度绕路。做到这三点，基本就告别反复开关代理的烦恼了。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">国内变慢排障</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">开着代理国内网站和微信反而卡顿：规则误命中与DNS回源绕路排查</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">海外网页秒开，转头刷 B站却缓冲、给微信传张图转半天，甚至公司内网后台也打不开——这是代理使用里最典型的副作用。其实绝大多数情况下宽带和节点都没坏，只是本该直连的国内请求，被规则或解析配置错送去海外兜了大弯。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>开代理后国内变慢的第一嫌疑永远是「全局模式误开」，它把所有国内网页、微信语音与大厂视频全量塞进了跨境隧道。</li>
+          <li>即便身处规则模式，如果国内直连规则集缺失、顺序排在宽泛兜底规则后面，或小众域名被漏判，照样会触发「出口绕路」。</li>
+          <li>比流量绕路更隐蔽的是「DNS 回源错位」：直连的国内网站一旦被海外 DNS 解析，CDN 权威服务器会把你导流至境外节点，出现直连反而更慢的怪象。</li>
+          <li>在 Windows v2rayN、手机客户端和家用路由中，统一配合 fake-ip 或国内 DNS 分流策略，并用日志复核关键域名出站标签，才能从根上杜绝误命中。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">十秒钟初筛：先判「全量绕路」还是「局部错解」</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">遇到国内网站变慢，最忌讳上来就盲目重启光猫、更换订阅或重装客户端。你只需要花十秒钟做一个极简对照：看一眼当前客户端是不是停在「全局（Global）」模式，再对比一下「彻底关闭代理」与「切到规则（Rule）模式」下同一个国内测速或视频页的打开速度。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>关闭代理秒开，规则模式正常，只有先前慢：说明刚才大概率误触了全局模式，或浏览器扩展单独劫持了所有标签页。</li><li>关闭代理秒开，规则模式下 B站、淘宝、微信仍明显迟钝：高度怀疑规则集缺失、自定义规则错写，或国内域名被海外 DNS 错误解析。</li><li>关闭代理同样卡顿，或者只有某一个站点报证书与连接重置：那就未必是「国内绕路」，需同时排查本地宽带状态、路由器负载，或者对照 SSL 握手与证书错误排查思路检查中间拦截。</li><li>海外 4K 同样拖沓：如果连同 YouTube 等海外站点也一并降速，说明瓶颈可能落在系统资源或整体代理内核上，可对照 YouTube 4K 转圈排障思路交叉检查。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">元凶一：规则顺序倒挂与「空心」直连名单</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">几乎所有主流代理内核都按「自上而下、首次命中即停止」的顺序读规则。如果你从网上东拼西凑了一段配置，不小心把宽泛的关键词规则（例如 MATCH、DOMAIN-KEYWORD,cdn 或某些第三方大合集代理规则）摆在了前面，而把 GEOSITE,cn 和 GEOIP,CN 压在了底部，国内流量还没来得及被认出，就已经被前面的规则抓去海外节点了。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">另一个高发场景是「老旧或被精简过的规则集」。有些轻量订阅为了缩短文件体积，删掉了部分地方政务、企业内网后缀（如 .local、.internal）、云厂商新启用的图片分发域或微信视频号 CDN。每当你访问这些漏网地址，它们只能无奈滑落到底部的兜底代理策略，先出国转一趟，再顶着高延迟连回国内服务器，微信发原图慢、刷小程序白屏就是这么来的。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果规则列表末尾写了 GEOIP,CN,DIRECT 却没加 no-resolve，代理内核在处理尚未匹配的域名时会强行在本地触发一次 DNS 解析，不仅拖慢海外站点首屏速度，还可能混淆原本清晰的国内外分流边界。标准的习惯是先让 GEOSITE,cn 处理已知国内域名，再由带 no-resolve 的 GEOIP,CN 兜底纯 IP 连接。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 1：开代理后国内业务变慢的典型症状与真凶定位</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">体感症状</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最常见根源</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">日志里会出现什么线索</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">立刻可做的验证</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">所有国内网站与微信同时变慢</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误开全局模式或浏览器插件接管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">taobao/qq/bilibili 全走海外节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切回规则模式或临时关代理对比</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主流大厂正常，仅小众/政务/公司内网慢</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则集漏收新域或内网域名未例外</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">冷门域名命中底部兜底代理组</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手动补充对应域名或 .local 直连规则</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">显示 DIRECT 但图片和视频还是龟速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">海外 DNS 解析国内域名导致回源绕路</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直连请求解析出境外边缘 IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改用国内 DoH 处理 geosite:cn 域名</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">微信文字秒收，发图或视频号转圈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">媒体子域漏网或 IPv6 路线异常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">vweixinf / qpic 等子域误走代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将微信媒体子域补进直连并检查 IPv6</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">刚解锁手机前几秒国内 App 卡死</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">移动端后台省电限制代理转发线程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">转发日志短暂停顿或重连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">把代理 App 移出激进省电优化白名单</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">仅凭单个网页加载慢不能武断归因于代理软件，建议始终对比「关闭代理」时的基准表现。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">元凶二：流量明明直连了，DNS 却帮你「指了条海外远路」</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">这是最容易让人抓狂、连老玩家也常翻车的隐蔽问题：你翻开连接日志，清清楚楚看到 taobao.com、bilibili.com 或 wx.qq.com 后面写着 DIRECT（直连），心里纳闷「既然没走节点，凭什么还卡成这样？」答案藏在 CDN 的智能调度逻辑里。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">国内互联网大厂几乎把图片、视频和前端脚本部署在了覆盖各省运营商的 CDN 节点上。当你发起域名查询时，权威 DNS 会看「来问路的是谁的 IP」，再返回离你最近、运营商相同的服务器地址。如果你图省事把客户端的默认 DNS 全填成了 8.8.8.8 或 1.1.1.1 等海外公共解析器，或者在海外 DNS 前没有做好国内域分流，权威 DNS 会把你当成海外访客，直接丢给你一个香港、新加坡甚至美西的边缘 IP。结果流量虽然没经过代理节点，却还是实打实地直连跨出了国门——比走优质专线还慢。</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>dns:
+  enable: true
+  enhanced-mode: fake-ip
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  nameserver-policy:
+    &quot;geosite:cn,private&quot;:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    &quot;geosite:geolocation-!cn&quot;:
+      - https://dns.google/dns-query
+      - https://1.1.1.1/dns-query</code></pre></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">元凶三：系统代理回环、内核开销与手机端省电节流</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">把规则和 DNS 都理顺之后，如果还有零星卡顿，就把视线收回到设备本身。很多用户在一台电脑上同时装了两三个代理工具或浏览器插件，或者给桌面端打开了性能吃紧的全局嗅探与加密日志记录，都会让高并发的国内网页显得拖泥带水。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>检查 Windows 代理忽略列表与局域网例外：使用 v2rayN 等桌面客户端时，确认系统代理与路由模式（如绕过大陆）匹配，并对照 v2rayN 多协议订阅与路由设置指南核查 Xray/sing-box 内核的默认出站规则。</li><li>排查手机端后台限频与电量管理：在 Android 和 iOS 上，长时间挂着本地 VPN 隧道运行国内高频 App，如果手机开启了激进的省电策略，后台转发线程可能被降频休眠，唤醒瞬间就会出现几秒假死。移动端兼顾省电与不断流的技巧可参考手机端省电保活配置指南。</li><li>留意路由器性能与 NAT 并发瓶颈：老旧家用路由器强行刷透明代理时，全家的国内视频流也得先过一遍代理内核的用户态转发，CPU 跑满就会拖慢内网和国内下载。能按硬件卸载或仅代理海外目标 IP 段时，尽量别让纯国内千兆吞吐白白挤占内核算力。</li><li>核对浏览器 DoH（安全 DNS）覆盖：Chrome 或 Edge 若在浏览器设置里单独开启了指向海外服务商的安全 DNS，可能会绕过你辛苦配置好的系统级 DNS 分流，把国内 CDN 再次解析到境外。</li></ol></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 2：四类典型分流与 DNS 组合对国内体验的影响对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置组合</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">国内网页响应</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">微信/视频 CDN 命中率</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">海外网站隐私与连通</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">综合建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全局代理 + 海外 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">差（全量跨境绕路）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低（严重回源）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高（但浪费节点流量）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限短时排障，切勿日常挂载</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则模式 + 纯海外 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">一般至偏慢</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低（直连却解析到境外）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常见隐蔽误区，建议尽快补 DNS 分流</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则模式 + 国内 DNS（无分流）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">快</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">易受污染或解析偏差</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需搭配 fake-ip 或国外域名远端解析</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则模式 + 分流 DNS / fake-ip</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">快（接近裸连）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高（就近省内运营商）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高（各归其主）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常长期挂机最推荐的标准形态</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">错误规则顺序（MATCH 置顶）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">差（实质退化为全局）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视兜底节点质量而定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">务必把直连规则和精确规则排在最前</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">浏览器自带的「安全 DNS（DoH）」会独立覆盖系统设置，排障时别忘了顺手核查。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">三分钟抓证与日常防复发：用连接日志说话</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">猜来猜去不如看一眼实打实的命中记录。下次再觉得哪个国内 App 抽风，按这套极简三步取证法操作，几十秒就能抓出现行犯：</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>打开客户端「连接 / 日志」实时窗口，先清空或留意当前时间戳，随后切去微信发一条文件消息或刷新卡顿的国内网页。</li><li>看两列核心信息：一是目标请求的「出站策略」——必须显示为 DIRECT 而非任何海外节点名；二是目标「解析 IP 归属」——如果直连域名解析出来的是陌生境外地址，立刻回头查 DNS 策略与浏览器安全 DNS。</li><li>如果是刚开始折腾代理的新朋友，建议先去新手便当教程顺一遍标准的订阅导入与模式切换流程，遇到高频报错也可以翻查常见避坑问答自查；排查速度差异时不妨结合测速冰箱里的分场景对比办法，分清是本地宽带波动还是分流误判。</li></ul>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">一旦把「国内流量走本地宽带、国内域名走国内 DNS、代理模式常驻规则」这三条底线守住，开着代理刷 B站、看直播、微信办公就会跟平时裸连几乎没有体感差别，既不用天天手动反复开关，也能把宝贵的节点流量都留给真正需要跨境的业务。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/ssl-certificate-handshake-errors" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">SSL 证书错误与握手失败排查指南</a>、<a href="/articles/youtube-buffers-at-1080p-4k" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">YouTube 4K 转圈与 QUIC 切换排障</a>、<a href="/articles/v2rayn-windows-complete-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">v2rayN 多协议订阅与路由设置指南</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见避坑与高频报错问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我明明选了「规则模式」，微信发图片还是比关掉代理慢很多？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">主要有两个常见原因：一是你使用的规则集漏掉了微信图片、视频号或小程序使用的某些静态 CDN 子域名，导致这些大文件误走了海外节点；二是虽然域名命中了 DIRECT 直连，但你的客户端把 DNS 请求发给了海外解析器，微信 CDN 误以为你在国外而返回了境外边缘服务器 IP，造成直连反而绕远。去实时日志里看一眼出站标签和解析 IP 就能立刻分辨。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>什么是「DNS 回源绕路」，为什么它比规则误命中更难发现？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">规则误命中至少在客户端监控里还能明显看到 taobao.com 或 bilibili.com 挂着海外节点的名字；而 DNS 回源绕路极具迷惑性——连接列表里清清楚楚写着 DIRECT（直连），可因为解析这步问了海外公共 DNS，返回的是新加坡或北美机房的 CDN 地址，你的电脑只能老老实实直连跨国去拿本该在省内机房就有的图片，所以排查时只盯着策略名称往往会漏掉它。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在 Chrome 或 Edge 浏览器里开了「安全 DNS（DoH）」，会不会破坏代理软件的国内分流？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会的，而且非常容易被忽视。如果你在浏览器安全设置里手动指定了 Cloudflare 或 Google 的 DoH 地址，浏览器会绕过操作系统和代理软件自带的国内 DNS 分流策略，直接把淘宝、B站等国内域名拿去问海外解析器，从而诱发 CDN 调度错位。日常使用建议关闭浏览器独立的海外 DoH，或者将其交由本地客户端统一接管解析。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>v2rayN 里的「绕过大陆」和「全局」切换之后，为什么公司内网后台还是打不开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">「绕过大陆」主要识别公开的国内域名和大陆 IP 段，很多企业自建的内网系统使用的是自定义私有后缀（如 .corp、.lan、.internal）或保留地址，有时甚至把公网域名解析到了内网地址。若未在系统代理忽略列表或客户端路由设置里明确把私有网段（如 10.0.0.0/8、192.168.0.0/16、172.16.0.0/12）设为直连，访问内网后台依然会被代理拦截或超时。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用 Clash 系客户端时，开启 fake-ip 模式会不会让国内网站变慢？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会。恰恰相反，规范配置下的 fake-ip 模式能把 DNS 查询延迟压到极低：代理内核先瞬间返回一个本地虚拟 IP 让应用立刻发起连接，随后再按真实域名精准决定走 DIRECT 还是走节点。只要你的 nameserver-policy 明确指定了 geosite:cn 走国内可信 DoH，国内网站不仅不会变慢，首屏响应往往还会更利落。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么判断我手头这份分流规则是不是把国内规则写在了错误的位置？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">打开规则文件或客户端的「规则」页面，重点检查两条线：第一，GEOSITE,cn,DIRECT、GEOIP,CN,DIRECT,no-resolve 以及常见内网规则是否排在宽泛兜底规则（MATCH 或 FINAL）之上；第二，前面有没有存在误伤面极大的关键词规则（例如把含 api、cdn、cloud 等字样的请求一律推给代理）。如果规则支持在线测试工具，直接输入 bilibili.com 测一下最终命中的是哪一行最快。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>家里宽带千兆，为什么路由器开了透明代理后，不走代理的国内视频也卡？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不少老旧或入门级路由器 CPU 算力有限，当透明代理模式配置成「全量流量先进入代理内核再判断直连」时，就算最终判为 DIRECT，高码率的国内 4K 直播和下载数据依然得在路由器内存和用户态进程里兜一圈，很容易把 CPU 占满引发丢包。优化方向是利用内核或路由防火墙按大陆 IP 段直接在底层放行，减少纯国内大流量的无谓转发。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机开着代理用了一整天，晚上突然连微信消息都转圈，重开软件就好了怎么回事？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这种情况在安卓和部分 iOS 机型上并不少见，多半是系统的省电管理机制在熄屏或低电量时限制了代理 App 的后台活跃度，或者代理服务进程被半休眠挂起，导致长连接转发队列堆积。建议把常用代理客户端设为电池「无限制/不优化」，并在锁屏前养成定期检查状态栏是否异常断开的习惯。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怀疑国内网站变慢和代理有关，但关了代理还是有些慢，该往哪查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果彻底退出代理（并确认系统代理选项已被清空、浏览器没有残留扩展接管）之后国内网页依然卡顿，那问题多半不在分流规则本身。此时应依次排查光猫与路由器是否过热降频、局域网内是否有其他设备正在跑满上行下载、本地宽带是否存在晚高峰出口拥塞，以及电脑防火墙或安全软件是否异常拦截了 HTTPS 握手。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>日常上网想做到「国内和裸连一样快、海外随时可用」，最省心的三个配置习惯是什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">第一，日常永远停留在「规则模式」，只有短时定位故障才切全局，定位完毕立刻切回；第二，使用维护活跃、内置最新国内域名与大陆 IP 段的规则集，并在末尾加上 no-resolve；第三，做好 DNS 分流，让国内域名由阿里或腾讯等可信国内 DoH 解析、海外域名走远端或专用 DoH，从源头上避免 CDN 调度绕路。做到这三点，基本就告别反复开关代理的烦恼了。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ssl-certificate-handshake-errors" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">SSL 证书错误与握手失败排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排除关代理后仍出现的证书报错或连接重置问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/youtube-buffers-at-1080p-4k" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">YouTube 4K 转圈与 QUIC 切换排障</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若国内外同时卡顿，交叉排查传输协议与整体负载。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/v2rayn-windows-complete-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">v2rayN 多协议订阅与路由设置指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">核对 Windows 桌面端绕过大陆与内核路由的正确写法。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑与高频报错问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查阅更多日常使用中的高频报错与设置避坑问答。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mobile-battery-keepalive-airport-ladder-recommendations-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">手机移动端省电保活配置与推荐指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">解决手机端长时间挂后台导致的断流与唤醒卡顿。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">学会对照基准环境区分本地波动与分流误判。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">帮助新手重新理顺订阅导入、规则模式切换与基础自检。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

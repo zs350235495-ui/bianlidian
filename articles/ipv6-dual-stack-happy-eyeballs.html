@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Eyeballs科普：IPv6绕路拖慢双栈网速</title>
+  <meta name="description" content="深入拆解RFC 8305 Happy Eyeballs双栈连接竞争机制，解释IPv6优先级、250毫秒回落窗口与国际出口绕路如何造成网页间歇性转圈，并给出实用排查步骤。" />
+  <meta name="keywords" content="Happy Eyeballs双栈" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/ipv6-dual-stack-happy-eyeballs" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Happy Eyeballs科普：IPv6绕路拖慢双栈网速" />
+  <meta property="og:description" content="深入拆解RFC 8305 Happy Eyeballs双栈连接竞争机制，解释IPv6优先级、250毫秒回落窗口与国际出口绕路如何造成网页间歇性转圈，并给出实用排查步骤。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/ipv6-dual-stack-happy-eyeballs" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Happy Eyeballs科普：IPv6绕路拖慢双栈网速" />
+  <meta name="twitter:description" content="深入拆解RFC 8305 Happy Eyeballs双栈连接竞争机制，解释IPv6优先级、250毫秒回落窗口与国际出口绕路如何造成网页间歇性转圈，并给出实用排查步骤。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/ipv6-dual-stack-happy-eyeballs#article",
+      "headline": "Happy Eyeballs机制科普：双栈网络下IPv6绕路如何拖慢整体访问速度",
+      "description": "深入拆解RFC 8305 Happy Eyeballs双栈连接竞争机制，解释IPv6优先级、250毫秒回落窗口与国际出口绕路如何造成网页间歇性转圈，并给出实用排查步骤。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/ipv6-dual-stack-happy-eyeballs",
+      "keywords": "Happy Eyeballs双栈",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/ipv6-dual-stack-happy-eyeballs#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Happy Eyeballs机制科普：双栈网络下IPv6绕路如何拖慢整体访问速度",
+          "item": "https://jichangbianli.org/articles/ipv6-dual-stack-happy-eyeballs"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/ipv6-dual-stack-happy-eyeballs#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Happy Eyeballs机制为什么不能彻底消除IPv6慢的问题？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为它主要解决的是连接建立彻底超时或极端缓慢的情况。按照RFC 8305，如果IPv6在250毫秒左右的延迟窗口内勉强完成了TCP握手，即便后续链路丢包严重、路由绕远或存在路径MTU黑洞，客户端仍会认定IPv6胜出并使用该连接。换言之，它擅长绕开死路，却很难替你淘汰那条勉强能走但坑洼遍地的半残道路。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "RFC 8305里说的250毫秒和50毫秒是写死的固定值吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不是死规定，它们是规范给出的推荐默认值。其中50毫秒左右的Resolution Delay用于等待DNS补齐A记录，250毫秒左右的Connection Attempt Delay用于错峰启动备用地址族建连。现代浏览器和操作系统通常会结合历史连接成功率动态调整这两个时间窗口，以在IPv6优先策略与用户首屏等待感知之间取得折中。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "直接关闭电脑网卡上的IPv6开关会不会一劳永逸？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在本地宽带IPv6质量明显较差时，关闭终端IPv6确实能立刻消除一部分双栈回落等待。但它并非万能方案：一方面会失去原本质量良好的IPv6直连资源或局域网服务能力；另一方面，如果网页访问经过远程代理节点，且真正绕路或触发风控的是远端服务器的IPv6出站，关闭本地网卡开关并不会改变远端节点到目标站的选路。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么有时IPv6刚打开网页很慢，但刷新一下就正常了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "浏览器与操作系统通常会维护短期的连接状态与协议降权缓存。首次请求时若遭遇IPv6丢包超时，Happy Eyeballs完成了向IPv4的回落，并把胜出的IPv4连接放进复用池，同时暂时降低劣化IPv6地址的优先级。短时间内再次刷新直接复用了已建好的健康连接，所以体感会快很多；待缓存过期或切换网络后，试错现象就会再次出现。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "IPv6能ping通，为什么打开某些大网页依然转圈卡死？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的原因是路径MTU黑洞。ICMPv6 echo探测包体积很小，可以顺利穿过较低MTU的PPPoE或隧道链路；但加载网页大资源时，满尺寸的TCP报文会被中间设备丢弃。由于IPv6禁止中间路由分片，一旦防火墙又拦截了ICMPv6 Packet Too Big通知，发送端就永远不知道该调小数据包，从而表现为能握手能ping通却传不动大文件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "启用TUN模式后为什么可能发生IPv6泄漏？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果TUN虚拟网卡配置仅接管了IPv4路由网段，而物理网卡依然持有公网IPv6地址和默认网关，操作系统就会继续把应用解析出的AAAA流量直接从物理网卡发往运营商出口。这种情况下IPv4走了代理、IPv6走了直连，不仅造成分流失效和绕路卡顿，还可能导致目标站点看到前后不一致的来源地址，触发额外异常提示。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启代理软件的fake-ip或域名分流能避免双栈问题吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "它能在很大程度上减轻客户端前半段的双栈折腾。采用fake-ip或由代理核心接管域名解析后，本地应用通常不必直接面对复杂的公网AAAA与A竞争，连接建立交由代理链路统一完成。不过这只解决了本地到代理这一段；代理核心或远端节点出口如果依然偏好质量欠佳的IPv6去连接目标站，后半段的绕路与超时风险依然存在。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么快速判断到底是IPv6拖慢了网速，还是机场节点本身拥堵？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最省事的方法是做控制变量对比：分别在直连和代理状态下，使用带-4与-6参数的curl命令测试同一目标域名的TCP建连时间与首字节时间，并结合晚高峰延迟抖动一起观察。如果仅IPv6大幅滞后而IPv4稳定，多半是双栈选路问题；如果IPv4和IPv6在高峰期同时飙高并伴随丢包，那才是节点链路负载拥堵或运营商国际出口波动所致。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用IPv6访问海外服务会更容易弹出验证码吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "有一定可能，这主要取决于IPv6地址段的分配方式与共享历史。部分云机房或大型公共出口的IPv6前缀因为被自动化脚本频繁扫描，整体信誉分偏低，风控系统更容易提高验证门槛；但反过来，也有某些干净的家庭或独享IPv6段比拥挤的IPv4 NAT出口更少弹验证。因此不能一概而论，最好结合实际访问站点表现来评估。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果打算在家里保留IPv6，路由器上最该注意哪两项配置？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "第一是确保防火墙策略没有一刀切拦截ICMPv6，至少放行与邻居发现、路径MTU发现相关的必要类型，否则极易诱发半连通卡死；第二是检查WAN口接入方式（尤其是PPPoE拨号或再嵌套隧道时）的MTU与TCP MSS钳制是否匹配。把这两点配置规范后，绝大多数由于家庭网络设置引起的IPv6隐性故障都会大幅减少。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">双栈与IPv6</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Happy Eyeballs机制科普：双栈网络下IPv6绕路如何拖慢整体访问速度</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">家里宽带明明带宽充裕，测速曲线也很平稳，可打开某些海外站点却总在空白页转圈一两秒才突然刷出。这种飘忽不定的卡顿，往往并非节点带宽不足，而是双栈网络下IPv6优先级与Happy Eyeballs回落机制在暗中角力。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 10 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>家里宽带明明带宽充裕，测速曲线也很平稳，可打开某些海外站点却总在空白页转圈一两秒才突然刷出。这种飘忽不定的卡顿，往往并非节点带宽不足，而是双栈网络下IPv6优先级与Happy Eyeballs回落机制在暗中角力。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">双栈时代的幽灵卡顿：为什么网页刚打开总要愣半秒</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果你发现视频播放一旦开始就很流畅，但每次点开新域名、新标签页都要停顿片刻；或者同一代理环境在仅IPv4的旧路由器下反而响应更干脆，就应该优先怀疑双栈IPv6路径劣化，而非急着更换节点套餐。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">拆解RFC 8305：Happy Eyeballs的赛跑机制与250毫秒窗口</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同双栈建连策略的行为差异与体感对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">策略阶段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">DNS与排序机制</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">IPv6黑洞时的回落行为</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">用户体感特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型工程代价</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单栈IPv4环境</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅查询A记录，不存在地址族切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无回落过程，直接连接IPv4目标</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">首包节奏稳定，但无法利用IPv6直连资源</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖NAT转换，部分IPv6专属服务不可达</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">早期串行双栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按RFC 3484/6724静态表先试全部IPv6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需等TCP握手超时（通常数秒至数十秒）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">白屏转圈明显，容易被误判为彻底断网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">连接失败率感知高，浏览器重试频发</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">RFC 6555（第一版）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">倾向等待双记录齐全，优先IPv6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">约300毫秒后并发尝试IPv4（实现各异）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大幅减轻卡顿，但DNS慢时仍可能阻塞</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">早期不同浏览器定时器阈值不统一</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">RFC 8305（第二版）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">50毫秒解析延迟窗口，地址族交替排序</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认250毫秒连接尝试延迟后并发试探</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大多数黑洞仅增加微弱抖动，首屏更平滑</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">会短暂产生冗余SYN连接，增加少量状态开销</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">IPv6绕路是怎么发生的：从DNS双记录到国际出口不对称</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>非对称回程绕路：去程经过本地骨干直达境外边缘，回程却被对方AS策略导向另一大洲清洗中心，放大往返延迟与抖动。</li><li>IPv6地址信誉差异：部分共享前缀或隧道IPv6段被滥用后，更容易触发风控挑战，造成额外的人机验证耗时。</li><li>DNS缓存分裂：本地路由器缓存了过期AAAA记录，而CDN节点地址池已迁移，短时间内连接被反复导向低质量入口。</li><li>防火墙ICMPv6误杀：过度严格的安全策略屏蔽了PMTU发现报文，导致握手顺畅但大包传输停滞的假连现象。</li></ul>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">代理与TUN环境下的双栈交互：谁先解析、谁来回落</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">双栈异常典型现象、根因定位与优先处理措施对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">观察到的现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最可能的双栈根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">验证动作</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先处理方向</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新域名首开停顿，刷新秒开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IPv6黑洞触发Happy Eyeballs等待窗口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比curl -4与curl -6的建连耗时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查路由器IPv6防火墙或调整出站策略</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能 ping 通且握手快，但大图加载卡死</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IPv6路径MTU黑洞或ICMPv6被拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">使用指定报文长度的ping6验证分片</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在路由器正确放行ICMPv6或调小MSS钳制</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理规则只管住了IPv4流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TUN模式未开启IPv6接管或未拦截泄漏</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看客户端连接面板目标地址协议族</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完善TUN栈双栈路由或按需禁用无效IPv6</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点本地延迟低，但特定站点转圈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">远端节点出口偏好劣化IPv6路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换同区节点或查看核心连接日志</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">联系服务商确认出站策略，优先IPv4稳定出口</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同一站点频繁出现人机验证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IPv6共享段或出口IP信誉评分偏低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比不同协议族访问时的风控频率</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在客户端或规则中优先引导高风控域名走优质IPv4</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">实用排查与调优思路：先测路径再决定保留还是收敛IPv6</h2>
+        <div class="space-y-3">
+
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先在直连与代理两种状态下分别对比IPv4和IPv6的TCP握手与首字节时间，确认劣化发生在本地宽带还是远端出口。</li><li>检查家庭路由器是否开启了合理的TCP MSS钳制与ICMPv6必要类型放行，避免PPPoE叠加隧道引发隐性MTU黑洞。</li><li>在代理客户端中核对DNS策略与TUN栈配置，杜绝IPv4进隧道、IPv6走直连导致的策略撕裂。</li><li>避免把纯瞬时测速当成唯一标准，应在晚高峰连续观察连接延迟抖动与首屏稳定性，再固化最终的双栈策略。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/cdn-cloudflare-worker-proxy-limits" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">CDN中转与Anycast回源技术边界</a>、<a href="/articles/http3-quic-head-of-line-blocking" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">HTTP/3与QUIC消除队头阻塞原理</a>、<a href="/articles/captcha-frequent-google-cloudflare" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">共享IP信誉与验证码缓解思路</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱的延迟与晚高峰评估方法</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Happy Eyeballs机制为什么不能彻底消除IPv6慢的问题？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为它主要解决的是连接建立彻底超时或极端缓慢的情况。按照RFC 8305，如果IPv6在250毫秒左右的延迟窗口内勉强完成了TCP握手，即便后续链路丢包严重、路由绕远或存在路径MTU黑洞，客户端仍会认定IPv6胜出并使用该连接。换言之，它擅长绕开死路，却很难替你淘汰那条勉强能走但坑洼遍地的半残道路。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>RFC 8305里说的250毫秒和50毫秒是写死的固定值吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不是死规定，它们是规范给出的推荐默认值。其中50毫秒左右的Resolution Delay用于等待DNS补齐A记录，250毫秒左右的Connection Attempt Delay用于错峰启动备用地址族建连。现代浏览器和操作系统通常会结合历史连接成功率动态调整这两个时间窗口，以在IPv6优先策略与用户首屏等待感知之间取得折中。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>直接关闭电脑网卡上的IPv6开关会不会一劳永逸？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在本地宽带IPv6质量明显较差时，关闭终端IPv6确实能立刻消除一部分双栈回落等待。但它并非万能方案：一方面会失去原本质量良好的IPv6直连资源或局域网服务能力；另一方面，如果网页访问经过远程代理节点，且真正绕路或触发风控的是远端服务器的IPv6出站，关闭本地网卡开关并不会改变远端节点到目标站的选路。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么有时IPv6刚打开网页很慢，但刷新一下就正常了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">浏览器与操作系统通常会维护短期的连接状态与协议降权缓存。首次请求时若遭遇IPv6丢包超时，Happy Eyeballs完成了向IPv4的回落，并把胜出的IPv4连接放进复用池，同时暂时降低劣化IPv6地址的优先级。短时间内再次刷新直接复用了已建好的健康连接，所以体感会快很多；待缓存过期或切换网络后，试错现象就会再次出现。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>IPv6能ping通，为什么打开某些大网页依然转圈卡死？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的原因是路径MTU黑洞。ICMPv6 echo探测包体积很小，可以顺利穿过较低MTU的PPPoE或隧道链路；但加载网页大资源时，满尺寸的TCP报文会被中间设备丢弃。由于IPv6禁止中间路由分片，一旦防火墙又拦截了ICMPv6 Packet Too Big通知，发送端就永远不知道该调小数据包，从而表现为能握手能ping通却传不动大文件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>启用TUN模式后为什么可能发生IPv6泄漏？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果TUN虚拟网卡配置仅接管了IPv4路由网段，而物理网卡依然持有公网IPv6地址和默认网关，操作系统就会继续把应用解析出的AAAA流量直接从物理网卡发往运营商出口。这种情况下IPv4走了代理、IPv6走了直连，不仅造成分流失效和绕路卡顿，还可能导致目标站点看到前后不一致的来源地址，触发额外异常提示。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启代理软件的fake-ip或域名分流能避免双栈问题吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">它能在很大程度上减轻客户端前半段的双栈折腾。采用fake-ip或由代理核心接管域名解析后，本地应用通常不必直接面对复杂的公网AAAA与A竞争，连接建立交由代理链路统一完成。不过这只解决了本地到代理这一段；代理核心或远端节点出口如果依然偏好质量欠佳的IPv6去连接目标站，后半段的绕路与超时风险依然存在。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么快速判断到底是IPv6拖慢了网速，还是机场节点本身拥堵？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最省事的方法是做控制变量对比：分别在直连和代理状态下，使用带-4与-6参数的curl命令测试同一目标域名的TCP建连时间与首字节时间，并结合晚高峰延迟抖动一起观察。如果仅IPv6大幅滞后而IPv4稳定，多半是双栈选路问题；如果IPv4和IPv6在高峰期同时飙高并伴随丢包，那才是节点链路负载拥堵或运营商国际出口波动所致。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用IPv6访问海外服务会更容易弹出验证码吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">有一定可能，这主要取决于IPv6地址段的分配方式与共享历史。部分云机房或大型公共出口的IPv6前缀因为被自动化脚本频繁扫描，整体信誉分偏低，风控系统更容易提高验证门槛；但反过来，也有某些干净的家庭或独享IPv6段比拥挤的IPv4 NAT出口更少弹验证。因此不能一概而论，最好结合实际访问站点表现来评估。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果打算在家里保留IPv6，路由器上最该注意哪两项配置？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">第一是确保防火墙策略没有一刀切拦截ICMPv6，至少放行与邻居发现、路径MTU发现相关的必要类型，否则极易诱发半连通卡死；第二是检查WAN口接入方式（尤其是PPPoE拨号或再嵌套隧道时）的MTU与TCP MSS钳制是否匹配。把这两点配置规范后，绝大多数由于家庭网络设置引起的IPv6隐性故障都会大幅减少。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/cdn-cloudflare-worker-proxy-limits" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">CDN中转与Anycast回源技术边界</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延伸理解目标站点CDN边缘节点在双栈及Anycast回源下的路径差异与延迟上限。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/http3-quic-head-of-line-blocking" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">HTTP/3与QUIC消除队头阻塞原理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解浏览器启用HTTP/3后，UDP与TCP在双栈竞争之外如何影响弱网首屏速度。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/captcha-frequent-google-cloudflare" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">共享IP信誉与验证码缓解思路</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查双栈地址切换或IPv6出口信誉波动引起的高频人机验证现象。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱的延迟与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照延迟、抖动与晚高峰评估方法，区分双栈绕路与节点真实拥堵。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要更稳定的晚高峰线路与清晰出站质量时，可参考综合横评做对照选型。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/geosite-srs-rule-engine-performance" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">规则集性能与内存演进分析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理解规则引擎优化如何配合干净的DNS与双栈策略提升客户端整体调度效率。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">返回专栏浏览更多网络协议原理、套餐精算与排查笔记。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

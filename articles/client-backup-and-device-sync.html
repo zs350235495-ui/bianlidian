@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>代理客户端配置备份迁移：加密打包与订阅脱敏指南</title>
+  <meta name="description" content="换新电脑或手机想把规则和策略组完整迁走，却怕订阅Token泄露？整理配置文件敏感字段清单、加密备份方案、跨平台迁移步骤及脱敏分享原则，避免公开云盘直接存明文YAML。" />
+  <meta name="keywords" content="客户端配置备份迁移" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/client-backup-and-device-sync" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="代理客户端配置备份迁移：加密打包与订阅脱敏指南" />
+  <meta property="og:description" content="换新电脑或手机想把规则和策略组完整迁走，却怕订阅Token泄露？整理配置文件敏感字段清单、加密备份方案、跨平台迁移步骤及脱敏分享原则，避免公开云盘直接存明文YAML。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/client-backup-and-device-sync" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="代理客户端配置备份迁移：加密打包与订阅脱敏指南" />
+  <meta name="twitter:description" content="换新电脑或手机想把规则和策略组完整迁走，却怕订阅Token泄露？整理配置文件敏感字段清单、加密备份方案、跨平台迁移步骤及脱敏分享原则，避免公开云盘直接存明文YAML。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/client-backup-and-device-sync#article",
+      "headline": "换新电脑或手机怎么迁移代理配置：加密备份与敏感订阅脱敏原则",
+      "description": "换新电脑或手机想把规则和策略组完整迁走，却怕订阅Token泄露？整理配置文件敏感字段清单、加密备份方案、跨平台迁移步骤及脱敏分享原则，避免公开云盘直接存明文YAML。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/client-backup-and-device-sync",
+      "keywords": "客户端配置备份迁移",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/client-backup-and-device-sync#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "换新电脑或手机怎么迁移代理配置：加密备份与敏感订阅脱敏原则",
+          "item": "https://jichangbianli.org/articles/client-backup-and-device-sync"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/client-backup-and-device-sync#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "直接把旧电脑客户端的整个配置文件夹拷到 U 盘搬到新电脑行不行？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "同操作系统下勉强可行，但并不推荐整包盲拷。目录里除了你的个人规则，还混杂着旧内核二进制文件、运行时锁文件、失效的缓存数据库以及平台特定的服务配置，强行覆盖经常导致新机启动报错或权限异常。更稳妥的做法是在新机装好新版客户端，只迁入脱敏核对后的覆写规则与订阅。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我的订阅链接不小心发到公开群聊或代码仓库里了，删消息还来得及吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "光删消息或删提交记录远远不够，因为消息可能已被群友缓存，代码提交在历史分支或镜像爬虫里也可能留存。最彻底的止损动作是立刻登录机场服务商面板，点击“重置订阅地址”或“重置 UUID/密钥”，让泄露出去的旧链接瞬间失效，随后再把新链接重新导入自己的设备。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用网盘存配置备份，只是不点分享按钮，是不是就安全了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "存在潜在风险。未加密的明文 YAML 躺在云端时，会随着多端同步、历史版本留存和账号凭证流转扩大暴露面，一旦网盘账号被撞库或他人借用登录，所有订阅令牌就会一览无余。正确姿势是先用 7-Zip 开启 AES-256 及“加密文件名”在本地打成强加密包，再存放备份，且口令与文件分开保管。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用 WebDAV 在电脑和手机之间自动同步配置有什么需要特别注意的？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "首先确认同步端点本身是否可信且全程走 HTTPS；其次核查客户端的 WebDAV 备份功能是否会先在本地对敏感字段加密再上传。如果服务端仅存放明文快照，就务必控制该账号为强随机密码且不与其他网站复用。此外避免同时在两台设备上高频修改同一份配置，防止覆盖冲突。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "电脑迁到 iPhone 或安卓手机时，为什么不能把桌面脚本直接复制过去？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不同系统的客户端架构和内核封装不同，桌面端常见的 JavaScript 扩展脚本接口、系统代理端口以及 TUN 服务模式，在移动端往往没有一一对应的实现。手机端迁移只需导入订阅地址和极简的直连/分流规则即可，同时顺便设置好按需连接与合理的省电策略。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "新电脑导入一模一样的配置，为什么所有节点都突然报错连不上？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了检查本地网络和防火墙拦截之外，最容易被漏掉的原因就是新装系统的时钟偏差。很多刚拆封或重装完的电脑系统时间会慢或快几分钟，足以触发 TLS 证书或 SS2022 等协议的防重放校验拒绝连接。开启系统的自动 NTP 时间同步后重启客户端通常就能恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "平时向网友或 AI 工具贴配置求排查时，具体哪些字段必须打码？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "至少应彻底替换为占位文本的字段包括：所有订阅链接 URL 与其中的 token 参数、节点 server 地址/IP、port、uuid、password、alterId、private-key、short-id 以及你公司的内网私有域名。如果只是排查某条分流规则顺序，仅截取 rules 相关几十行并隐藏域名敏感词就足够了。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "GeoIP 和 GeoSite 这些规则数据库文件需要每次备份时一起打包吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全不需要。它们属于完全公开的路由数据资源，既不包含你的个人隐私，本身也在持续迭代更新。打包进备份里只会白白撑大归档体积，甚至把几个月前的旧库搬到新机上导致分流命中不准。新设备联网启动客户端后，按设置自动下载最新版反而最干净。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把旧电脑二手出售或借给同事前，代理客户端方面该做哪些清理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "按顺序完成四件事：关闭系统代理与开机自启，确保不留断网隐患；在客户端内退出并删除所有已导入订阅与覆写；彻底删除本地用户目录下的配置文件夹和日志文件（并清空回收站）；如果旧电脑曾长期存放敏感主订阅且无法确认彻底抹除硬盘，建议顺手重置一次订阅令牌。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何验证我做的加密备份真的能用，而不是到换机那天发现打不开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "采用“最小恢复演练”原则：每隔一季度或每次重大配置改动后，在本地新建一个临时空文件夹，试着用密码管理器里记录的口令解开最新归档，确认文件名正常还原、YAML 文件能正常打开且内容未损坏。演练完毕后立刻彻底删除该临时明文解压目录即可。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">备份与换机迁移</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">换新电脑或手机怎么迁移代理配置：加密备份与敏感订阅脱敏原则</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">换新电脑或手机时，许多人图省事直接把整个客户端配置文件夹打包扔进网盘、邮件附件或聊天文件助手，殊不知里头躺着明文订阅令牌与节点密钥。本文给出资产分级清单、加密备份流程与跨平台脱敏迁移原则，既省下重配时间又守住凭证边界。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>换新电脑或手机时，许多人图省事直接把整个客户端配置文件夹打包扔进网盘、邮件附件或聊天文件助手，殊不知里头躺着明文订阅令牌与节点密钥。本文给出资产分级清单、加密备份流程与跨平台脱敏迁移原则，既省下重配时间又守住凭证边界。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">备份前先分清三类资产：哪些能同步、哪些绝不能明文出机</h2>
+        <div class="space-y-3">
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">除了 YAML 文件本身，很多人排障时会直接把客户端界面截图或报错日志甩进群聊。截图顶部的订阅地址栏、日志里打印出的完整请求 URL 和代理节点 IP，同样属于高敏信息。分享任何排障材料前，务必先遮挡域名令牌与真实节点密码。</div>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">代理客户端目录常见资产敏感度分级与处置建议</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">资产类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型文件或字段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">泄露后的直接后果</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议处置方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">能否明文发给他人求助</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高敏凭证层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">订阅 URL、uuid、password、private-key、reality 公私钥对</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">他人可直接拉取节点并盗用套餐流量，甚至冒用身份</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强加密归档，换机后必要时重置旧订阅令牌</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">绝不允许，必须彻底替换为占位符</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地隐私层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自定义内网域名、公司网段、历史连接日志与缓存 DB</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">暴露办公网络拓扑、常访站点习惯与本地环境特征</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅本地加密留存，迁移时可选择性丢弃日志缓存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不建议，发前剔除公司与个人私有域名</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">逻辑编排层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Merge 覆写、Script 脚本、自定义 rules 与分组模板</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常不含直接凭证，但可能夹带硬编码域名或订阅名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">剔除敏感域名后可安全备份，甚至用私有库版本管理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查无 Token 及私有域名后可以分享</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公共依赖层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">GeoIP/GeoSite 数据库、公开 rule-providers 缓存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公开资源无秘密，但体积偏大且容易过期</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无需费力搬运，新设备联网后自动拉取最新版即可</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无需传输，直接指明官方或通用源即可</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">平台运行层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统代理端口状态、TUN 网卡驱动、服务授权与界面布局</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不同操作系统与权限体系不通用，强拷易引发启动报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新设备上按向导重新授权并开启，不盲目覆盖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅适合口头说明，勿整包覆盖不同系统</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">为什么别把含 Token 的 YAML 直接丢进公开网盘或群聊收藏</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>订阅链接自带身份钥匙：多数机场订阅并不额外要求输入账号密码，只要拿到那一串带 token 的 HTTPS 地址，任何人都能在任何客户端里直接导出你的全量节点。</li><li>明文文件难以彻底抹除历史版本：某些同步工具会默认保留三十天历史版本或回收站副本，即便你后来删了原文件，含旧令牌的副本可能还在云端静躺着。</li><li>求助排查时容易“整包粘贴”：很多人发帖问某条分流规则为什么没生效，直接贴出几百行配置，顺手就把顶部的 proxy-providers 地址和节点 uuid 一并暴露在搜索引擎里。</li></ul>
+
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 脱敏示例：仅保留结构供排查或版本记录，所有凭证均已替换
+proxy-providers:
+  main_pool:
+    type: http
+    url: &quot;https://REDACTED_HOST.invalid/sub?token=REDACTED_TOKEN_VALUE&quot;
+    path: ./providers/main_pool.yaml
+    interval: 86400
+
+proxies:
+  - name: &quot;示例节点-01&quot;
+    type: vless
+    server: REDACTED_SERVER_ADDR
+    port: 443
+    uuid: 00000000-0000-0000-0000-000000000000
+    tls: true
+
+rules:
+  - DOMAIN-SUFFIX,example.internal,DIRECT
+  - MATCH,节点选择</code></pre></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">稳妥的加密备份流程：离线打包、口令管理与版本留档</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>整理精简清单：从客户端配置目录里只挑出自定义 Merge、Script、不含敏感缓存的 profiles 元信息及本地规则集文本，跳过日志文件夹、大体积 Geo 数据库和临时锁文件。</li><li>本地强加密归档：使用 7-Zip 等工具创建压缩包，加密算法选 AES-256，务必勾选加密文件名选项，防止别人不解包也能扫到你装了哪些订阅名字。</li><li>密码分离保存：备份解压口令绝不要写在网盘文件名或同一封邮件正文里，应当由独立的密码管理器随机生成并保存；文件本体哪怕放在普通移动硬盘或受控私有存储中也更安心。</li><li>加注日期与内核版本：在外部清单里标注导出日期、源操作系统与内核版本号（例如 mihomo 某分支），避免半年后恢复时才发现字段已经不兼容。</li><li>定期做一次“空目录恢复演练”：真正可靠的备份不是你点下打包那一刻，而是你在临时路径里确实能用口令解开、能通过配置语法检查。</li></ol>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>如果你同时使用两家以上订阅，建议在加密备注里同时记录各家官方后台入口与账单续费日，以免换机后只记得节点却忘了去哪里重置泄露的链接。</li><li>使用云同步工具（如 WebDAV）做日常多端备份时，务必确认客户端是否真的支持本地客户端侧加密再上传，而不是把明文直接 POST 到远端。</li><li>一旦怀疑某份旧备份曾被他人接触或误传，最干脆的止损方式不是删文件，而是立刻登录对应机场面板“重置订阅链接/UUID”，让旧包里的凭证瞬间作废。</li></ul>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">同平台整包搬迁与跨平台重建：不同换机路径怎么选</h2>
+        <div class="space-y-3">
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果旧电脑上跑的还是早已停止维护的老版本客户端，换新机时千万别连老安装包一起搬家。趁这个机会顺便对照 Mihomo 内核迁移清单把废弃字段整理干净，后续两三年都会省心很多。</div>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">五种常见换机与跨设备迁移路径操作对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">迁移路径</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐迁移方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">需重新手工配置的项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见坑点提示</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">预计耗时</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同系统换机（如 Win→Win）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重装新版客户端后，导入加密备份的覆写与订阅</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开机自启、TUN 驱动服务授权、系统代理开关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">勿直接拷贝运行中的旧内核二进制或服务锁</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">5 至 10 分钟</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">macOS 换新芯片电脑</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">安装对应架构新版安装包，导入纯配置与规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">辅助工具授权、系统扩展与网络权限确认</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免把旧架构二进制插件或旧系统残留搬过来</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">10 分钟左右</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">桌面迁往手机（Win/Mac→iOS/Android）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通过本地二维码/密码管理器重导订阅与精简规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需代理分应用、省电策略与 VPN 描述文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不要把桌面重型 JS 脚本原封不动塞进移动端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">5 至 15 分钟</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旧停更客户端迁往新内核</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保留订阅地址，对照字段变更重写覆写模板</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">已废弃配置键、新的 DNS/sniffer 默认项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接拖入几年前的旧整包 YAML 易触发报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">15 至 30 分钟</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多人家庭/团队多端分发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅共享脱敏规则模板，各自使用独立账户订阅</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设备数上限核对与各自独立的本地偏好设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切忌把主订阅链接直接群发导致多人挤占风控</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按端约 5 分钟</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">新设备首次启动核验清单：对时、授权、试流与旧机清理</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>开启自动网络对时（NTP）：新装系统的电脑常有数分钟时差，一旦偏差较大，TLS 或较新的加密协议握手就会直接失败。遇到全节点突然连不上时，对照时钟偏差排查指南核对系统时间与时区。</li><li>检查核心权限与驱动状态：确认新系统防火墙没有误拦代理内核，若启用虚拟网卡模式，确认服务模式已成功安装且没有弹出未授权拦截提示。</li><li>执行三路最小冒烟测试：分别访问一个内网或国内直连站、一个海外常规网站、一个你依赖的命令行或客户端工具，核对分流命中记录与预期一致。</li><li>验证新配置更新周期：在新设备上手动点一次“更新订阅”，确认节点能顺利刷新且自定义覆写依然稳稳生效，而非只靠旧缓存勉强存活。</li><li>旧设备干净退场：在确认新设备稳定运行两天后，退出旧机客户端、清理本地配置目录与缓存文件夹、关闭系统代理开关；若旧机曾转手或遗失，立刻去服务商面板重置订阅链接。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/choosing-client-by-user-level" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026 全平台代理客户端横向选择表</a>、<a href="/articles/clash-verge-rev-windows-quickstart" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Windows 端 Clash Verge Rev 从零上手指南</a>、<a href="/articles/clock-skew-tls-ss2022-failure" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">NTP 自动对时修复 TLS 与 SS2022 握手失败</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜的各系统客户端入口</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>直接把旧电脑客户端的整个配置文件夹拷到 U 盘搬到新电脑行不行？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">同操作系统下勉强可行，但并不推荐整包盲拷。目录里除了你的个人规则，还混杂着旧内核二进制文件、运行时锁文件、失效的缓存数据库以及平台特定的服务配置，强行覆盖经常导致新机启动报错或权限异常。更稳妥的做法是在新机装好新版客户端，只迁入脱敏核对后的覆写规则与订阅。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我的订阅链接不小心发到公开群聊或代码仓库里了，删消息还来得及吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">光删消息或删提交记录远远不够，因为消息可能已被群友缓存，代码提交在历史分支或镜像爬虫里也可能留存。最彻底的止损动作是立刻登录机场服务商面板，点击“重置订阅地址”或“重置 UUID/密钥”，让泄露出去的旧链接瞬间失效，随后再把新链接重新导入自己的设备。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用网盘存配置备份，只是不点分享按钮，是不是就安全了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">存在潜在风险。未加密的明文 YAML 躺在云端时，会随着多端同步、历史版本留存和账号凭证流转扩大暴露面，一旦网盘账号被撞库或他人借用登录，所有订阅令牌就会一览无余。正确姿势是先用 7-Zip 开启 AES-256 及“加密文件名”在本地打成强加密包，再存放备份，且口令与文件分开保管。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用 WebDAV 在电脑和手机之间自动同步配置有什么需要特别注意的？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">首先确认同步端点本身是否可信且全程走 HTTPS；其次核查客户端的 WebDAV 备份功能是否会先在本地对敏感字段加密再上传。如果服务端仅存放明文快照，就务必控制该账号为强随机密码且不与其他网站复用。此外避免同时在两台设备上高频修改同一份配置，防止覆盖冲突。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>电脑迁到 iPhone 或安卓手机时，为什么不能把桌面脚本直接复制过去？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不同系统的客户端架构和内核封装不同，桌面端常见的 JavaScript 扩展脚本接口、系统代理端口以及 TUN 服务模式，在移动端往往没有一一对应的实现。手机端迁移只需导入订阅地址和极简的直连/分流规则即可，同时顺便设置好按需连接与合理的省电策略。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>新电脑导入一模一样的配置，为什么所有节点都突然报错连不上？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了检查本地网络和防火墙拦截之外，最容易被漏掉的原因就是新装系统的时钟偏差。很多刚拆封或重装完的电脑系统时间会慢或快几分钟，足以触发 TLS 证书或 SS2022 等协议的防重放校验拒绝连接。开启系统的自动 NTP 时间同步后重启客户端通常就能恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>平时向网友或 AI 工具贴配置求排查时，具体哪些字段必须打码？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">至少应彻底替换为占位文本的字段包括：所有订阅链接 URL 与其中的 token 参数、节点 server 地址/IP、port、uuid、password、alterId、private-key、short-id 以及你公司的内网私有域名。如果只是排查某条分流规则顺序，仅截取 rules 相关几十行并隐藏域名敏感词就足够了。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>GeoIP 和 GeoSite 这些规则数据库文件需要每次备份时一起打包吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全不需要。它们属于完全公开的路由数据资源，既不包含你的个人隐私，本身也在持续迭代更新。打包进备份里只会白白撑大归档体积，甚至把几个月前的旧库搬到新机上导致分流命中不准。新设备联网启动客户端后，按设置自动下载最新版反而最干净。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把旧电脑二手出售或借给同事前，代理客户端方面该做哪些清理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">按顺序完成四件事：关闭系统代理与开机自启，确保不留断网隐患；在客户端内退出并删除所有已导入订阅与覆写；彻底删除本地用户目录下的配置文件夹和日志文件（并清空回收站）；如果旧电脑曾长期存放敏感主订阅且无法确认彻底抹除硬盘，建议顺手重置一次订阅令牌。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如何验证我做的加密备份真的能用，而不是到换机那天发现打不开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">采用“最小恢复演练”原则：每隔一季度或每次重大配置改动后，在本地新建一个临时空文件夹，试着用密码管理器里记录的口令解开最新归档，确认文件名正常还原、YAML 文件能正常打开且内容未损坏。演练完毕后立刻彻底删除该临时明文解压目录即可。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/choosing-client-by-user-level" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 全平台代理客户端横向选择表</a>
+            <span class="text-xs text-[#6B6560] block mt-1">跨系统换机时用来挑选与新设备匹配且仍在活跃维护的客户端。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-verge-rev-windows-quickstart" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows 端 Clash Verge Rev 从零上手指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">新装 Windows 电脑时按步骤完成导入与 TUN 验证后再挂接备份覆写。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clock-skew-tls-ss2022-failure" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">NTP 自动对时修复 TLS 与 SS2022 握手失败</a>
+            <span class="text-xs text-[#6B6560] block mt-1">解决新设备系统时间偏差引发的全节点握手失败问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜的各系统客户端入口</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查找目标平台推荐安装包来源与权限授予说明。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">换机重整主力订阅时作为服务商稳定性与面板能力评估参考。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mihomo-core-config-migration-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">旧版 Clash 迁移至 Mihomo 内核兼容清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">借换机契机淘汰停更旧客户端并清理废弃配置字段。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">回顾导入、规则与全局模式的基础流程，方便新机验收。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

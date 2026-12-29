@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>苹果M系Mac选代理客户端：原生架构内核、转译能耗差异与自检指南</title>
+  <meta name="description" content="面向苹果自研芯片笔记本与台式机用户，讲清原生架构与转译层运行常驻代理内核在内存占用、硬件加密加速及离电续航上的差别，附命令行五步排查混合架构陷阱、清理系统代理残留以及后台扩展授权维护要点。" />
+  <meta name="keywords" content="Apple Silicon代理兼容, Mac原生ARM64内核, Rosetta 2转译能耗, M4芯片Mac客户端选型, scutil proxy排查" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/macos-apple-silicon-rosetta-proxy" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="苹果M系Mac选代理客户端：原生架构内核、转译能耗差异与自检指南" />
+  <meta property="og:description" content="面向苹果自研芯片笔记本与台式机用户，讲清原生架构与转译层运行常驻代理内核在内存占用、硬件加密加速及离电续航上的差别，附命令行五步排查混合架构陷阱、清理系统代理残留以及后台扩展授权维护要点。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/macos-apple-silicon-rosetta-proxy" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="苹果M系Mac选代理客户端：原生架构内核、转译能耗差异与自检指南" />
+  <meta name="twitter:description" content="面向苹果自研芯片笔记本与台式机用户，讲清原生架构与转译层运行常驻代理内核在内存占用、硬件加密加速及离电续航上的差别，附命令行五步排查混合架构陷阱、清理系统代理残留以及后台扩展授权维护要点。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/macos-apple-silicon-rosetta-proxy#article",
+      "headline": "M1/M2/M3/M4芯片Mac选代理客户端：原生ARM64内核与能耗差异",
+      "description": "面向苹果自研芯片笔记本与台式机用户，讲清原生架构与转译层运行常驻代理内核在内存占用、硬件加密加速及离电续航上的差别，附命令行五步排查混合架构陷阱、清理系统代理残留以及后台扩展授权维护要点。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/macos-apple-silicon-rosetta-proxy",
+      "keywords": "Apple Silicon代理兼容, Mac原生ARM64内核, Rosetta 2转译能耗, M4芯片Mac客户端选型, scutil proxy排查",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/macos-apple-silicon-rosetta-proxy#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "M1/M2/M3/M4芯片Mac选代理客户端：原生ARM64内核与能耗差异",
+          "item": "https://jichangbianli.org/articles/macos-apple-silicon-rosetta-proxy"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/macos-apple-silicon-rosetta-proxy#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "从旧Intel MacBook用“迁移助理”搬到M4新机后，代理客户端还能直接用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果旧机装的是Universal通用二进制应用，新机通常会自动切到ARM64模式运行；但如果旧机装的是纯x86_64版或者单独下载过amd64内核，迁移助理会原封不动把它们搬过来靠Rosetta硬跑，甚至连同旧的LaunchDaemon权限残片一起带进新系统。最稳妥的习惯是只导出规则与订阅配置，在新Mac上全新安装标注arm64或universal的官方最新版。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么判断我的Mac到底有没有安装过Rosetta 2？没装会影响原生代理吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "全新Apple Silicon Mac出厂默认并未预装Rosetta 2，只有在你首次启动Intel架构应用时系统才会弹窗提示安装。完全不装Rosetta 2不仅不会影响任何原生ARM64或Universal代理客户端，反而算是一种天然的“纯血体检”，能帮你立刻发现是不是不小心混装了旧架构安装包或命令行内核。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在活动监视器里看CPU占用都不高，为什么还是建议换原生ARM64内核？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "日常刷几个网页时绝对CPU百分比可能确实不显眼，但原生与转译的差别不仅在于峰值算力，还体现在常驻内存足迹、加解密指令利用率、能效核调度效率以及系统长期演进风险。一旦你开始进行大体积开发依赖拉取、4K视频缓存或长时间离电办公，原生内核在发热控制、唤醒频率和稳定性上的累积优势就会慢慢拉开差距。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我用的是M1 8GB内存的基础款MacBook Air，怎么设置代理最不卡？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "8GB统一内存机型首先要保证客户端本体和内核都是原生ARM64，其次建议优先使用普通“系统代理”模式而非全天候开启重型抓包或复杂重写模块；规则方面选取精简的国内直连与常用代理分流集，并关闭不需要的持续调试日志和大型可视化测速面板，把宝贵的内存空间留给浏览器和生产力软件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS把代理软件拖进废纸篓后突然全部网页打不开，该怎么最快恢复？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数情况下是因为软件被强制删除前没机会还原系统网络设置，导致Wi-Fi仍把HTTP、HTTPS或SOCKS流量指向已经不存在的本地端口。你可以打开“系统设置 -> 网络 -> Wi-Fi -> 详细信息 -> 代理”把残留开关全部关掉，或者直接运行scutil --proxy确认状态，再用networksetup命令行一键清空失效代理即可恢复联网。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启TUN模式后Mac合盖睡眠掉电变快，是不是一定和代理有关？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定全是代理锅，但也确实是常见排查项之一。有些配置激进的客户端会在后台保持短间隔健康探测或频繁刷新DNS缓存，阻断系统进入深度睡眠。你可以先在终端执行pmset -g assertions查看有哪些进程持有阻止休眠的断言，再结合暂停TUN一晚做对照测试，定位到底是代理内核、外接扩展坞还是其他后台同步工具引起的唤醒。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "装了原生ARM64的GUI，为什么Terminal里跑curl还是报连接异常或架构错误？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "命令行工具通常不会自动走macOS的图形界面代理，而是依赖HTTP_PROXY、HTTPS_PROXY或ALL_PROXY环境变量；如果你同时用了旧版Homebrew装过代理辅助工具，还可能踩到/usr/local/bin与/opt/homebrew/bin的双目录冲突。建议先用uname -m确认终端是arm64，再检查环境变量端口与客户端实际监听的混合端口是否一致。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Mac上的代理客户端有必要开启“允许局域网连接”给旁边的手机共享吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在家庭或宿舍可信Wi-Fi下临时救急完全可以，记得给局域网连接记下当前Mac的私有IP和监听端口。但如果带着MacBook去图书馆、机场或酒店等公共网络，强烈建议关闭“允许局域网连接”，或者在macOS系统防火墙里收紧入站权限，防止同一Wi-Fi里的陌生设备扫到你的本地端口造成隐私与流量风险。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "System Extension网络扩展和传统LaunchDaemon特权Helper哪个更安全稳妥？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "从苹果平台安全设计来看，System Extension运行在更严格的沙盒与权限模型里，系统升级时的管理与卸载也更规范，是商业生态客户端的主流方向。传统LaunchDaemon辅助进程则因配置自由度高而在开源跨平台工具中广泛使用。对普通用户来说，优先选择来源清晰、签名完整且能按官方指引一键干净卸载的软件即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "升级macOS新主版本后，原先好好的代理突然弹出“无法验证开发者”或Helper失灵怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "macOS大版本更新有时会重置网络扩展审批状态，或者淘汰旧的权限API。遇到这种情况先别急着到处找关闭安全限制的命令行偏方，第一步是检查客户端官方是否已发布适配新系统的更新版；第二步在“隐私与安全性”与“登录项与扩展”里确认后台许可是否被系统关闭；如果仍报错，彻底卸载并重装新版Helper通常即可恢复。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Mac原生适配</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">M1/M2/M3/M4芯片Mac选代理客户端：原生ARM64内核与能耗差异</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">换上M系MacBook后很多人发现风扇几乎不转、续航动辄一整天，可装了某个从旧机迁移过来的代理工具后机身却莫名温热。先别急着怪电池老化，很可能后台默默跑着一个靠Rosetta 2转译的x86_64代理内核。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>GUI界面显示Apple并不代表整个应用都是原生ARM64；后台辅助内核或Helper进程仍是x86_64的混合架构最容易被忽略。</li>
+          <li>原生ARM64内核能更高效地调度M系芯片的能效核，降低持续数据包转发时的唤醒开销与常驻内存负担。</li>
+          <li>用file、lipo和arch -arm64三条自带命令，一分钟即可准确核验客户端主程序与内核二进制的真实指令集。</li>
+          <li>卸载或升级macOS代理工具后若网页断流，先用scutil --proxy核查系统代理残留，而非盲目重装操作系统。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">原生ARM64与Rosetta 2转译运行内核差在哪里</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>硬件加解密利用：原生ARM64编译的核心可以直接调用芯片级AES与哈希指令，吞吐更从容。</li><li>能效核调度友好：系统调度器更容易把轻量常驻的原生代理线程留在低功耗小核上执行。</li><li>减少历史兼容包袱：苹果已在后续macOS路线中逐步收紧旧架构支持，尽早切回原生版能降低系统大版本升级时的失效风险。</li><li>杜绝终端架构连带错位：若旧版终端自身跑在Rosetta里，用包管理器装出来的CLI内核也会跟着变成x86_64。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">五步自检：揪出藏在后台的x86_64内核</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">小心Homebrew双目录引起的命令行架构混用</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">三种Mac代理客户端指令集形态的实际特征对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">架构形态</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">活动监视器显示</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">指令执行与内存特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">能效与升级风险</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">处理建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全链路原生ARM64</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主程序与内核均为Apple</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无转译层开销，直接调用硬件加密指令</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能效核友好，大版本兼容性最佳</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保持正常更新即可</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通用二进制Universal</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">M系芯片上以Apple运行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">体积略大，运行时只加载对应ARM64切片</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">体验与纯原生基本一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">放心长期使用</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外壳原生+内核x86_64</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">GUI是Apple，子进程为Intel</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">数据转发高频走转译，隐蔽耗电高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极易被忽略，升级后可能内核失效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">立即替换为arm64内核</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯x86_64旧版转译</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">所有相关进程均显示Intel</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">额外翻译缓存与内存占用偏高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">长期依赖Rosetta，协议栈易陈旧</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">备份规则后迁移至原生客户端</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">CLI混装旧Homebrew目录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">终端内二进制为Intel</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">命令行工具与脚本调用效率打折</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">容易与/opt/homebrew产生版本打架</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">修正PATH并清理旧目录</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">切勿只凭主应用图标的“显示简介”下结论，务必连同后台内核与Helper进程一并检查。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">主流客户端Apple Silicon适配路线盘点</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>下载页核对文件名后缀：arm64、aarch64与universal均包含原生支持；amd64与x64属于Intel架构，切勿误装。</li><li>区分系统代理与TUN模式权限：只需要浏览器和终端上网的用户优先用系统代理即可；确有接管全局命令行或游戏流量需求时再启用TUN虚拟网卡。</li><li>留意停更分支：早年部分已归档的桌面工具即使靠Rosetta勉强打开，其内置内核协议栈也早已落后，建议迁移。</li><li>跨端统一配置语言：同时使用iPhone、iPad和Mac的用户，优先考量能复用同套策略语法的组合，降低多端维护割裂感。</li></ol></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">虚拟网卡、LaunchDaemon权限与代理残留治理</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">从正规开源仓库下载的未公证应用首次打开时可能提示无法验证开发者。务必先核对下载域名与文件校验和，确认来源可靠后再去系统设置中放行；切勿盲目执行关闭全系统SIP完整性保护的高危教程。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见macOS代理客户端生态与Apple Silicon适配概览</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">客户端类型代表</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心架构路线</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">增强接管机制</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适合的使用者</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">迁移与维护留意项</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">商业生态原生端（Surge/Stash等）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Universal通用二进制原生维护</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">System Extension / 虚拟网卡集成度高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">追求省心、跨Apple多端协同的用户</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">留意授权版本范围与大版本系统兼容说明</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开源GUI+Mihomo内核分支</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">提供独立arm64/aarch64安装包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持系统代理与特权Helper TUN模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">习惯YAML规则与开源可控体验的用户</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">从官方渠道核对后缀，避免误装amd64</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sing-box桌面/命令行方案</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生ARM64 Go二进制编译</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TUN接口与精细DNS路由能力突出</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开发者、脚本玩家与极简轻量化用户</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">注意Homebrew安装目录是否在/opt/homebrew</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多协议客户端（v2rayN Mac等）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按版本提供Apple Silicon构筑</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">灵活切换Xray或sing-box底层核心</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手里有多种协议订阅的进阶折腾党</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同步检查GUI与下载核心包是否均为arm64</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">M系Mac侧载iPad版工具</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生ARM64移动端封装</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受限于iPadOS兼容沙盒机制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">临时应急或已买移动端授权的轻度用户</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">桌面快捷键、多网卡与终端联动能力偏弱</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">客户端版本迭代迅速，具体是否已签名公证与最新系统适配状态以项目官方发行说明为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">M系笔记本离电续航与日常维护技巧</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>拉长自动测速周期：将策略组健康检查间隔放宽，或只针对主力分组做手动切线，避免合盖唤醒时一瞬间并发几十个探测包。</li><li>善用二进制精简规则集：相比每次启动都要逐行正则解析的巨型文本规则文件，精简的二进制规则集载入更快、常驻内存更克制。</li><li>合盖睡眠排查异常唤醒：偶尔怀疑合盖掉电偏快时，可在终端运行pmset -g assertions查看是哪个网络进程在持续阻止系统进入深睡。</li><li>系统大版本升级前导出配置备份：每次升级macOS主版本后，建议复核一遍后台扩展授权、防火墙放行记录与终端PATH路径。</li></ul>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/harmonyos-next-compatibility-status" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">鸿蒙各版本与HarmonyOS NEXT兼容边界</a>、<a href="/articles/old-android-phones-lightweight-client" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">低内存旧安卓机轻量化客户端调优</a>、<a href="/articles/stash-ios-macos-clash-config" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Stash跨iPhone、iPad与Mac同步配置实践</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台客户端下载与部署索引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>从旧Intel MacBook用“迁移助理”搬到M4新机后，代理客户端还能直接用吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果旧机装的是Universal通用二进制应用，新机通常会自动切到ARM64模式运行；但如果旧机装的是纯x86_64版或者单独下载过amd64内核，迁移助理会原封不动把它们搬过来靠Rosetta硬跑，甚至连同旧的LaunchDaemon权限残片一起带进新系统。最稳妥的习惯是只导出规则与订阅配置，在新Mac上全新安装标注arm64或universal的官方最新版。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么判断我的Mac到底有没有安装过Rosetta 2？没装会影响原生代理吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">全新Apple Silicon Mac出厂默认并未预装Rosetta 2，只有在你首次启动Intel架构应用时系统才会弹窗提示安装。完全不装Rosetta 2不仅不会影响任何原生ARM64或Universal代理客户端，反而算是一种天然的“纯血体检”，能帮你立刻发现是不是不小心混装了旧架构安装包或命令行内核。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在活动监视器里看CPU占用都不高，为什么还是建议换原生ARM64内核？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">日常刷几个网页时绝对CPU百分比可能确实不显眼，但原生与转译的差别不仅在于峰值算力，还体现在常驻内存足迹、加解密指令利用率、能效核调度效率以及系统长期演进风险。一旦你开始进行大体积开发依赖拉取、4K视频缓存或长时间离电办公，原生内核在发热控制、唤醒频率和稳定性上的累积优势就会慢慢拉开差距。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我用的是M1 8GB内存的基础款MacBook Air，怎么设置代理最不卡？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">8GB统一内存机型首先要保证客户端本体和内核都是原生ARM64，其次建议优先使用普通“系统代理”模式而非全天候开启重型抓包或复杂重写模块；规则方面选取精简的国内直连与常用代理分流集，并关闭不需要的持续调试日志和大型可视化测速面板，把宝贵的内存空间留给浏览器和生产力软件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>macOS把代理软件拖进废纸篓后突然全部网页打不开，该怎么最快恢复？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数情况下是因为软件被强制删除前没机会还原系统网络设置，导致Wi-Fi仍把HTTP、HTTPS或SOCKS流量指向已经不存在的本地端口。你可以打开“系统设置 -&gt; 网络 -&gt; Wi-Fi -&gt; 详细信息 -&gt; 代理”把残留开关全部关掉，或者直接运行scutil --proxy确认状态，再用networksetup命令行一键清空失效代理即可恢复联网。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启TUN模式后Mac合盖睡眠掉电变快，是不是一定和代理有关？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定全是代理锅，但也确实是常见排查项之一。有些配置激进的客户端会在后台保持短间隔健康探测或频繁刷新DNS缓存，阻断系统进入深度睡眠。你可以先在终端执行pmset -g assertions查看有哪些进程持有阻止休眠的断言，再结合暂停TUN一晚做对照测试，定位到底是代理内核、外接扩展坞还是其他后台同步工具引起的唤醒。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>装了原生ARM64的GUI，为什么Terminal里跑curl还是报连接异常或架构错误？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">命令行工具通常不会自动走macOS的图形界面代理，而是依赖HTTP_PROXY、HTTPS_PROXY或ALL_PROXY环境变量；如果你同时用了旧版Homebrew装过代理辅助工具，还可能踩到/usr/local/bin与/opt/homebrew/bin的双目录冲突。建议先用uname -m确认终端是arm64，再检查环境变量端口与客户端实际监听的混合端口是否一致。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Mac上的代理客户端有必要开启“允许局域网连接”给旁边的手机共享吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在家庭或宿舍可信Wi-Fi下临时救急完全可以，记得给局域网连接记下当前Mac的私有IP和监听端口。但如果带着MacBook去图书馆、机场或酒店等公共网络，强烈建议关闭“允许局域网连接”，或者在macOS系统防火墙里收紧入站权限，防止同一Wi-Fi里的陌生设备扫到你的本地端口造成隐私与流量风险。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>System Extension网络扩展和传统LaunchDaemon特权Helper哪个更安全稳妥？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">从苹果平台安全设计来看，System Extension运行在更严格的沙盒与权限模型里，系统升级时的管理与卸载也更规范，是商业生态客户端的主流方向。传统LaunchDaemon辅助进程则因配置自由度高而在开源跨平台工具中广泛使用。对普通用户来说，优先选择来源清晰、签名完整且能按官方指引一键干净卸载的软件即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>升级macOS新主版本后，原先好好的代理突然弹出“无法验证开发者”或Helper失灵怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">macOS大版本更新有时会重置网络扩展审批状态，或者淘汰旧的权限API。遇到这种情况先别急着到处找关闭安全限制的命令行偏方，第一步是检查客户端官方是否已发布适配新系统的更新版；第二步在“隐私与安全性”与“登录项与扩展”里确认后台许可是否被系统关闭；如果仍报错，彻底卸载并重装新版Helper通常即可恢复。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/harmonyos-next-compatibility-status" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">鸿蒙各版本与HarmonyOS NEXT兼容边界</a>
+            <span class="text-xs text-[#6B6560] block mt-1">主力手机换用鸿蒙系统且想了解与Mac办公环境配合方式时，可参考该篇客观边界分析。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/old-android-phones-lightweight-client" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">低内存旧安卓机轻量化客户端调优</a>
+            <span class="text-xs text-[#6B6560] block mt-1">手边还有2GB到4GB内存的旧安卓备用机想减负防闪退，可继续查看瘦身调优清单。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/stash-ios-macos-clash-config" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Stash跨iPhone、iPad与Mac同步配置实践</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果你希望在Apple全家桶间直接复用一套Clash系配置文件，这篇实践经验能少走弯路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台客户端下载与部署索引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要同时为家里其他操作系统寻找可靠客户端时，可按分类进入查看指引。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-airport-ladder-crossborder-ecommerce-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境电商与社媒运营稳连策略</a>
+            <span class="text-xs text-[#6B6560] block mt-1">使用Mac进行出海业务或海外社媒管理的团队，可结合稳定出口与防关联要点一并参考。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">代理基础概念与订阅导入入门手册</a>
+            <span class="text-xs text-[#6B6560] block mt-1">刚切换到macOS或首次接触策略组与分流模式的用户，不妨先顺一遍基础上手步骤。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见连接故障、账单争议与安全答疑</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到端口残留以外的账户、续费或订阅异常问题，可直接查阅高频排查问答。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/nas-synology-fnos-docker-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">群晖与飞牛NAS环境变量代理设置：Docker镜像拉取与元数据刮削优化</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

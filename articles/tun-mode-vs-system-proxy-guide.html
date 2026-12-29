@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>系统代理与虚拟网卡模式有什么区别：终端、报文接管与功耗全对比</title>
+  <meta name="description" content="从操作系统网络栈底层对比系统代理与虚拟网卡接管模式的核心差异，涵盖浏览器、命令行终端、容器网桥与实时协议流量捕获范围，并分析用户态封装带来的处理器负载、笔记本待机续航、协议栈选择以及路由环路防护要点。" />
+  <meta name="keywords" content="TUN模式和系统代理区别, 虚拟网卡协议栈gvisor, 系统代理不走终端, Fake-IP与Redir-Host, 代理客户端功耗对比" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/tun-mode-vs-system-proxy-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="系统代理与虚拟网卡模式有什么区别：终端、报文接管与功耗全对比" />
+  <meta property="og:description" content="从操作系统网络栈底层对比系统代理与虚拟网卡接管模式的核心差异，涵盖浏览器、命令行终端、容器网桥与实时协议流量捕获范围，并分析用户态封装带来的处理器负载、笔记本待机续航、协议栈选择以及路由环路防护要点。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/tun-mode-vs-system-proxy-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="系统代理与虚拟网卡模式有什么区别：终端、报文接管与功耗全对比" />
+  <meta name="twitter:description" content="从操作系统网络栈底层对比系统代理与虚拟网卡接管模式的核心差异，涵盖浏览器、命令行终端、容器网桥与实时协议流量捕获范围，并分析用户态封装带来的处理器负载、笔记本待机续航、协议栈选择以及路由环路防护要点。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/tun-mode-vs-system-proxy-guide#article",
+      "headline": "系统代理与TUN虚拟网卡模式有什么区别：终端、游戏与功耗全对比",
+      "description": "从操作系统网络栈底层对比系统代理与虚拟网卡接管模式的核心差异，涵盖浏览器、命令行终端、容器网桥与实时协议流量捕获范围，并分析用户态封装带来的处理器负载、笔记本待机续航、协议栈选择以及路由环路防护要点。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/tun-mode-vs-system-proxy-guide",
+      "keywords": "TUN模式和系统代理区别, 虚拟网卡协议栈gvisor, 系统代理不走终端, Fake-IP与Redir-Host, 代理客户端功耗对比",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/tun-mode-vs-system-proxy-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "系统代理与TUN虚拟网卡模式有什么区别：终端、游戏与功耗全对比",
+          "item": "https://jichangbianli.org/articles/tun-mode-vs-system-proxy-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/tun-mode-vs-system-proxy-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "系统代理和 TUN 模式可以同时打开吗？会不会冲突？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数桌面客户端允许两者并存，但在日常使用里其实没有必要同时开启。如果两者都开，浏览器等遵循系统代理的应用会先走本地代理端口，不遵循系统代理的应用再由 TUN 虚拟网卡接管；这虽然一般不会直接造成循环，却会在排查连接面板时增加迷惑度，也会在异常退出时同时留下系统代理键值与虚拟路由两套残留。更推荐的做法是只选其一：普通浏览留系统代理，全局覆盖需求切换至 TUN。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么打开 TUN 后，微信、百度网盘或局域网共享变慢了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "即便这些应用的流量在分流规则里被判定为直连，只要它们没有在路由层被排除，数据包仍要先被路由进虚拟网卡，经过客户端用户态进程读取和判断后再送回物理网卡发出。对于大文件传输、视频缓存或内网千兆拷贝，这道额外绕行会放大 CPU 中断与吞吐瓶颈。把内网私网段写入 route-exclude-address，或结合分应用绕过规则直接放行国内大流量工具，即可恢复直连原速。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在公司电脑上启用 TUN 模式，会导致企业内网域名打不开吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "很容易出现这种情况。企业内网通常依赖公司专属 DNS 服务器解析内部后缀域名，一旦 TUN 开启了全局 DNS 劫持（如接管所有 53 端口查询），发往内网 DNS 的请求可能被改道送到公共加密 DNS，返回查无此域的结果。解决方法是在 DNS 分流配置里为公司内网后缀单独指定内部 DNS 地址，同时把办公内网 IP 段放入路由排除列表；若仍与公司 VPN 冲突，建议退回系统代理模式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启 TUN 后终端工具还是连接超时，可能是什么原因？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见原因有三个。第一，终端里此前曾手动设置过错误的 HTTP_PROXY 或 HTTPS_PROXY 环境变量，指向了不存在的旧端口，程序优先连向死端口而非走系统路由；第二，客户端的 TUN 辅助服务未正确提权安装，虽然界面开关亮着但路由表里根本没有接管条目；第三，本地安全软件或防火墙拦截了虚拟网卡的转发行为。按顺序检查环境变量、虚拟网卡状态与日志即可定位。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "TUN 模式一定会让笔记本电池续航大幅下降吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "耗电增加多少取决于后台流量活跃度。如果你只是静态阅读文档、偶尔收发文字消息，虚拟网卡处理的包数量不多，续航差异通常不明显；但如果后台一直在运行云盘同步、代码拉取、视频会议或持续上传下载，大量数据包反复在内核态与用户态之间搬运会显著拉高 CPU 唤醒频率。外出不插电办公时，若没有必须走 UDP 或无代理入口的工具，切回系统代理确实更省电。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么 Fake-IP 模式下某些软件提示域名解析异常？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为 Fake-IP 会先返回一个保留测试网段（常见为 198.18.0.0/16）里的虚拟地址给操作系统，真正的域名只在内核内存映射表里保存。某些安全校验严格、需要比对真实公网 IP，或者在软件自身缓存里长期记录旧 IP 的程序，可能会因为收到非预期内网段地址而拒绝连接，或在客户端重启后映射失效。把对应域名加入 fake-ip-filter 过滤器，让其返回真实解析结果即可化解。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS 或 Windows 电脑非正常关机后无法上网，怎么快速恢复？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先确认是系统代理残留还是路由残留。打开系统网络设置，关闭手动 HTTP/SOCKS 代理开关；如果是 TUN 残留，最快的办法是重新打开一次客户端，等待它成功加载配置后点击正常关闭 TUN 再退出程序，让软件自行回滚路由表。如果仍无网络，在网络适配器管理中禁用再启用物理网卡，或检查路由表中是否仍存在指向已消失虚拟接口的异常默认路由。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "TUN 虚拟网卡能替代专门的防火墙或加密通道吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能混为一谈。TUN 虚拟网卡只是操作系统用来把流量递交给用户态程序的管道机制，它本身不提供身份认证、端到端加密或入侵防御能力。数据安全性取决于客户端后续把流量转发给哪条加密隧道协议，以及本地辅助服务是否限制了监听范围。相反，因为 TUN 获得了接管整机流量的权限，平时更应该只从可信来源获取客户端程序，避免不明服务随意修改本机路由表。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "WSL2 或 Docker Desktop 开启后与 TUN 发生冲突怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "容器和子系统会各自创建虚拟网桥，若与客户端默认的 Fake-IP 网段或路由优先级重叠，常表现为容器内无法联网或无法访问宿主机服务。排查时先将 Docker 与 WSL 使用的内部网段加入 TUN 的 route-exclude-address，确保宿主机回环与桥接流量直通；其次确认协议栈选择是否触发了系统防火墙丢包，必要时在 mixed 与 gvisor 间对比测试是否恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果我只想让特定浏览器访问外部网站，有必要开 TUN 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全没有必要。浏览器本身既完全支持系统代理，也可以搭配专门的代理切换扩展，把分流规则精准限制在浏览器内部特定域名上，对电脑上的微信、网盘、命令行和本地服务实现零干扰。TUN 的价值在于解决“原生客户端不听系统代理指挥”和“需要接管 UDP 报文”的场景；遵循够用即止原则，配置越精简，后续遇到疑难杂症的概率也越低。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">TUN对比系统代理</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">系统代理与TUN虚拟网卡模式有什么区别：终端、游戏与功耗全对比</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">很多人打开客户端后浏览器已经正常，一到命令行、桌面工具或非网页 UDP 流量却纹丝不动。这并不是节点失效，而是系统代理与 TUN 虚拟网卡站在操作系统网络栈的完全不同层级工作。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>系统代理本质上是操作系统里的地址提示开关，只对主动读取代理设置的应用生效，覆盖不了无视环境变量的原生程序。</li>
+          <li>TUN 模式通过创建三层虚拟网卡并改写路由表接管整机 IP 包，能同时覆盖命令行、桌面软件与 TCP/UDP 全协议流量。</li>
+          <li>虚拟网卡多出一次用户态与内核态之间的数据包封装搬运，在笔记本待机、CPU 占用与发热上通常高于纯系统代理。</li>
+          <li>本文聚焦网络栈接管机制与功耗权衡，不涉及外服节点排名；若只需代理少数命令或浏览器，轻量化方案往往更省心。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">层级差异：应用层“登记告示”与网络层“收缴包裹”</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">系统代理（System Proxy）工作在应用层，作用更像是在操作系统公告板上贴出一张纸条：本机某个端口正在监听 HTTP 或 SOCKS5 代理。Chrome、Edge、Safari 以及部分桌面软件启动时会主动抬头读这张纸条，然后把请求交过去；但大量命令行程序、原生客户端以及采用独立网络栈的桌面软件根本不看公告板，依然直奔默认网卡发送数据包。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">TUN 模式（虚拟网卡模式）则下沉到了操作系统三层网络接口。启用后，客户端会在系统里新建一块虚拟网卡，并通过添加默认路由或精细前缀路由，把整台设备对外发出的 IP 数据包统一引流到这块虚拟接口。内核读取原始 IP 包，按目标域名或地址执行分流规则，再经由真实物理网卡发出。无论程序本身是否支持代理参数，只要它的流量经过本机路由表，都无法绕开这次接管。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么有些软件开了系统代理却完全不响应</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">原因主要集中在两点：一是程序使用的是自己内置的 HTTP 客户端或裸 Socket，既不读取 Windows 注册表里的代理键值，也不读取 macOS 系统网络偏好；二是业务依赖 UDP 传输（例如语音通话、实时音视频推流或某些联机同步协议），而常规系统 HTTP 代理通道并不转发普通 UDP 报文。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">三类常见应用场景的接管表现拆解</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">决定日常到底该开哪个开关，可以先看你电脑上最常出问题的软件属于哪一类。如果九成工作都在浏览器里完成，偶尔用几个明确支持系统代理的办公聊天软件，系统代理的开销最小、兼容性也最透明。一旦日常涉及跨平台研发环境、Docker 容器构建或本地多进程工具联动，系统代理很快就会出现“浏览器能通、终端超时”的割裂感。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">对于开发者常用的 Git、npm、pip 或 Go 工具链，如果不打算常开 TUN，其实也可以通过显式环境变量精准接管，避免整机流量绕一圈；而像部分联机程序或桌面客户端底层大量依赖 UDP、缺乏代理设置入口时，TUN 模式才是真正能把报文送进内核分流链路的可靠方式。另外，涉及实时音视频通讯时，还需要关注 STUN 探测与 NAT 映射行为是否受到虚拟网卡路由的影响。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>纯网页浏览与轻量办公：系统代理足够覆盖，启动无需管理员权限，遇到局域网打印机或内网网站时干扰也最少。</li><li>终端、包管理器与脚本工具：短时需求可配合环境变量处理；多语言工具频繁切换时，开启 TUN 省去逐个配置。</li><li>桌面原生程序与 UDP 通信：系统代理普遍漏接，需依靠 TUN 虚拟网卡完整捕获 TCP 与 UDP 数据包。</li><li>虚拟机与容器网络：TUN 改写宿主机路由表后，WSL、Docker 网桥可能与虚拟网段冲突，需留意网段排除列表。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 1：系统代理与 TUN 虚拟网卡核心机制对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">系统代理 (System Proxy)</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">TUN 虚拟网卡模式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">排查与选型提醒</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">工作网络层级</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用层（HTTP / SOCKS5 提示）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网络层 / 传输层（虚拟网卡驱动）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">层级越低覆盖越全，冲突面也越大</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">权限要求</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普通用户即可切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需管理员或后台辅助服务提权</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受限办公电脑可能无法加载虚拟驱动</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">终端与 CLI 工具</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多数默认忽略，需另配环境变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自动捕获，无需逐个工具设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偶发命令需求可优先用临时环境变量</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 流量接管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常不支持常规 HTTP 代理转发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生捕获 TCP 与 UDP 数据包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">实时通话与联机同步优先考虑 TUN</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网与功耗开销</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">绕过直观，额外 CPU 消耗极低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">经虚拟驱动封解包，高吞吐耗电更高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拷贝 NAS 或内网传文件应配置排除网段</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：上表基于桌面端常见网络栈行为整理，具体客户端界面开关名称可能略有差异。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">虚拟网卡内部的协议栈与 DNS 模式怎么配才稳</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">开启 TUN 并不等于一键万事大吉，客户端设置里通常还有 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">stack</code>（协议栈）和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dns</code>（解析映射）两项底层选项。常见协议栈分为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">system</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gvisor</code> 和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mixed</code> 三种。<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">system</code> 直接借用操作系统自身 TCP/IP 协议栈，吞吐开销相对低，但有时会受到系统防火墙或杀毒软件拦截干扰；<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gvisor</code> 在用户态完整实现一套独立网络栈，兼容性与隔离度好，却会带来稍高的内存占用与数据包处理成本；<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mixed</code> 则让 TCP 走系统栈、UDP 走用户态栈，在不少桌面场景里取得折中。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">另一组容易引发迷惑的是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Fake-IP</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Redir-Host</code>。开启 TUN 后，客户端拿到的是纯 IP 数据包，本来并不知道你最初请求的是哪个域名。<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Fake-IP</code> 会先抢先返回一个虚拟内网地址占位，顺手在本地记住“假地址对应哪个域名”，等流量到达虚拟网卡时即可秒级还原域名匹配规则；<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Redir-Host</code> 则需先等待真实 DNS 解析完成，再依赖嗅探还原域名，在冷启动解析耗时和规则误判率上往往略逊一筹。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6"><span class="font-bold text-[#2E2A27] mr-1">千万别漏掉路由环路防护：</span>TUN 接管默认路由后，客户端内核自己发往远程节点的出站流量如果又被路由回虚拟网卡，就会陷入无限套娃直到CPU飙升、断网死锁。保持 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">auto-detect-interface: true</code>（或等价的自动绑定出口网卡功能）非常关键，它能强制内核自身连接始终直走真实物理网卡。</div>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>tun:
+  enable: true
+  stack: mixed
+  auto-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - any:53
+  route-exclude-address:
+    - 192.168.0.0/16
+    - 10.0.0.0/8
+    - 172.16.0.0/12</code></pre></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">CPU、内存与笔记本电池功耗的真实差异</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">系统代理的工作路径轻盈，浏览器把连接送入本机回环端口后原路转发，没有虚拟驱动介入，也不增加全局路由查表成本，轻薄本纯电池办公几乎察觉不到续航折损。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">换成 TUN 模式后，即便流量最终命中直连规则，数据包仍要先穿过虚拟驱动进入用户态进程解包判规，再送回物理网卡发出。内网大文件传输或局域网拷贝时，这种往返会抬高单核占用与唤醒频率，不插电办公时按需切换往往更均衡。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为何关闭客户端后有时会突然全机断网</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">开启系统代理若异常退出，系统注册表里的代理地址可能未被清理，浏览器会报错“无法连接到代理服务器”，只需在系统网络设置里关掉开关即可恢复。而 TUN 模式如果遭遇强杀或蓝屏，残留的虚拟网卡驱动或路由表项有时需要重启网络适配器甚至重新打开再正常退出客户端，才会彻底恢复原始默认路由。</p></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 2：TUN 模式三类协议栈与典型共存风险对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">协议栈选项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">TCP 处理路径</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">UDP 处理路径</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">资源与兼容性特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见共存问题</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">system</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">操作系统原生协议栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">操作系统原生协议栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">吞吐开销偏低，内存占用轻</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">容易被部分本地防火墙或安全套件干扰</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gvisor</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用户态独立实现协议栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用户态独立实现协议栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">跨环境一致性高，隔离边界清晰</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高并发大流量时 CPU 占用上升更明显</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mixed</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">操作系统原生协议栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用户态独立实现协议栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼顾 TCP 效率与 UDP 兼容表现</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仍需确认防火墙允许内核服务通信</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Fake-IP</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先返回占位内网 IP 再还原域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同步映射域名规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则命中迅速，减少重复 DNS 等待</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">少数只认真实 IP 校验的软件需加入排除</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Redir-Host</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">等待真实 DNS 解析后匹配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖域名嗅探与缓存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地返回真实地址，排障时更直观</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS 污染或冷解析慢时规则判断易滞后</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：若同时启用企业 VPN、WSL2 或容器网桥，切换协议栈前建议先备份当前可用配置并记录排除网段。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">从安全边界与排障角度做最终选择</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">除功耗外，权限边界也是常被忽略的一点。修改系统代理在多数桌面系统上只需普通用户权限，作用域也相对收敛；而创建 TUN 虚拟网卡、劫持 DNS 并修改路由表则必须借助管理员或服务提权，一旦与企业 VPN、零信任客户端、安全防护驱动同时运行，更容易触发路由表抢占冲突。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">因此，建议建立一套清晰的切换习惯：按下面五个检查点对照自身环境，能不开全局虚拟网卡时尽量保持轻量模式，确实需要底层接管时则先做好内网排除与出口绑定。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先确认出问题的软件是“完全不读系统代理”，还是“读取了但端口不对”；许多问题仅仅是端口号写错或协议不匹配。</li><li>如果只有浏览器和一两个终端命令需要跨境访问，优先评估系统代理叠加环境变量或分应用绕过的组合。</li><li>必须同时处理多款无代理入口的桌面程序或 UDP 通信时，再启用 TUN，并提前把公司内网、NAS 与家庭网段写入排除列表。</li><li>与企业 VPN 并发使用时，先确认两者虚拟网卡的跃点数与 DNS 劫持范围，避免互相抢占导致双双失联。</li><li>每次更新客户端或系统大版本后，留意安全软件是否拦截了虚拟网卡驱动安装，防止 TUN 开关显示开启却实际零流量。</li></ol></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/per-app-split-tunneling-setup" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Windows、macOS与Android分应用实操指南</a>、<a href="/articles/terminal-git-npm-proxy-env-setup" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">PowerShell、Bash、Git与npm代理环境变量配置</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜全平台客户端指引</a>。实际部署或排查阶段也可延伸参考 <a href="/articles/webrtc-stun-turn-p2p-optimization-2026" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">跨境 WebRTC 穿透调优与 P2P 音视频指南</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>系统代理和 TUN 模式可以同时打开吗？会不会冲突？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数桌面客户端允许两者并存，但在日常使用里其实没有必要同时开启。如果两者都开，浏览器等遵循系统代理的应用会先走本地代理端口，不遵循系统代理的应用再由 TUN 虚拟网卡接管；这虽然一般不会直接造成循环，却会在排查连接面板时增加迷惑度，也会在异常退出时同时留下系统代理键值与虚拟路由两套残留。更推荐的做法是只选其一：普通浏览留系统代理，全局覆盖需求切换至 TUN。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么打开 TUN 后，微信、百度网盘或局域网共享变慢了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">即便这些应用的流量在分流规则里被判定为直连，只要它们没有在路由层被排除，数据包仍要先被路由进虚拟网卡，经过客户端用户态进程读取和判断后再送回物理网卡发出。对于大文件传输、视频缓存或内网千兆拷贝，这道额外绕行会放大 CPU 中断与吞吐瓶颈。把内网私网段写入 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">route-exclude-address</code>，或结合分应用绕过规则直接放行国内大流量工具，即可恢复直连原速。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在公司电脑上启用 TUN 模式，会导致企业内网域名打不开吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">很容易出现这种情况。企业内网通常依赖公司专属 DNS 服务器解析内部后缀域名，一旦 TUN 开启了全局 DNS 劫持（如接管所有 53 端口查询），发往内网 DNS 的请求可能被改道送到公共加密 DNS，返回查无此域的结果。解决方法是在 DNS 分流配置里为公司内网后缀单独指定内部 DNS 地址，同时把办公内网 IP 段放入路由排除列表；若仍与公司 VPN 冲突，建议退回系统代理模式。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启 TUN 后终端工具还是连接超时，可能是什么原因？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常见原因有三个。第一，终端里此前曾手动设置过错误的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP_PROXY</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code> 环境变量，指向了不存在的旧端口，程序优先连向死端口而非走系统路由；第二，客户端的 TUN 辅助服务未正确提权安装，虽然界面开关亮着但路由表里根本没有接管条目；第三，本地安全软件或防火墙拦截了虚拟网卡的转发行为。按顺序检查环境变量、虚拟网卡状态与日志即可定位。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>TUN 模式一定会让笔记本电池续航大幅下降吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">耗电增加多少取决于后台流量活跃度。如果你只是静态阅读文档、偶尔收发文字消息，虚拟网卡处理的包数量不多，续航差异通常不明显；但如果后台一直在运行云盘同步、代码拉取、视频会议或持续上传下载，大量数据包反复在内核态与用户态之间搬运会显著拉高 CPU 唤醒频率。外出不插电办公时，若没有必须走 UDP 或无代理入口的工具，切回系统代理确实更省电。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么 Fake-IP 模式下某些软件提示域名解析异常？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Fake-IP</code> 会先返回一个保留测试网段（常见为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">198.18.0.0/16</code>）里的虚拟地址给操作系统，真正的域名只在内核内存映射表里保存。某些安全校验严格、需要比对真实公网 IP，或者在软件自身缓存里长期记录旧 IP 的程序，可能会因为收到非预期内网段地址而拒绝连接，或在客户端重启后映射失效。把对应域名加入 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fake-ip-filter</code> 过滤器，让其返回真实解析结果即可化解。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>macOS 或 Windows 电脑非正常关机后无法上网，怎么快速恢复？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先确认是系统代理残留还是路由残留。打开系统网络设置，关闭手动 HTTP/SOCKS 代理开关；如果是 TUN 残留，最快的办法是重新打开一次客户端，等待它成功加载配置后点击正常关闭 TUN 再退出程序，让软件自行回滚路由表。如果仍无网络，在网络适配器管理中禁用再启用物理网卡，或检查路由表中是否仍存在指向已消失虚拟接口的异常默认路由。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>TUN 虚拟网卡能替代专门的防火墙或加密通道吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能混为一谈。TUN 虚拟网卡只是操作系统用来把流量递交给用户态程序的管道机制，它本身不提供身份认证、端到端加密或入侵防御能力。数据安全性取决于客户端后续把流量转发给哪条加密隧道协议，以及本地辅助服务是否限制了监听范围。相反，因为 TUN 获得了接管整机流量的权限，平时更应该只从可信来源获取客户端程序，避免不明服务随意修改本机路由表。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>WSL2 或 Docker Desktop 开启后与 TUN 发生冲突怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">容器和子系统会各自创建虚拟网桥，若与客户端默认的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Fake-IP</code> 网段或路由优先级重叠，常表现为容器内无法联网或无法访问宿主机服务。排查时先将 Docker 与 WSL 使用的内部网段加入 TUN 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">route-exclude-address</code>，确保宿主机回环与桥接流量直通；其次确认协议栈选择是否触发了系统防火墙丢包，必要时在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mixed</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gvisor</code> 间对比测试是否恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果我只想让特定浏览器访问外部网站，有必要开 TUN 吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全没有必要。浏览器本身既完全支持系统代理，也可以搭配专门的代理切换扩展，把分流规则精准限制在浏览器内部特定域名上，对电脑上的微信、网盘、命令行和本地服务实现零干扰。TUN 的价值在于解决“原生客户端不听系统代理指挥”和“需要接管 UDP 报文”的场景；遵循够用即止原则，配置越精简，后续遇到疑难杂症的概率也越低。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/per-app-split-tunneling-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows、macOS与Android分应用实操指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">启用 TUN 后若想把网盘、银行或本地工具彻底排除在外，可配合分应用设置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/terminal-git-npm-proxy-env-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">PowerShell、Bash、Git与npm代理环境变量配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若不想为几条命令常开虚拟网卡，直接设置终端环境变量更轻量。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜全平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查看不同操作系统下开启系统代理或 TUN 服务的对应客户端差异。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/webrtc-stun-turn-p2p-optimization-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境 WebRTC 穿透调优与 P2P 音视频指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">涉及 UDP 实时音视频与穿透场景时，可进一步排查 STUN/TURN 路径。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">首次配置客户端的用户建议先完成基础订阅导入与规则模式校验。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑高频报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若切换模式后仍遇断网或驱动拦截问题，可查阅常见排障清单。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/captcha-frequent-google-cloudflare" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">打开Google和Cloudflare站点老是弹验证码：共享IP信誉与实用缓解思路</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-geoip-geosite-update-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">GeoIP与GeoSite数据库更新失败怎么办：手动替换与自动镜像源配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

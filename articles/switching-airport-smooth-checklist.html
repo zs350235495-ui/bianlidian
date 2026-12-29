@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>换机场无缝迁移清单：3到7天并行重叠与配置备份指南</title>
+  <meta name="description" content="从旧机场切换到新机场怕断网或弄丢自定义规则？整理覆盖盘点备份、双订阅隔离共存、主力场景验收到旧订阅令牌吊销的 3–7 天平滑迁移清单，稳妥完成换线。" />
+  <meta name="keywords" content="更换机场迁移清单, 平滑切换机场, 双订阅共存隔离, 订阅链接重置吊销, 代理配置备份" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/switching-airport-smooth-checklist" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="换机场无缝迁移清单：3到7天并行重叠与配置备份指南" />
+  <meta property="og:description" content="从旧机场切换到新机场怕断网或弄丢自定义规则？整理覆盖盘点备份、双订阅隔离共存、主力场景验收到旧订阅令牌吊销的 3–7 天平滑迁移清单，稳妥完成换线。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/switching-airport-smooth-checklist" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="换机场无缝迁移清单：3到7天并行重叠与配置备份指南" />
+  <meta name="twitter:description" content="从旧机场切换到新机场怕断网或弄丢自定义规则？整理覆盖盘点备份、双订阅隔离共存、主力场景验收到旧订阅令牌吊销的 3–7 天平滑迁移清单，稳妥完成换线。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/switching-airport-smooth-checklist#article",
+      "headline": "想从旧机场无缝换到新机场：避免断网和配置混乱的平滑切换清单",
+      "description": "从旧机场切换到新机场怕断网或弄丢自定义规则？整理覆盖盘点备份、双订阅隔离共存、主力场景验收到旧订阅令牌吊销的 3–7 天平滑迁移清单，稳妥完成换线。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/switching-airport-smooth-checklist",
+      "keywords": "更换机场迁移清单, 平滑切换机场, 双订阅共存隔离, 订阅链接重置吊销, 代理配置备份",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/switching-airport-smooth-checklist#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "机场选型与对比",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "想从旧机场无缝换到新机场：避免断网和配置混乱的平滑切换清单",
+          "item": "https://jichangbianli.org/articles/switching-airport-smooth-checklist"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/switching-airport-smooth-checklist#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "新机场和旧机场能不能同时打开两个客户端软件一起运行？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "非常不推荐同时运行两个代理客户端。两款软件会争抢同一个本地监听端口、系统代理开关或者虚拟网卡路由表，轻则导致所有网页打不开，重则让 DNS 陷入循环解析。正确做法是在同一个支持多配置的客户端里分别导入新旧两条订阅，需要切换时只切换当前激活的那一条配置文件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旧机场只剩两天就到期了，来不及重叠 3 到 7 天怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果确实只有一两天窗口，就采用“快速隔离验证法”：优先在主力电脑独立导入新订阅，用第一个晚高峰集中跑完办公、消息、常用网站和分流核验，同时提前把本地自定义规则备份到桌面纯文本。至少也要保留旧订阅直到最后一个可用晚高峰过去，不要在上午刚买完就直接删掉旧条目。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把旧机场的自定义分流规则原样粘贴到新配置后报错，是什么原因？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的原因是策略组名称对不上。比如你以前的规则写着把某个域名送到 Proxy 或 国外流量 组，而新机场模板里对应分组叫 节点选择 或 自动优选，内核加载时找不到目标组就会报错。粘贴前先看清新模板的 proxy-groups 列表，把规则末尾的组名逐一替换即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "换机场之后发现手机访问某些国内 App 变慢，需要重置手机网络吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先别急着重置整机网络。可以先检查客户端是不是不小心切成了全局模式，或者旧机场的 GeoIP/GeoSite 数据库很久没更新导致国内网段识别错位。确认处于规则模式并更新一次本地规则数据库后，再彻底滑掉后台重开对应 App，多数情况下就能恢复直连速度。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旧机场不打算用了，为什么还要专门去后台点击“重置订阅链接”？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为订阅 URL 本质上相当于一把无需二次验证就能读取你账户节点和流量信息的长期钥匙。它可能曾经留在你卖掉的旧手机、重装过的电脑浏览器历史、公司测试机或备份过的文档里。点击重置会让旧链接立刻作废，哪怕套餐剩余天数不多也能彻底杜绝后续误连接或隐私外泄风险。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "换了新机场以后，电脑里的终端工具或 Git 还是连不上是怎么回事？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这通常和本地监听端口号变更有关。如果你以前在系统环境变量或 .gitconfig 里写死了旧客户端的 HTTP/SOCKS 端口（例如 7890 或 10809），而新客户端默认换成了别的端口，终端就会继续往空端口发请求。只需核对新客户端的本地端口号，或者把端口统一改回你习惯的数字即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "同时保留两家机场作为主备方案，平时需要怎么避免配置混乱？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "建议给主备配置起清晰且带日期的备注名，例如“主力-品牌A-2026”和“备用-品牌B-轻量”，并且把它们各自通用的自定义直连规则抽离成独立覆写脚本分别挂接。不要把两家订阅内容手动复制粘贴合并成一个超大文件，否则只要其中一家更新节点或改协议就会拖垮整份配置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "家里还有路由器插件在用旧机场，迁移顺序应该怎么安排？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "务必把路由器放到最后一步。先在电脑和手机上完整验证新订阅的晚高峰表现、分流效果和 DNS 兼容性，等单机端完全稳定两三天后再更新路由器订阅。更新前先导出路由器当前可用配置备份，并确保身边有一台连着手机热点的电脑，万一路由器改挂了也能立刻连进后台恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "删除旧机场客户端后，打开浏览器突然所有网页都显示无互联网连接怎么修？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是卸载时系统代理开关没有自动归零的典型现象。在 Windows 的网络和 Internet 代理设置、或 macOS 的网络高级代理选项中，查看是不是还勾选着“使用代理服务器”并指向 127.0.0.1 的某个旧端口。把该开关手动关闭，再刷新浏览器页面，一般就能立刻恢复正常上网。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "决定换机场之前，要不要直接把新机场从月付拉到年付？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不建议在刚迁移的头一个月就急着年付。每个人的宽带运营商、所在地区、常用设备和晚高峰需求不同，哪怕口碑不错的品牌也需要连续几周的日常磨合才能看出真实表现。最稳妥的节奏是先用月付或基础档顺利走完一次完整账期，再结合失联风险和预算评估是否升级周期。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>机场选型与对比</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">换机场清单</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-orange-50 text-orange-800 border-orange-200">
+          <span>机场选型与对比</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">想从旧机场无缝换到新机场：避免断网和配置混乱的平滑切换清单</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">直接删掉旧订阅再导入新链接，往往会在切换当晚碰到节点不稳、规则丢失甚至电脑断网的尴尬。按三到七天的并行重叠节奏做双轨隔离、分场景验证和旧令牌吊销，就能在工作学习不中断的前提下稳妥换好机场。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>切忌在旧服务到期当天直接删旧导新，预留 3–7 天双订阅并行窗口能把意外风险降到最低。</li>
+          <li>真正值得保留的是自定义分流规则、DNS 与局域网端口偏好，导入新机场前先把这些个人资产和旧订阅解耦。</li>
+          <li>两个配置文件在客户端里必须独立命名共存，通过切换“当前启用配置”来切流，不要覆写同一个 YAML。</li>
+          <li>确认新服务扛过晚高峰和真实业务场景后，别忘了关闭旧平台自动续费并重置旧订阅令牌以防泄漏。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">换机场最容易翻车的 4 种做法</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">大多数换机场翻车并不是因为新服务本身有多差，而是切换动作太急、顺序颠倒，结果把本来可控的小调整变成了整晚断网的救火现场。最典型的踩雷场景有四类：第一，旧套餐还剩几天就直接退订删配置，新机场一旦遇到本地网络兼容性问题，连回头查资料都受影响；第二，在客户端里用新链接直接覆盖旧配置名称，导致此前调试好的直连例外和常用端口全部消失。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">第三种常见失误是只看新机场白天的延迟绿字就仓促切走主力设备，到了晚上办公会议、下载依赖或观看长视频时才发现晚高峰波动超出预期。第四种则是换完以后彻底忘了旧账号，既没有检查有没有绑定自动续费，也没重置旧的订阅 URL，留在旧笔记本或公用浏览器里的配置长期处于可访问状态。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">其实只要提前多花十分钟做一次资产盘点，并在客户端里让新旧配置各自独立运行三到七天，以上问题基本都可以提前化解。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">切换前先盘点与备份：把自定义资产和旧订阅解耦</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">很多用户平时顺手在客户端里加过公司内网域名直连、调整过混合监听端口，或者单独设置过 DNS 策略，但忘了这些改动到底写在订阅文件里还是独立的覆写脚本里。动刀之前，先把自己的配置习惯和旧机场节点分离开，存进一个专门的本地备份文件夹。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">导出自定义规则与覆写文件</strong>：把你自己维护的 Merge、Script 或直连域名清单复制一份纯文本存档，标注清楚每条规则是为了解决什么业务问题。</li><li><strong class="font-semibold text-[#2E2A27]">记下本地端口与模式偏好</strong>：拍一张截图或记在备忘录里，记录当前用的是规则模式还是全局、系统代理与 TUN 哪个开启、Mixed 或 SOCKS 端口是不是默认数字。</li><li><strong class="font-semibold text-[#2E2A27]">核查旧平台的账单与绑定信息</strong>：确认旧机场的到期日、剩余流量、是否勾了自动续费、以及账号下绑定了哪几个邮箱或支付授权。</li><li><strong class="font-semibold text-[#2E2A27]">列出必须优先验证的关键业务</strong>：比如你每天依赖的海外协作工具、代码仓库、AI 对话、外服应用或者家中电视盒子的分流需求，方便后面逐项打勾。</li></ul>
+
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你打算顺便用客观标准复核候选方案，可以在正式下单前先用选型打分表把新旧服务的稳定性、单价成本、设备限制和文档质量放到同一把尺子上比一比，避免凭一时情绪冲动更换。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">切换前本地配置资产盘点与备份表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-orange-50/90 text-orange-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">资产类别</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见存放位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">需要备份的内容</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">直接覆盖的风险</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自定义分流规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端 Merge/Script 或规则附加项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公司内网、网银、常用开发源直连域名与策略组映射</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新订阅导入后失效，或因旧组名不存在导致解析报错</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS 与解析参数</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端 DNS 覆写或内核设置页</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Fake-IP / Redir-host 模式、自定义上游 DNS 列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换后出现解析慢、域名污染或内网域名无法打开</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统代理与 TUN 偏好</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端主设置与系统网络选项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是否开机自启、TUN 栈类型、绕过局域网列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多款工具抢占代理入口导致彻底断网</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">端口与局域网设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Mixed/HTTP/SOCKS 端口设置区</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固定监听端口号、环境变量配置、Allow LAN 状态</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">命令行工具、IDE 或手机共享代理突然连不上</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">账户与账单凭证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旧机场控制台与支付软件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">到期时间、自动续费开关、历史发票或工单记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">换完后忘记停扣，或旧订阅地址长期暴露在外</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">备份文件与截图中如果包含完整订阅 URL 或密码，请仅存放在本地可信介质中，不要发到群聊或公开笔记。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">3–7 天并行重叠期：从双轨共存到全量切流</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">最稳健的换机场方式是把旧订阅留作“安全网”，让新订阅以独立配置文件的身份先跑起来。下面按阶段拆解这几天的节奏，你可以根据自己的设备数量适当缩短到 3 天或拉长到 7 天。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">第 1–2 天：独立导入与小范围试水</h3>
+          <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>在客户端配置列表里新建一条独立订阅，命名清楚带上品牌缩写和导入日期，绝不覆写旧条目。</li><li>先不叠加复杂自定义脚本，用新机场的默认规则跑通一次基础访问，确认节点列表、倍率标注和地区分组显示正常。</li><li>只挑一台日常备用设备或电脑端的低风险工作时段切换过去，测试网页打开、图片加载和常见音视频的流畅度。</li><li>一旦遇到连接异常，立刻切回旧配置，先记录报错现象再慢慢排查，不要边断网边乱改系统网络设置。</li></ol></div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">第 3–5 天：补回自定义规则与晚高峰压力核验</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">确认基础可用后，把此前备份的个人直连域名、覆写脚本或端口设置逐条迁移到新配置上。注意不同机场的策略组命名不一样，比如旧配置叫 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Proxy</code>，新配置可能叫 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">日常代理</code>，粘贴自定义规则前必须先替换成新订阅里真实存在的组名，否则会导致整份配置加载报错。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">这三天里务必安排连续两三个晚高峰时段（通常是晚间八点到十一点）集中使用你的核心业务，包括大文件拉取、长会话保持和手机端息屏重连。如果你还不熟悉怎么系统观察延迟与抖动，可以参考站内测速与晚高峰评估指南里的记录方法，而不是只点一下客户端的延迟图标。</p></div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">第 6–7 天：全量切流并观察多端一致性</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">主力电脑稳住以后，再把手机、平板、另一台笔记本甚至家中旁路由依次切换到新订阅。每次只改一台设备，改完确认该设备上的微信消息、国内网银、常用海外应用和电量消耗都没有异常，再动下一台。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">期间保留旧订阅在列表里但保持未选中状态，同时顺便观察旧机场有没有发送续费提醒，确认自己不需要再为旧方案续费。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">切流后深度验证：别只测首页能不能打开</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">首页能刷出来只是最低门槛。不少迁移后的小毛病潜伏在 DNS 缓存、长连接或者后台自动更新里，往往过两天才会暴露。建议逐项核对四个细节：第一是分流准确性，确认访问国内站点和办公内网没有绕行消耗新机场流量；第二是持续连接表现，连续使用一两个小时的语音会议、终端 SSH 或在线文档，看会不会中途掉线重连；第三是切换网络恢复速度，手机从 Wi-Fi 切到蜂窝流量、电脑合盖休眠唤醒后，能否在几秒内自动恢复。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">第四则是多端并发规则。有些旧机场不限制同时在线设备数，而新机场可能限制三台、五台或八台并发，如果你家里有手机、平板、电脑加上电视盒一起挂着，记得核查实际占用是否触发风控或顶号提示。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">刚刚从旧配置切到新配置时，部分浏览器标签页、下载工具或聊天客户端可能仍复用旧的 socket 连接或旧 DNS 结果，出现“一边显示新节点一边还在走老 IP 或短暂报错”的假象。验证前先刷新系统 DNS 缓存或重启对应应用，结果才准确。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">3–7 天平滑切换阶段验收矩阵</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-orange-50/90 text-orange-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">阶段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心操作</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">通过标准</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">回退方案</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第 1 天 准备期</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单机桌面端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">备份个人规则，双订阅独立导入并重命名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新订阅可正常拉取节点且默认规则无报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">暂不切换，继续沿用旧配置</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第 2 天 小流量试水</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">备用设备或非核心时段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">测试基础网页、国内直连与节点切换响应</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常见站点访问正常，国内网站未误走代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">一键切回旧配置条目</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第 3–4 天 主力切流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主力工作电脑</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">迁入自定义规则（先修正策略组名），覆盖晚高峰测试</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚高峰无频繁断流，长连接和协作工具可用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭新覆写或切回旧配置</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第 5 天 边界压测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机与平板端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">测试 Wi-Fi/蜂窝切换、休眠唤醒与多端并发数</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重连迅速，无超设备提示且耗电未异常飙升</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旧订阅暂留应急通道</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第 6–7 天 收尾吊销</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全部已迁移设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">停用旧自动续费、重置旧令牌、卸载多余旧客户端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全端只保留新配置及备份卡，无残余后台占用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">若仍有顾虑可保留低价备份档</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">若日常依赖单台电脑高频办公，建议至少完整经历两个工作日晚高峰后再执行第 6–7 天的吊销清理。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">收尾与安全吊销：别留旧订阅尾巴和残余权限</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">等新机场在所有主力设备上安稳跑满重叠期后，最后一步是利落收尾，既避免莫名其妙被扣续费，也防止旧订阅地址泄露或和本地规则打架。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">关闭自动续费并保留账单截屏</strong>：如果旧平台绑过周期扣款或代付协议，先在旧后台和支付工具两侧同时取消授权，再退出登录。</li><li><strong class="font-semibold text-[#2E2A27]">重置旧订阅令牌（Token）</strong>：即使旧套餐快到期，也可以在后台点击一次“重置订阅链接”，让曾经保存在旧设备、剪贴板历史或旧路由器里的 URL 立即失效，降低隐私与盗用风险。</li><li><strong class="font-semibold text-[#2E2A27]">清理客户端里的冗余配置与旧缓存</strong>：确认没有哪台家人设备还在用旧配置后，再从客户端删除旧订阅条目；如果曾为旧机场单独装过闭源客户端或浏览器插件，记得按步骤卸载并检查系统代理是否已还原。</li><li><strong class="font-semibold text-[#2E2A27]">留存一张极简故障卡</strong>：把新机场的官方发布入口、备用域名查询方式和当前正常运行的备份规则存到个人笔记里，下次遇到节点波动或换机重装时就能快速复原。</li></ul>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你打算顺便从月付改成更长周期，先冷静对照年付回本周期与失联风险模型，确认服务稳定性和自身预算都匹配后再做决定，没必要在刚切换完的第一周就急着锁死一整年。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/airport-selection-matrix-template" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">选型打分表</a>、<a href="/articles/first-time-airport-selection-flowchart" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">五步选型决策树</a>、<a href="/articles/long-term-subscription-depreciation" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">年付回本周期与失联风险模型</a>。实际部署或排查阶段也可延伸参考 <a href="/guide" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">新手便当上手指南</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-orange-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>新机场和旧机场能不能同时打开两个客户端软件一起运行？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">非常不推荐同时运行两个代理客户端。两款软件会争抢同一个本地监听端口、系统代理开关或者虚拟网卡路由表，轻则导致所有网页打不开，重则让 DNS 陷入循环解析。正确做法是在同一个支持多配置的客户端里分别导入新旧两条订阅，需要切换时只切换当前激活的那一条配置文件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旧机场只剩两天就到期了，来不及重叠 3 到 7 天怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果确实只有一两天窗口，就采用“快速隔离验证法”：优先在主力电脑独立导入新订阅，用第一个晚高峰集中跑完办公、消息、常用网站和分流核验，同时提前把本地自定义规则备份到桌面纯文本。至少也要保留旧订阅直到最后一个可用晚高峰过去，不要在上午刚买完就直接删掉旧条目。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把旧机场的自定义分流规则原样粘贴到新配置后报错，是什么原因？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的原因是策略组名称对不上。比如你以前的规则写着把某个域名送到 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Proxy</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">国外流量</code> 组，而新机场模板里对应分组叫 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">节点选择</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">自动优选</code>，内核加载时找不到目标组就会报错。粘贴前先看清新模板的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy-groups</code> 列表，把规则末尾的组名逐一替换即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>换机场之后发现手机访问某些国内 App 变慢，需要重置手机网络吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先别急着重置整机网络。可以先检查客户端是不是不小心切成了全局模式，或者旧机场的 GeoIP/GeoSite 数据库很久没更新导致国内网段识别错位。确认处于规则模式并更新一次本地规则数据库后，再彻底滑掉后台重开对应 App，多数情况下就能恢复直连速度。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旧机场不打算用了，为什么还要专门去后台点击“重置订阅链接”？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为订阅 URL 本质上相当于一把无需二次验证就能读取你账户节点和流量信息的长期钥匙。它可能曾经留在你卖掉的旧手机、重装过的电脑浏览器历史、公司测试机或备份过的文档里。点击重置会让旧链接立刻作废，哪怕套餐剩余天数不多也能彻底杜绝后续误连接或隐私外泄风险。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>换了新机场以后，电脑里的终端工具或 Git 还是连不上是怎么回事？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这通常和本地监听端口号变更有关。如果你以前在系统环境变量或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.gitconfig</code> 里写死了旧客户端的 HTTP/SOCKS 端口（例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">10809</code>），而新客户端默认换成了别的端口，终端就会继续往空端口发请求。只需核对新客户端的本地端口号，或者把端口统一改回你习惯的数字即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>同时保留两家机场作为主备方案，平时需要怎么避免配置混乱？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">建议给主备配置起清晰且带日期的备注名，例如“主力-品牌A-2026”和“备用-品牌B-轻量”，并且把它们各自通用的自定义直连规则抽离成独立覆写脚本分别挂接。不要把两家订阅内容手动复制粘贴合并成一个超大文件，否则只要其中一家更新节点或改协议就会拖垮整份配置。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>家里还有路由器插件在用旧机场，迁移顺序应该怎么安排？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">务必把路由器放到最后一步。先在电脑和手机上完整验证新订阅的晚高峰表现、分流效果和 DNS 兼容性，等单机端完全稳定两三天后再更新路由器订阅。更新前先导出路由器当前可用配置备份，并确保身边有一台连着手机热点的电脑，万一路由器改挂了也能立刻连进后台恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>删除旧机场客户端后，打开浏览器突然所有网页都显示无互联网连接怎么修？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是卸载时系统代理开关没有自动归零的典型现象。在 Windows 的网络和 Internet 代理设置、或 macOS 的网络高级代理选项中，查看是不是还勾选着“使用代理服务器”并指向 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code> 的某个旧端口。把该开关手动关闭，再刷新浏览器页面，一般就能立刻恢复正常上网。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>决定换机场之前，要不要直接把新机场从月付拉到年付？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不建议在刚迁移的头一个月就急着年付。每个人的宽带运营商、所在地区、常用设备和晚高峰需求不同，哪怕口碑不错的品牌也需要连续几周的日常磨合才能看出真实表现。最稳妥的节奏是先用月付或基础档顺利走完一次完整账期，再结合失联风险和预算评估是否升级周期。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/airport-selection-matrix-template" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">选型打分表</a>
+            <span class="text-xs text-[#6B6560] block mt-1">换机场前用六项客观维度量化新旧候选，避免只因一次偶发断连就仓促更换。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/first-time-airport-selection-flowchart" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">五步选型决策树</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果新候选还没缩到两三家，先按五步决策树过滤掉明显不匹配你场景的方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/long-term-subscription-depreciation" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">年付回本周期与失联风险模型</a>
+            <span class="text-xs text-[#6B6560] block mt-1">迁移稳定后若考虑年付锁定折扣，先算清回本月数与失联折旧风险。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当上手指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要补齐新客户端导入步骤或基础模式切换知识时，可随时查阅该入门合集。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">横向了解主力梯队候选的定位差异与适用场景，辅助缩小替换名单。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/reviews" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">店长严选品牌货架</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按参数维度查看各品牌公开规格、线路特征与设备限制（待官网核验）。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速与晚高峰评估指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在 3–7 天并行重叠期内按规范记录延迟、抖动与晚高峰表现，而不是靠单次绿字截图。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

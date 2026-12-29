@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTTP/3与QUIC消除队头阻塞：跨境弱网提速原理</title>
+  <meta name="description" content="用通俗视角拆解HTTP/2基于TCP的队头阻塞痛点，讲清QUIC独立多流重传、0-RTT握手、连接迁移机制，以及在跨境弱网和代理嵌套环境中的现实取舍。" />
+  <meta name="keywords" content="HTTP3 QUIC队头阻塞" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/http3-quic-head-of-line-blocking" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="HTTP/3与QUIC消除队头阻塞：跨境弱网提速原理" />
+  <meta property="og:description" content="用通俗视角拆解HTTP/2基于TCP的队头阻塞痛点，讲清QUIC独立多流重传、0-RTT握手、连接迁移机制，以及在跨境弱网和代理嵌套环境中的现实取舍。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/http3-quic-head-of-line-blocking" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="HTTP/3与QUIC消除队头阻塞：跨境弱网提速原理" />
+  <meta name="twitter:description" content="用通俗视角拆解HTTP/2基于TCP的队头阻塞痛点，讲清QUIC独立多流重传、0-RTT握手、连接迁移机制，以及在跨境弱网和代理嵌套环境中的现实取舍。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/http3-quic-head-of-line-blocking#article",
+      "headline": "HTTP/3与QUIC如何消除队头阻塞：跨境弱网网页加载提速机制",
+      "description": "用通俗视角拆解HTTP/2基于TCP的队头阻塞痛点，讲清QUIC独立多流重传、0-RTT握手、连接迁移机制，以及在跨境弱网和代理嵌套环境中的现实取舍。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/http3-quic-head-of-line-blocking",
+      "keywords": "HTTP3 QUIC队头阻塞",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/http3-quic-head-of-line-blocking#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "HTTP/3与QUIC如何消除队头阻塞：跨境弱网网页加载提速机制",
+          "item": "https://jichangbianli.org/articles/http3-quic-head-of-line-blocking"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/http3-quic-head-of-line-blocking#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "HTTP/3真的能把下载带宽跑得比HTTP/2高出很多吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定。在零丢包、低延迟的优质千兆宽带里，HTTP/2与HTTP/3的持续大文件吞吐上限其实非常接近，甚至因为内核TCP具备成熟的硬件卸载，HTTP/2的CPU效率还可能略胜一筹。HTTP/3真正的强项在于弱网、高延迟与存在偶发丢包的环境，它能显著缩短握手等待、避免单包丢失拖垮全站加载，从而改善体感速度而非凭空增加物理带宽。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么说UDP不可靠，QUIC基于UDP却能可靠传输网页？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "UDP本身确实不负责重传、排序和拥塞控制，它只是一层轻薄的快递信封。QUIC的聪明之处在于，它没有把可靠性丢给应用随便凑合，而是自己在用户态重新实现了确认应答、丢失重传、流控与拥塞控制，而且做得比老旧TCP更现代、更贴合多流并发。因此HTTP/3依然是完全可靠的传输协议，只是不再被单一全局顺序锁死。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么有时关掉浏览器的QUIC开关后，代理反而感觉更稳更快？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见有两个原因：一是你所在的宽带、校园网或公司防火墙在晚高峰对UDP 443流量做了严格限速甚至丢包，关闭QUIC后浏览器不再浪费时间试探超时，直接走顺畅的HTTP/2；二是你使用的代理链路上存在TCP封装嵌套或低质量UDP转发，内层QUIC与外层传输层发生重传打架，退回TCP反而更加规整稳定。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "HTTP/3的0-RTT会不会带来安全隐患？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "0-RTT确实伴随一个被称为重放攻击的理论风险：窃听者可能把第一帧捕获并在极短时间内重复发送给服务器。为此RFC规范与主流站点做了严格边界划分，通常只允许幂等、不修改后端状态的请求（如普通静态资源或查询请求）走0-RTT，而登录、提交表单、支付等敏感操作仍会等待完整安全验证完成后再执行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "QUIC是不是彻底消灭了所有形式的队头阻塞？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "它消灭的是传输层跨流的队头阻塞，但同一条逻辑流内部仍然必须按顺序还原字节。例如一个大型JS脚本自身拆成十个数据包，如果第3个包丢了，这个脚本本身的第4至10个包依然要等第3个包重传补齐。只不过，它的等待不再波及旁边正在传输的CSS样式表或其他图片流。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用代理软件时，代理协议选TCP还是UDP会影响浏览器HTTP/3吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会带来直接影响。现代代理协议若支持原生UDP转发且中间链路不限速，浏览器发出的HTTP/3报文能保持相对独立的处理节奏；但如果中间必须退化为通过TCP通道包裹UDP报文（类似某些中转伪装模式），外层TCP一丢包就会重新制造全局阻塞，此时强开HTTP/3往往得不偿失。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Connection ID连接迁移在所有网络切换时都能无缝不断线吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在直连支持QUIC的服务器且新旧网络都允许UDP出站时，连接迁移通常相当顺滑。但在经过多层复杂NAT、企业严格防火墙或不支持状态迁移的代理中转节点时，源地址突变后旧中转映射可能直接失效，依然会触发重新建连。它大幅提升了移动端成功率，却并非百分之百无死角。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么普通家庭路由器上也能明显感觉HTTP/3和缓冲区膨胀有关？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "路由器缓冲区膨胀指的是上传或下载拥塞时，过深的数据包队列把所有流量都压在里面慢慢排队，导致延迟和抖动成倍飙升。对于依赖实时反馈拥塞状态的QUIC而言，突然拉高的排队延迟会干扰它对丢包与链路容量的判断。把路由器队列调度优化好，降低基础排队延迟，HTTP/3和多流并发才能真正施展拳脚。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么在浏览器里快速判断某个网站到底走的是HTTP/2还是HTTP/3？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "打开浏览器的开发者工具（按F12），切换到Network（网络）面板，在表头右键勾选Protocol（协议）一列后刷新页面。列中显示h2代表HTTP/2，显示h3则代表已经成功协商并运行在HTTP/3（QUIC）之上。有时首次加载会先显示h2，等服务端通过Alt-Svc响应头告知支持后，后续请求才会升级成h3。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "HTTP/3里的流量嗅探和规则分流会比HTTP/2更难吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "原理上依然可行，因为QUIC的Initial数据包中同样包含TLS 1.3 ClientHello及SNI域名信息，只是它经过了固定的初始密钥封装与分片重组，对客户端嗅探器的解析能力要求比明文TLS记录略高。如果你启用了依赖域名的分流规则，确保客户端内核支持QUIC SNI嗅探或配合靠谱的DNS分流方式会更稳妥。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">HTTP/3原理</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">HTTP/3与QUIC如何消除队头阻塞：跨境弱网网页加载提速机制</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">跨境浏览网页时，明明只丢了几个微不足道的数据包，整张页面的图片、样式和脚本却仿佛一起被按下了暂停键。HTTP/2当年承诺了多路复用，却仍被困在TCP的顺序交付牢笼里；HTTP/3和QUIC正是为了砸开这道队头阻塞枷锁而生。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>跨境浏览网页时，明明只丢了几个微不足道的数据包，整张页面的图片、样式和脚本却仿佛一起被按下了暂停键。HTTP/2当年承诺了多路复用，却仍被困在TCP的顺序交付牢笼里；HTTP/3和QUIC正是为了砸开这道队头阻塞枷锁而生。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">什么是队头阻塞：一个丢包如何卡住整条HTTP/2连接</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">QUIC的破局思路：把多路复用与独立重传下沉到传输层</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">HTTP/1.1、HTTP/2与HTTP/3（QUIC）核心传输机制对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">HTTP/1.1</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">HTTP/2</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">HTTP/3（QUIC）</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">底层传输协议</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP（多并行连接）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP（单连接多路复用）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP（传输层原生多流）</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加密与传输集成</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TLS在TCP握手之后单独完成</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TLS 1.2/1.3位于TCP之上</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内置TLS 1.3，握手高度合并</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常规首次握手RTT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP加TLS通常2至3个RTT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP加TLS通常2至3个RTT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">首次1-RTT，历史会话支持0-RTT</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">丢包队头阻塞范围</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">阻塞单条TCP连接及其排队请求</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">阻塞整条连接上的全部并发流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅阻塞丢失包所属的那一条独立流</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网络切换连接保持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP变化即断链，需重新握手</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP变化即断链，需重新握手</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基于Connection ID平滑迁移连接</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">连接建立与切换：1-RTT、0-RTT握手与Connection ID迁移</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">0-RTT虽然省下了建连等待，但携带的早期数据存在潜在重放攻击面，服务端通常只会放行查询类幂等操作，而对下单、转账、修改状态等非幂等请求依然会要求完整握手保护。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">跨境弱网下的真实取舍：UDP限速、QoS劣化与代理封装嵌套</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">典型跨境网络场景下HTTP/3与HTTP/2的适配性与注意点</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">使用场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">HTTP/3（QUIC）适配度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心影响因素</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">实用应对建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直连海外CDN（UDP正常）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低RTT握手与独立流重传优势显著</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保持浏览器默认启用，享受首屏加速</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">移动Wi-Fi与5G频繁切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">很高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Connection ID连接迁移避免反复断链</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先开启，改善边走边刷网页体验</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚高峰UDP被明显限速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">运营商QoS丢弃或压低UDP转发权重</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">允许自动回落HTTP/2，必要时排查抖动</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公司/校园网严格防火墙</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 443端口常被直接拦截丢弃</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">勿强锁HTTP/3，以TCP/TLS作为稳妥主力</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">走TCP代理隧道访问网页</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不推荐强制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP-over-TCP重燃队头阻塞与双重重传</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先让浏览器自适应或使用原生UDP友好链路</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">从网页加载到协议配置：何时开启HTTP/3收益最大，何时应当退回TCP</h2>
+        <div class="space-y-3">
+
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>若当前网络对UDP友好且目标站点支持HTTP/3，直接保持默认自适应，充分享受1-RTT握手与独立流恢复收益。</li><li>若经由代理访问时发现网页首屏偶尔奇慢、而关闭浏览器QUIC开关后立刻变稳，说明存在UDP阻断、QoS劣化或双层重传冲突。</li><li>遇到类似症状不要盲目猜测，先对照延迟抖动与排障决策表逐层缩小范围，区分是本地路由队列、节点协议还是目标站本身的问题。</li><li>在弱网或低算力路由设备上，也要兼顾QUIC带来的CPU处理负担与连接稳定性，确保在流畅度与功耗、可靠性之间取得均衡。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/sniffer-domain-sniffing-in-proxy" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">代理客户端流量嗅探Sniffer原理</a>、<a href="/articles/proxy-protocol-cpu-battery-overhead" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">加密协议与QUIC的CPU及耗电对比</a>、<a href="/articles/troubleshooting-decision-matrix" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">一站式代理故障诊断速查表</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱的延迟与抖动评估方法</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>HTTP/3真的能把下载带宽跑得比HTTP/2高出很多吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定。在零丢包、低延迟的优质千兆宽带里，HTTP/2与HTTP/3的持续大文件吞吐上限其实非常接近，甚至因为内核TCP具备成熟的硬件卸载，HTTP/2的CPU效率还可能略胜一筹。HTTP/3真正的强项在于弱网、高延迟与存在偶发丢包的环境，它能显著缩短握手等待、避免单包丢失拖垮全站加载，从而改善体感速度而非凭空增加物理带宽。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么说UDP不可靠，QUIC基于UDP却能可靠传输网页？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">UDP本身确实不负责重传、排序和拥塞控制，它只是一层轻薄的快递信封。QUIC的聪明之处在于，它没有把可靠性丢给应用随便凑合，而是自己在用户态重新实现了确认应答、丢失重传、流控与拥塞控制，而且做得比老旧TCP更现代、更贴合多流并发。因此HTTP/3依然是完全可靠的传输协议，只是不再被单一全局顺序锁死。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么有时关掉浏览器的QUIC开关后，代理反而感觉更稳更快？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常见有两个原因：一是你所在的宽带、校园网或公司防火墙在晚高峰对UDP 443流量做了严格限速甚至丢包，关闭QUIC后浏览器不再浪费时间试探超时，直接走顺畅的HTTP/2；二是你使用的代理链路上存在TCP封装嵌套或低质量UDP转发，内层QUIC与外层传输层发生重传打架，退回TCP反而更加规整稳定。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>HTTP/3的0-RTT会不会带来安全隐患？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">0-RTT确实伴随一个被称为重放攻击的理论风险：窃听者可能把第一帧捕获并在极短时间内重复发送给服务器。为此RFC规范与主流站点做了严格边界划分，通常只允许幂等、不修改后端状态的请求（如普通静态资源或查询请求）走0-RTT，而登录、提交表单、支付等敏感操作仍会等待完整安全验证完成后再执行。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>QUIC是不是彻底消灭了所有形式的队头阻塞？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">它消灭的是传输层跨流的队头阻塞，但同一条逻辑流内部仍然必须按顺序还原字节。例如一个大型JS脚本自身拆成十个数据包，如果第3个包丢了，这个脚本本身的第4至10个包依然要等第3个包重传补齐。只不过，它的等待不再波及旁边正在传输的CSS样式表或其他图片流。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用代理软件时，代理协议选TCP还是UDP会影响浏览器HTTP/3吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会带来直接影响。现代代理协议若支持原生UDP转发且中间链路不限速，浏览器发出的HTTP/3报文能保持相对独立的处理节奏；但如果中间必须退化为通过TCP通道包裹UDP报文（类似某些中转伪装模式），外层TCP一丢包就会重新制造全局阻塞，此时强开HTTP/3往往得不偿失。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Connection ID连接迁移在所有网络切换时都能无缝不断线吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在直连支持QUIC的服务器且新旧网络都允许UDP出站时，连接迁移通常相当顺滑。但在经过多层复杂NAT、企业严格防火墙或不支持状态迁移的代理中转节点时，源地址突变后旧中转映射可能直接失效，依然会触发重新建连。它大幅提升了移动端成功率，却并非百分之百无死角。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么普通家庭路由器上也能明显感觉HTTP/3和缓冲区膨胀有关？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">路由器缓冲区膨胀指的是上传或下载拥塞时，过深的数据包队列把所有流量都压在里面慢慢排队，导致延迟和抖动成倍飙升。对于依赖实时反馈拥塞状态的QUIC而言，突然拉高的排队延迟会干扰它对丢包与链路容量的判断。把路由器队列调度优化好，降低基础排队延迟，HTTP/3和多流并发才能真正施展拳脚。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么在浏览器里快速判断某个网站到底走的是HTTP/2还是HTTP/3？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">打开浏览器的开发者工具（按F12），切换到Network（网络）面板，在表头右键勾选Protocol（协议）一列后刷新页面。列中显示h2代表HTTP/2，显示h3则代表已经成功协商并运行在HTTP/3（QUIC）之上。有时首次加载会先显示h2，等服务端通过Alt-Svc响应头告知支持后，后续请求才会升级成h3。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>HTTP/3里的流量嗅探和规则分流会比HTTP/2更难吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">原理上依然可行，因为QUIC的Initial数据包中同样包含TLS 1.3 ClientHello及SNI域名信息，只是它经过了固定的初始密钥封装与分片重组，对客户端嗅探器的解析能力要求比明文TLS记录略高。如果你启用了依赖域名的分流规则，确保客户端内核支持QUIC SNI嗅探或配合靠谱的DNS分流方式会更稳妥。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/sniffer-domain-sniffing-in-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">代理客户端流量嗅探Sniffer原理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延伸了解代理客户端如何从QUIC Initial与TLS握手中还原域名，修好IP直连分流。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/proxy-protocol-cpu-battery-overhead" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">加密协议与QUIC的CPU及耗电对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比用户态QUIC/UDP收发与传统TCP加解密在CPU流水线和硬件能耗上的差异。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/troubleshooting-decision-matrix" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">一站式代理故障诊断速查表</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到怀疑是UDP限速或协议回落导致的加载异常时，按速查表快速定位根因。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱的延迟与抖动评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">配合晚高峰延迟与抖动评估，验证弱网下开启HTTP/3是否带来真实改善。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/post-bufferbloat-aqm-cake" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">缓冲区膨胀与AQM/CAKE队列调度指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理解路由器队列膨胀如何干扰拥塞判断，用现代队列调度算法配合HTTP/3提速。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/vless-reality-protocol-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">VLESS与REALITY协议通俗解析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照另一类常见现代传输层握手设计，加深对TLS伪装与底层协议分工的理解。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">返回专栏浏览更多网络协议工程与排障文章。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

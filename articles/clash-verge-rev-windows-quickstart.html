@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Windows端安装Clash Verge Rev从零上手：订阅导入、系统代理与虚拟网卡模式</title>
+  <meta name="description" content="面向桌面办公与开发用户的Windows端Clash Verge Rev安装配置手册，完整覆盖安装包哈希校验、系统安全警告放行、订阅拉取导入、注册表系统代理原理、服务模式虚拟网卡配置与常见断网排查命令。" />
+  <meta name="keywords" content="Clash Verge Rev教程, Windows Clash Verge配置, Clash Verge TUN服务模式, WinINET系统代理设置, Mihomo Windows客户端" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/clash-verge-rev-windows-quickstart" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Windows端安装Clash Verge Rev从零上手：订阅导入、系统代理与虚拟网卡模式" />
+  <meta property="og:description" content="面向桌面办公与开发用户的Windows端Clash Verge Rev安装配置手册，完整覆盖安装包哈希校验、系统安全警告放行、订阅拉取导入、注册表系统代理原理、服务模式虚拟网卡配置与常见断网排查命令。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/clash-verge-rev-windows-quickstart" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Windows端安装Clash Verge Rev从零上手：订阅导入、系统代理与虚拟网卡模式" />
+  <meta name="twitter:description" content="面向桌面办公与开发用户的Windows端Clash Verge Rev安装配置手册，完整覆盖安装包哈希校验、系统安全警告放行、订阅拉取导入、注册表系统代理原理、服务模式虚拟网卡配置与常见断网排查命令。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/clash-verge-rev-windows-quickstart#article",
+      "headline": "Windows安装Clash Verge Rev从零上手：订阅导入、系统代理与TUN模式",
+      "description": "面向桌面办公与开发用户的Windows端Clash Verge Rev安装配置手册，完整覆盖安装包哈希校验、系统安全警告放行、订阅拉取导入、注册表系统代理原理、服务模式虚拟网卡配置与常见断网排查命令。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/clash-verge-rev-windows-quickstart",
+      "keywords": "Clash Verge Rev教程, Windows Clash Verge配置, Clash Verge TUN服务模式, WinINET系统代理设置, Mihomo Windows客户端",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/clash-verge-rev-windows-quickstart#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Windows安装Clash Verge Rev从零上手：订阅导入、系统代理与TUN模式",
+          "item": "https://jichangbianli.org/articles/clash-verge-rev-windows-quickstart"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/clash-verge-rev-windows-quickstart#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Windows 11 装 Clash Verge Rev 时应该选便携版还是 `setup.exe` 安装版？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "对于绝大多数主力台式机和笔记本用户，优先推荐正式的 setup.exe 安装版，因为它会自动处理开始菜单入口、用户目录权限隔离、WebView2检测与升级覆盖，也更方便后续安装系统级服务模式。便携压缩包虽然免安装，但在涉及TUN驱动加载和系统服务注册时更容易出现路径权限与残留清理问题。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么安装时 Windows Defender 弹蓝屏警告，是不是说明安装包带毒？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常并非带毒，而是开源桌面软件若未购买昂贵的商业代码签名证书，新版本发布初期在微软信誉库里积累的下载量较低，就会触发SmartScreen“未知发布者”拦截。关键判断依据是你是否从正规官方发布通道下载，以及用PowerShell算出的SHA256哈希值是否与官方公布完全一致。校验一致后再点“更多信息 → 仍要运行”即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Clash Verge Rev 的配置目录在哪里，重装系统前想备份要拷走哪些文件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "默认用户配置与订阅文件存放在 %APPDATA%\\io.github.clash-verge-rev.clash-verge-rev\\ 目录下，里面包含 profiles/ 订阅YAML、自定义扩展脚本以及软件偏好设置。重装系统或换新电脑前，建议先完全退出程序再复制整个文件夹做备份；但注意不要把含有自己私人订阅地址的备份包随意发给他人，以免凭证外泄。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么点了“系统代理”后Chrome能访问海外，但Windows Terminal里的 `git clone` 依然超时？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为Chrome和Edge默认读取Windows的WinINET系统代理注册表，而Git、curl、pip以及多数开发CLI工具默认不会自动继承WinINET设置。你有两种优雅解法：一是只在当前PowerShell窗口临时设置 HTTP_PROXY/HTTPS_PROXY 环境变量并指向 http://127.0.0.1:7897；二是安装服务模式后开启TUN虚拟网卡，让终端流量在网络层被统一分流。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启服务模式并启用TUN之后，访问公司VPN或WSL2子系统突然断线怎么处理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是多张虚拟网卡同时争抢路由表与DNS劫持造成的常见冲突。首先不要同时让两个软件争抢默认全局路由；如果是WSL2或Hyper-V通信异常，可以在Clash Verge Rev的TUN设置里把局域网与虚拟网桥网段（如 172.16.0.0/12）加入排除地址，或尝试关闭“严格路由（Strict Route）”，改用按需开启系统代理配合WSL镜像网络模式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "笔记本同时连着旧版 Clash for Windows 留下的开机项，装新版前要卸干净吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "强烈建议先彻底关闭并卸载停更的旧版客户端，同时去任务管理器“启动应用”里禁用旧版自启项。如果两个客户端都在后台跑，不仅默认监听端口可能打架，还会互相覆盖WinINET系统代理和抢夺 wintun 虚拟网卡控制权，导致节点明明正常却时不时断网。清理旧服务后再重启电脑启用新版最稳妥。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么在Windows上快速判断TUN模式的 `wintun.dll` 虚拟网卡有没有真正启动成功？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不需要凭界面图标猜，直接打开PowerShell运行 Get-NetAdapter 命令查看网卡列表即可。正常情况下会看到一张状态为 Up、描述带有 Wintun 或 Mihomo/Meta 的虚拟适配器。如果打开TUN开关后几秒钟又自动弹回关闭状态，且列表中没有出现新网卡，多半是服务模式未安装好或被安全软件拦截了驱动加载。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在Windows防火墙里给Clash Verge Rev放行时，应该勾选“专用网络”还是“公用网络”？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "平时只在家里或固定办公室使用且未开启“允许局域网连接（Allow LAN）”时，只勾选“专用网络”就完全够用，安全性也更好。千万不要在咖啡厅、机场等陌生公共Wi-Fi下勾着“公用网络”还打开 Allow LAN 且不设密码，否则同一Wi-Fi下的其他陌生设备可能会扫到并白蹭你的代理端口与套餐流量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "打开Clash Verge Rev之后感觉网页还是走国内直连、完全没代理，优先查哪里？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "按三个顺序排查最快：第一看左侧“订阅”是否已经点击激活了正确配置卡片，而不是停留在空白模板；第二看顶部出站模式是不是误选成了“直连（Direct）”而非“规则（Rule）”；第三检查“设置 → 系统设置”里的系统代理开关是否真的打开，并在PowerShell查验 ProxyEnable 是否为 1 以及浏览器是否装有抢权的代理插件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Clash Verge Rev 的订阅定期自动更新间隔设成多久比较合理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常建议设为 1440 分钟（24小时）或每12小时自动刷新一次即可。把间隔设得太短（例如每几分钟刷新）不仅会给服务商订阅网关增加无谓请求，还容易在网络偶发抖动时频繁拉取失败弹窗；同时开启后别忘了核对订阅URL本身有效，若遇机场更换域名前置地址，及时手动更新一次即可。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Win端上手指南</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Windows安装Clash Verge Rev从零上手：订阅导入、系统代理与TUN模式</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">停更旧版客户端留下的兼容问题与报错越来越多，在Windows桌面系统上直接换用基于Mihomo内核的新版客户端，就能一次理顺订阅拉取、系统代理接管与虚拟网卡分流。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Windows端应从项目正式发布页下载对应 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">x64-setup.exe</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">arm64-setup.exe</code> 安装包，并用PowerShell核对SHA256校验值。</li>
+          <li>常规网页浏览优先开启“系统代理”，它通过写入WinINET注册表生效，侵入性低且排查直观。</li>
+          <li>遇到终端工具、游戏平台或不支持系统代理的桌面软件时，先安装“服务模式（Service Mode）”再开启TUN虚拟网卡，避免每次重启反复弹出UAC授权。</li>
+          <li>如遇连接正常却打不开网页，先核查杀毒软件放行、残留代理端口冲突以及浏览器扩展接管情况。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">下载前确认系统架构、运行库与安装包完整性</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在Windows设备上部署Clash Verge Rev，第一步不是急着双击运行，而是核对你的CPU架构与安装源可靠性。绝大多数台式机和主流笔记本使用Intel或AMD处理器，应选择带 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">x64-setup.exe</code> 后缀的NSIS安装程序；若是搭载骁龙处理器的Windows on ARM轻薄本，则需对应下载 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">arm64-setup.exe</code> 版本。另外，界面渲染依赖微软自带的 <strong class="font-semibold text-[#2E2A27]">Edge WebView2 Runtime</strong>——Windows 11通常已预置，部分精简版或较老的Windows 10若启动出现白屏，补装微软官方WebView2常青版运行库即可解决。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">下载完成后，强烈建议不要盲信网盘转发或第三方“绿色打包版”，直接在PowerShell里比对官方发布页给出的SHA256摘要，确保安装包未被篡改或夹带私货。</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 在 PowerShell 中校验下载文件的 SHA256 哈希值
+Get-FileHash -Algorithm SHA256 &quot;$env:USERPROFILE\Downloads\Clash.Verge_*_x64-setup.exe&quot;
+
+# 顺带确认系统处理器架构
+$env:PROCESSOR_ARCHITECTURE</code></pre>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">双击运行安装时，如果Windows Defender SmartScreen弹出蓝色拦截窗口提示“已保护你的电脑”，在确认来源与哈希无误的前提下，点击“更多信息”，再选择“仍要运行”即可继续安装。建议保留默认用户目录安装路径，避免放进需要管理员写权限的系统根目录导致后续自动更新或日志写入受阻。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">导入订阅与首次策略选型：先跑通规则模式再测速</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">启动Clash Verge Rev后，左侧菜单找到“订阅（Profiles）”。把从机场后台复制的Clash/Mihomo兼容订阅URL粘贴进顶部输入框，点击“导入（Import）”。软件会自动拉取YAML配置文件并存放在用户配置目录 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">%APPDATA%\io.github.clash-verge-rev.clash-verge-rev\profiles\</code> 中。导入成功并激活该配置卡片后，切勿立刻手忙脚乱改一堆底层字段，先按顺序完成三件事：</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">确认顶部模式为“规则（Rule）”</strong>：这样国内域名和局域网IP会继续走本地宽带直连，境外请求才会命中策略组，避免把微信、网银和内网共享盘全部绕远。</li><li><strong class="font-semibold text-[#2E2A27]">在“代理（Proxies）”页选定主力分组</strong>：点击对应节点组右上角的闪电图标做一次可用性延迟测试，先选定一个延迟合理且支持目标网站的节点，别一上来就无脑点自动测速切换。</li><li><strong class="font-semibold text-[#2E2A27]">回到“设置（Settings）”检查混合端口</strong>：默认常见监听端口为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7897</code>（与早期旧客户端常用的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code> 错开以防冲突），若本机同时跑着其他代理软件，先核对端口是否被占用。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6"><span class="font-bold text-[#2E2A27] mr-1">Windows Defender 误报与放行提示：</span>少数安全软件会把内嵌的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">verge-mihomo.exe</code> 核心或虚拟网卡驱动误判为风险程序并静默隔离，表现为导入订阅正常但点击代理完全无响应。遇到此类情况，应将程序安装目录加入安全中心排除项，然后重启客户端确认核心进程存活。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Windows 端 Clash Verge Rev 三种运行接管方式对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">接管模式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">底层实现机制</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">需要UAC提权/服务模式吗</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">可覆盖的软件范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">潜在副作用或排查要点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅核心监听（不改系统）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1:7897</code> 开端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不需要</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限手动填入代理地址的软件或扩展</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最干净零侵入，但未配置的应用不会走代理</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WinINET 系统代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">写入当前用户 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Internet Settings</code> 注册表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不需要</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Edge、Chrome、常见桌面办公应用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强杀进程可能残留代理开关；CLI默认不读取</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TUN 虚拟网卡模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通过 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">wintun.dll</code> 建虚拟接口接管三层路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强烈建议先装 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">clash-verge-service</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统全局、终端、Git、游戏及忽略代理的应用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">注意与企业VPN、虚拟机网桥及校园认证冲突</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统代理 + TUN 并行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同时启用注册表代理与虚拟路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需要服务模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全量桌面及后台程序</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">容易导致部分应用重复排障困难，通常单开TUN即可</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">日常轻度网页使用推荐“系统代理”；确实存在命令行、游戏或无代理设置客户端需求时，再切换为“服务模式 + TUN”。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">WinINET系统代理 vs 服务模式TUN：两套接管机制怎么选</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">Windows桌面环境下的代理接管分为两条截然不同的路线：温和的<strong class="font-semibold text-[#2E2A27]">系统代理（System Proxy）</strong>与底层的<strong class="font-semibold text-[#2E2A27]">TUN虚拟网卡模式</strong>。搞清楚它们的边界，就能少踩九成“浏览器能开、别的软件断网”的坑。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">当你拨动“系统代理”开关时，Clash Verge Rev实际上是在修改当前用户的WinINET注册表键 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings</code>，写入 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyEnable=1</code> 与本地回环地址，并通过 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyOverride</code> 排除 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.*</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">10.*</code> 及局域网段。Chrome、Edge以及绝大多数遵循系统设置的办公软件会立即生效；但像部分命令行程序、Git SSH、独立游戏客户端或忽略WinINET设置的桌面应用，仍会绕开它直接联网。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">这时就需要启用<strong class="font-semibold text-[#2E2A27]">TUN模式</strong>。Clash Verge Rev会加载 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">wintun.dll</code> 并在系统里创建一张名为Mihomo或Clash的虚拟网卡，将本机符合路由规则的三层IP数据包统一引流至核心处理。强烈建议先在“设置 → 系统设置”里点击安装 <strong class="font-semibold text-[#2E2A27]">服务模式（Service Mode）</strong>（期间会弹出一次UAC提权确认），它会注册名为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">clash-verge-service</code> 的后台服务。装好服务模式后，以后每次开启TUN或开机自启都不必再面对烦人的管理员弹窗，也更符合Windows最小权限日常运行习惯。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">开机自启、端口查看与防火墙排查常用命令</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在“设置 → 系统设置”中打开“开机自启”和“静默启动”，日常开机后客户端会自动缩进右下角任务栏托盘，不抢占桌面焦点。需要特别留意的是：如果你经常开关机或切换休眠，务必在“系统代理守卫（Proxy Guard）”开启的前提下避免再同时装其他改写代理设置的浏览器扩展（如未清理规则的SwitchyOmega），否则两方互相覆盖会导致网页间歇性打不开。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">当出现“界面亮着绿灯、节点延迟也有数字，但Edge和PowerShell全部超时”时，直接打开PowerShell运行以下诊断命令，能迅速定位到底是注册表代理残影、端口冲突还是TUN网卡未拉起：</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 1. 查看 WinINET 系统代理当前是否真正写入
+Get-ItemProperty &quot;HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings&quot; |
+  Select-Object ProxyEnable, ProxyServer, ProxyOverride
+
+# 2. 检查核心混合端口监听状态（默认常见 7897）
+Get-NetTCPConnection -LocalPort 7897 -State Listen -ErrorAction SilentlyContinue
+
+# 3. 检查 Wintun / Mihomo 虚拟网卡是否已创建并处于启用状态
+Get-NetAdapter | Where-Object { $_.InterfaceDescription -match &quot;Wintun|Meta|Mihomo|Clash&quot; }
+
+# 4. 检查 Clash Verge 服务模式后台服务状态
+Get-Service -Name &quot;*clash*&quot; -ErrorAction SilentlyContinue</code></pre>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你需要让Windows终端里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git</code> 或包管理器在不开TUN的前提下临时走代理，也可以直接在当前PowerShell会话中注入环境变量（仅对当前窗口生效，关闭即清理）：</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>$env:HTTP_PROXY  = &quot;http://127.0.0.1:7897&quot;
+$env:HTTPS_PROXY = &quot;http://127.0.0.1:7897&quot;
+$env:ALL_PROXY   = &quot;socks5://127.0.0.1:7897&quot;</code></pre></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Windows 端高频安装与使用异常速查表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">报错或异常现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Windows 端常见根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对应核查路径/命令</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">快速修复动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启动后窗口纯白或闪退</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">缺失或损坏 Edge WebView2 Runtime</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看“已安装的应用”中是否有WebView2</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">下载安装微软官方WebView2常青版后重开</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">订阅能导入但节点全无反应</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">verge-mihomo.exe</code> 被Defender隔离或端口冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Get-NetTCPConnection -LocalPort 7897</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加入安全中心白名单并检查旧客户端残留进程</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭客户端后全网打不开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WinINET 注册表仍留有 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyEnable=1</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统设置 → 网络和Internet → 代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭“使用代理服务器”或清空异常地址</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">每次点TUN都弹UAC提示</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未安装或未启动 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">clash-verge-service</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Get-Service *clash*</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">services.msc</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在软件设置里重新安装并启动服务模式</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内网共享盘/虚拟机失联</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TUN劫持了局域网段或Hyper-V/WSL网桥</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Get-NetAdapter</code> 观察接口优先级</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在TUN路由排除项补全内网与虚拟网卡段</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">若公司电脑由域控组策略统一锁定代理或禁用未签名虚拟网卡驱动，请先确认合规策略再进行配置。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">多系统联动与卸载残留清理好习惯</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不少开发者和办公族会在台式机上跑Windows，出门又切换MacBook或Ubuntu笔记本。虽然三端都能用Clash Verge Rev，但它们的权限模型、代理写入位置和虚拟网卡驱动完全不是一回事——Windows靠WinINET和Wintun服务，macOS依赖系统扩展与授权弹窗，Linux桌面则牵涉gsettings与文件能力位。如果你想同时配置另外两台电脑，直接跳去对应的macOS或Linux专属指南会更少走弯路。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">最后提醒一个最容易被忽略的收尾动作：<strong class="font-semibold text-[#2E2A27]">退出软件或卸载升级前，先手动关闭“系统代理”和“TUN模式”</strong>。如果因为异常蓝屏、强杀进程导致WinINET注册表里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyEnable</code> 仍停留在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">1</code> 而本地监听已经不在，电脑重启后所有浏览器都会报错“无法连接到代理服务器”。遇到这种情况不必重装系统，打开Windows“设置 → 网络和Internet → 代理”，把“使用代理服务器”关掉即可瞬间恢复正常直连。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/clash-verge-rev-macos-setup" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">macOS配置Clash Verge Rev完整指南</a>、<a href="/articles/clash-verge-rev-linux-desktop-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Ubuntu与Fedora安装Clash Verge Rev指南</a>、<a href="/articles/connected-but-no-internet-checklist" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">已连接却打不开网页7步排障清单</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜多平台客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows 11 装 Clash Verge Rev 时应该选便携版还是 `setup.exe` 安装版？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">对于绝大多数主力台式机和笔记本用户，优先推荐正式的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">setup.exe</code> 安装版，因为它会自动处理开始菜单入口、用户目录权限隔离、WebView2检测与升级覆盖，也更方便后续安装系统级服务模式。便携压缩包虽然免安装，但在涉及TUN驱动加载和系统服务注册时更容易出现路径权限与残留清理问题。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么安装时 Windows Defender 弹蓝屏警告，是不是说明安装包带毒？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常并非带毒，而是开源桌面软件若未购买昂贵的商业代码签名证书，新版本发布初期在微软信誉库里积累的下载量较低，就会触发SmartScreen“未知发布者”拦截。关键判断依据是你是否从正规官方发布通道下载，以及用PowerShell算出的SHA256哈希值是否与官方公布完全一致。校验一致后再点“更多信息 → 仍要运行”即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Clash Verge Rev 的配置目录在哪里，重装系统前想备份要拷走哪些文件？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">默认用户配置与订阅文件存放在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">%APPDATA%\io.github.clash-verge-rev.clash-verge-rev\</code> 目录下，里面包含 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">profiles/</code> 订阅YAML、自定义扩展脚本以及软件偏好设置。重装系统或换新电脑前，建议先完全退出程序再复制整个文件夹做备份；但注意不要把含有自己私人订阅地址的备份包随意发给他人，以免凭证外泄。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么点了“系统代理”后Chrome能访问海外，但Windows Terminal里的 `git clone` 依然超时？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为Chrome和Edge默认读取Windows的WinINET系统代理注册表，而Git、curl、pip以及多数开发CLI工具默认不会自动继承WinINET设置。你有两种优雅解法：一是只在当前PowerShell窗口临时设置 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP_PROXY</code>/<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code> 环境变量并指向 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http://127.0.0.1:7897</code>；二是安装服务模式后开启TUN虚拟网卡，让终端流量在网络层被统一分流。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启服务模式并启用TUN之后，访问公司VPN或WSL2子系统突然断线怎么处理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是多张虚拟网卡同时争抢路由表与DNS劫持造成的常见冲突。首先不要同时让两个软件争抢默认全局路由；如果是WSL2或Hyper-V通信异常，可以在Clash Verge Rev的TUN设置里把局域网与虚拟网桥网段（如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">172.16.0.0/12</code>）加入排除地址，或尝试关闭“严格路由（Strict Route）”，改用按需开启系统代理配合WSL镜像网络模式。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>笔记本同时连着旧版 Clash for Windows 留下的开机项，装新版前要卸干净吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">强烈建议先彻底关闭并卸载停更的旧版客户端，同时去任务管理器“启动应用”里禁用旧版自启项。如果两个客户端都在后台跑，不仅默认监听端口可能打架，还会互相覆盖WinINET系统代理和抢夺 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">wintun</code> 虚拟网卡控制权，导致节点明明正常却时不时断网。清理旧服务后再重启电脑启用新版最稳妥。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么在Windows上快速判断TUN模式的 `wintun.dll` 虚拟网卡有没有真正启动成功？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不需要凭界面图标猜，直接打开PowerShell运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Get-NetAdapter</code> 命令查看网卡列表即可。正常情况下会看到一张状态为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Up</code>、描述带有 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Wintun</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Mihomo/Meta</code> 的虚拟适配器。如果打开TUN开关后几秒钟又自动弹回关闭状态，且列表中没有出现新网卡，多半是服务模式未安装好或被安全软件拦截了驱动加载。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在Windows防火墙里给Clash Verge Rev放行时，应该勾选“专用网络”还是“公用网络”？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">平时只在家里或固定办公室使用且未开启“允许局域网连接（Allow LAN）”时，只勾选“专用网络”就完全够用，安全性也更好。千万不要在咖啡厅、机场等陌生公共Wi-Fi下勾着“公用网络”还打开 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Allow LAN</code> 且不设密码，否则同一Wi-Fi下的其他陌生设备可能会扫到并白蹭你的代理端口与套餐流量。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>打开Clash Verge Rev之后感觉网页还是走国内直连、完全没代理，优先查哪里？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">按三个顺序排查最快：第一看左侧“订阅”是否已经点击激活了正确配置卡片，而不是停留在空白模板；第二看顶部出站模式是不是误选成了“直连（Direct）”而非“规则（Rule）”；第三检查“设置 → 系统设置”里的系统代理开关是否真的打开，并在PowerShell查验 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyEnable</code> 是否为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">1</code> 以及浏览器是否装有抢权的代理插件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Clash Verge Rev 的订阅定期自动更新间隔设成多久比较合理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常建议设为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">1440</code> 分钟（24小时）或每12小时自动刷新一次即可。把间隔设得太短（例如每几分钟刷新）不仅会给服务商订阅网关增加无谓请求，还容易在网络偶发抖动时频繁拉取失败弹窗；同时开启后别忘了核对订阅URL本身有效，若遇机场更换域名前置地址，及时手动更新一次即可。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-verge-rev-macos-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">macOS配置Clash Verge Rev完整指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">Mac用户查看Apple芯片选包、Gatekeeper放行与授权配置方法。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-verge-rev-linux-desktop-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Ubuntu与Fedora安装Clash Verge Rev指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">Linux桌面用户查阅AppImage/Deb部署、gsettings与权限授予。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/connected-but-no-internet-checklist" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">已连接却打不开网页7步排障清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">节点绿灯却断网时，按顺序定位DNS、代理残影与分流故障。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜多平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总Windows、macOS、iOS、Android与路由器全平台适配建议。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/network-sla-cost-whitepaper-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 网络链路成本与SLA白皮书</a>
+            <span class="text-xs text-[#6B6560] block mt-1">深入理解底层链路成本与不同级别稳定保障的真实边界。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">从挑选套餐到首次导入订阅的完整新手图文逻辑。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑高频报错与安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">集中查阅端口冲突、计费疑问与客户端安全自检说明。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

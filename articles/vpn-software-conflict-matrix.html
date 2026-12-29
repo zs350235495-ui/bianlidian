@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公司VPN和代理冲突怎么办：虚拟网卡路由与杀软互斥矩阵</title>
+  <meta name="description" content="深入拆解企业VPN、加速器与安全软件抢占默认路由及DNS的底层原因，提供Windows与macOS虚拟网卡冲突矩阵、排查命令、安全共存规则与启停顺序清单，帮你快速定位代理失效并恢复办公网络。" />
+  <meta name="keywords" content="公司VPN和代理冲突, 虚拟网卡路由抢占, WFP驱动冲突排查, TUN模式失效原因, 杀毒软件HTTPS扫描冲突" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/vpn-software-conflict-matrix" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="公司VPN和代理冲突怎么办：虚拟网卡路由与杀软互斥矩阵" />
+  <meta property="og:description" content="深入拆解企业VPN、加速器与安全软件抢占默认路由及DNS的底层原因，提供Windows与macOS虚拟网卡冲突矩阵、排查命令、安全共存规则与启停顺序清单，帮你快速定位代理失效并恢复办公网络。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/vpn-software-conflict-matrix" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="公司VPN和代理冲突怎么办：虚拟网卡路由与杀软互斥矩阵" />
+  <meta name="twitter:description" content="深入拆解企业VPN、加速器与安全软件抢占默认路由及DNS的底层原因，提供Windows与macOS虚拟网卡冲突矩阵、排查命令、安全共存规则与启停顺序清单，帮你快速定位代理失效并恢复办公网络。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/vpn-software-conflict-matrix#article",
+      "headline": "开了企业VPN、游戏加速器或杀软后代理失效：常见网络软件冲突矩阵",
+      "description": "深入拆解企业VPN、加速器与安全软件抢占默认路由及DNS的底层原因，提供Windows与macOS虚拟网卡冲突矩阵、排查命令、安全共存规则与启停顺序清单，帮你快速定位代理失效并恢复办公网络。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/vpn-software-conflict-matrix",
+      "keywords": "公司VPN和代理冲突, 虚拟网卡路由抢占, WFP驱动冲突排查, TUN模式失效原因, 杀毒软件HTTPS扫描冲突",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/vpn-software-conflict-matrix#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "开了企业VPN、游戏加速器或杀软后代理失效：常见网络软件冲突矩阵",
+          "item": "https://jichangbianli.org/articles/vpn-software-conflict-matrix"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/vpn-software-conflict-matrix#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么我关掉了企业VPN窗口，代理还是连不上网？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数企业接入软件关闭主窗口后仍会保留后台守护进程和虚拟网卡驱动，有的还会把DNS解析地址锁定在内部服务器上，导致公网域名始终解析失败。建议打开任务管理器或活动监视器确认相关服务已完全结束，并在命令行刷新DNS缓存与检查默认路由是否回到物理网卡。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "代理开启TUN模式和只开系统代理，哪个更容易和别的软件冲突？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TUN模式直接创建虚拟网卡并修改操作系统路由表，接管范围覆盖全部应用层和传输层流量，因此与企业VPN、虚拟机网桥以及驱动级工具发生路由竞争的概率明显更高。日常仅浏览网页或办公查资料时，优先使用系统代理并配置合理的绕过列表，兼容性往往更稳妥。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows防火墙和第三方杀软需要为了代理完全关闭吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不建议直接关闭整个防火墙或实时防护，这会显著放大系统暴露风险。正确做法是在安全软件里把代理核心程序与配置目录加入可信排除项，并在防火墙中仅放行必要的本地环回端口，同时留意HTTPS流量扫描功能是否替换了远端证书导致握手失败。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "同时安装了两个不同的代理客户端，不一起开也会冲突吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要没有同时开启虚拟网卡、开机自启或后台服务，仅安装两个客户端通常不会直接打架。但要注意它们是否默认抢占同一个本地监听端口、是否在异常退出时留下错误系统代理配置，以及是否各自注册了系统级TUN驱动并在后台争夺管理权限。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么开了某个带WFP驱动的软件后，代理节点延迟显示正常但网页打不开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "测速接口或面板探活有时走的是特定协议或独立进程，未被同一条过滤规则拦截，而浏览器的长连接、TLS握手或HTTP/3数据包却可能被内核驱动劫持并丢弃。此时应先暂停驱动类软件的加速或防护模块，观察浏览器连接是否立刻恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS下每次断开公司VPN，DNS总是不自动恢复怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "macOS在多个网络服务同时修改DNS字典时，偶尔会出现退出顺序异常导致缓存残留。你可以先在系统设置里将Wi-Fi的DNS改为自动并应用，随后执行刷新DNS缓存与重启mDNSResponder的命令，必要时检查网络位置里是否残存旧的虚拟配置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "企业VPN禁止分流时，还能强行和代理软件共存吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果企业网关启用了强制全隧道或终端合规校验，私自修改路由表或绕过安全策略不仅容易造成频繁掉线，还可能触发单位IT的安全告警甚至封禁接入权限。最稳妥的办法是按任务场景互斥切换，或者将办公业务与个人查阅环境物理隔离到不同设备。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "抓包软件和代理客户端怎么串联才不会互相覆盖系统代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "核心原则是只让一个入口接管系统代理，再把另一个工具作为上游或下游转发节点。例如让浏览器指向抓包工具监听端口，并在抓包工具内把外部请求上游转发给本地代理端口，同时给代理核心配置直连回环地址，防止数据包在本地端口之间无限绕圈。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "升级Windows系统或网卡驱动后突然出现虚拟网卡报错怎么处理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大版本系统更新有时会重置网络栈权限或使旧版TAP、Wintun驱动失效，表现为空白适配器、启用失败或创建隧道超时。可先备份现有配置文件，再以管理员权限卸载并重装客户端自带的新版驱动组件，重启后核对接口跃点数是否恢复合理顺序。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何快速判断当前断流是软件冲突还是线路本身故障？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "采用对照隔离法最快：先彻底退出企业VPN、驱动工具与代理客户端，用直连访问常见国内站点确认物理链路正常；随后用同一网络环境下的手机关闭Wi-Fi切换蜂窝数据单独测试代理订阅。若手机端一切正常而电脑端异常，基本可锁定为本机软件冲突。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">网络软件冲突矩阵</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">开了企业VPN、游戏加速器或杀软后代理失效：常见网络软件冲突矩阵</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">电脑明明显示代理已连接，却连不上内网也打不开外网？问题多半出在多个虚拟网卡、过滤驱动与安全软件同时争夺默认路由和DNS出口，本文按操作系统底层机制给出清晰的冲突矩阵与启停顺序。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>代理突然失效但节点本身正常时，优先排查路由表跃点数、TUN虚拟网卡与系统代理环境变量是否被其他软件覆盖。</li>
+          <li>企业VPN通常以更精细的子网掩码或强制隧道策略接管出口，与全流量TUN模式同时运行极易造成回环或黑洞路由。</li>
+          <li>安全软件的HTTPS流量解密、防火墙过滤驱动以及加速器注入的WFP钩子，往往表现为间歇性握手超时或TLS证书报错。</li>
+          <li>遵循“先断开全部接管组件、再按内网优先或分流白名单逐项拉起”的顺序，可在五分钟内锁定冲突源。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">为什么两个网络工具一同时开就会断网</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">不要在三个接管工具都处于开启状态时反复切换节点或修改协议参数。先用系统命令行确认流量到底落在了哪个虚拟网卡上，再决定关闭哪个组件。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Windows与macOS下接管层级的差异</h3>
+          <div class="space-y-3">
+</div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">三大类常见网络软件与代理的冲突特征</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>企业VPN（AnyConnect、GlobalProtect、FortiClient、SSL VPN及自建WireGuard）：常开启全隧道模式并锁定路由表，防止流量泄漏到公网。与代理TUN模式叠加后，常见症状是内网资源失联或企业网关直接踢掉会话。</li><li>基于驱动的网络加速器与流量转发工具：多采用WFP、LSP或自研虚拟网卡按进程名抓包。若目标进程与代理核心存在同名或子进程关系，流量可能被二次封装，引发MTU分片丢失和频繁重连。</li><li>杀毒软件、EDR终端防护与抓包调试工具：HTTPS扫描功能会在本地动态签发根证书并替换服务端TLS握手，一旦代理客户端启用了严格证书校验或特定指纹模拟，就会立刻触发证书不受信任报错。</li></ul>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见网络软件底层接管机制与代理冲突矩阵</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">软件类别</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型接管层级</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见冲突现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">冲突等级</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐处理方式</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">企业全隧道VPN</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">虚拟网卡路由表、强制DNS策略、网关校验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理连上但内网失联，或企业会话被踢出</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭代理TUN，改为系统代理并配置内网网段直连</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">企业分隧道VPN</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">私有网段路由、内部DNS后缀匹配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公司域名解析超时，公网访问偶发绕行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先连企业VPN，再开启代理并同步排除内部域名</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WFP/LSP驱动类加速工具</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内核封包过滤钩子、进程级流量劫持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP反复重置、UDP转发异常、启动后全局无网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">与代理严格互斥运行，使用前退出另一方后台服务</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">杀毒软件与EDR终端防护</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS流量解密、本地根证书、进程行为拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TLS握手报错、代理核心被静默隔离或降速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将代理核心加入排除清单，按需关闭非必要HTTPS扫描</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地抓包调试工具</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统代理覆盖、自签CA证书与监听端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">退出后系统代理未恢复，浏览器全部报代理错误</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">使用独立端口串联或结束抓包后立即校验系统代理状态</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同厂商版本在驱动实现上存在差异，上表基于常见桌面端网络栈机制归纳，排查时请以本机路由表与接口状态输出为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">四步命令行定位到底是谁抢走了出口</h2>
+        <div class="space-y-3">
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># Windows 查看路由表与虚拟网卡跃点数
+route print -4 | Select-String &quot;0.0.0.0|128.0.0.0&quot;
+Get-NetIPInterface -AddressFamily IPv4 | Sort-Object InterfaceMetric | Select-Object InterfaceAlias,InterfaceMetric,ConnectionState
+# 检查本地代理端口是否被其他进程占用
+netstat -ano | findstr &quot;:7890 :1080 :10808&quot;</code></pre>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># macOS 查看默认出口接口与当前DNS解析策略
+route -n get default
+scutil --dns | head -n 45
+# 排查哪些进程监听了本地常用代理端口
+lsof -nP -iTCP -sTCP:LISTEN</code></pre>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">安全共存与互斥的推荐启停顺序</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>完全退出代理客户端并确认TUN网卡已回收，必要时执行一次DNS缓存刷新。</li><li>单独连接企业VPN，确认内网域控、代码仓库与内部DNS解析均可正常响应。</li><li>记录企业VPN分配的内网网段（例如10.0.0.0/8、172.16.0.0/12或公司私有域名后缀）。</li><li>将代理客户端从TUN全接管切换为系统代理模式，并把企业内网网段及公司域名加入绕过列表与直连规则。</li><li>若必须使用驱动级工具或安全软件，仅在验证单个功能无冲突后再逐项开启，并把代理核心二进制文件加入安全软件的排除扫描白名单。</li></ol>
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">把高冲突组件改为按需互斥切换</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">典型冲突症状诊断与安全共存方案对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">观察到的症状</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最可能的根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">快速验证动作</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">安全修复方案</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP可ping通但域名全失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS作用域被残留内网地址或虚拟网卡占满</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看scutil --dns或nslookup默认服务器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">刷新DNS缓存，重置适配器DNS为自动获取或指定稳定解析</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅浏览器失效，命令行正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">扩展插件或抓包工具强行覆盖浏览器代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">打开无痕模式禁用全部扩展后复测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭冲突扩展的代理接管权限，统一由系统或规则分流</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理刚启动即掉线或CPU飙高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">两个TUN接口互转流量形成本地回环</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查route print是否同时出现两组0.0.0.0/1</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">停用其中一方的TUN模式，必要时在防火墙阻断重复接口</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">所有HTTPS站点提示证书无效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">安全软件中间人解密或抓包CA未被信任</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看浏览器证书颁发者是否为安全软件名称</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">清理异常系统代理端口并复核HTTPS扫描策略</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关掉软件后重启仍无法上网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">异常退出导致WinINet代理开关未还原</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查系统网络设置中的手动代理服务器栏</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭残留手动代理开关并重置受损虚拟网卡</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">涉及企业托管电脑时，修改防火墙策略、路由表或安全软件设置前请先确认符合单位IT运维规范。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">避免二次复发的长期配置习惯</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>保留一套“纯净基线”配置：关闭TUN与系统代理后，先确认直连网络是否通畅，避免把运营商故障误判为软件冲突。</li><li>在多网卡电脑上禁用闲置的虚拟网卡（如废弃的虚拟机桥接适配器或旧版TAP驱动），降低跃点数干扰。</li><li>每次升级企业VPN客户端或安全软件后，重新核查本地端口、防火墙入站规则以及代理核心的排除列表是否被重置。</li><li>将系统代理地址与分流规则备份为独立文本，遇到异常时可直接比对变更点，而非盲目重装整个系统。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">不少客户端点击右上角关闭按钮后仅隐藏到系统托盘，其核心服务仍以系统权限运行并持续劫持DNS。判断软件是否真正退出，应以进程管理器与虚拟网卡状态为准。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/surge-macos-ios-advanced-workflow" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Surge 抓包排障与 Enhanced Mode 规则管理入门</a>、<a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见避坑与高频报错自检问答</a>、<a href="/articles/2026-airport-ladder-crossborder-ecommerce-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">跨境电商与社媒运营多环境稳连指南</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">延迟、抖动与晚高峰评估方法</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我关掉了企业VPN窗口，代理还是连不上网？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数企业接入软件关闭主窗口后仍会保留后台守护进程和虚拟网卡驱动，有的还会把DNS解析地址锁定在内部服务器上，导致公网域名始终解析失败。建议打开任务管理器或活动监视器确认相关服务已完全结束，并在命令行刷新DNS缓存与检查默认路由是否回到物理网卡。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>代理开启TUN模式和只开系统代理，哪个更容易和别的软件冲突？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">TUN模式直接创建虚拟网卡并修改操作系统路由表，接管范围覆盖全部应用层和传输层流量，因此与企业VPN、虚拟机网桥以及驱动级工具发生路由竞争的概率明显更高。日常仅浏览网页或办公查资料时，优先使用系统代理并配置合理的绕过列表，兼容性往往更稳妥。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows防火墙和第三方杀软需要为了代理完全关闭吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不建议直接关闭整个防火墙或实时防护，这会显著放大系统暴露风险。正确做法是在安全软件里把代理核心程序与配置目录加入可信排除项，并在防火墙中仅放行必要的本地环回端口，同时留意HTTPS流量扫描功能是否替换了远端证书导致握手失败。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>同时安装了两个不同的代理客户端，不一起开也会冲突吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要没有同时开启虚拟网卡、开机自启或后台服务，仅安装两个客户端通常不会直接打架。但要注意它们是否默认抢占同一个本地监听端口、是否在异常退出时留下错误系统代理配置，以及是否各自注册了系统级TUN驱动并在后台争夺管理权限。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么开了某个带WFP驱动的软件后，代理节点延迟显示正常但网页打不开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">测速接口或面板探活有时走的是特定协议或独立进程，未被同一条过滤规则拦截，而浏览器的长连接、TLS握手或HTTP/3数据包却可能被内核驱动劫持并丢弃。此时应先暂停驱动类软件的加速或防护模块，观察浏览器连接是否立刻恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>macOS下每次断开公司VPN，DNS总是不自动恢复怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">macOS在多个网络服务同时修改DNS字典时，偶尔会出现退出顺序异常导致缓存残留。你可以先在系统设置里将Wi-Fi的DNS改为自动并应用，随后执行刷新DNS缓存与重启mDNSResponder的命令，必要时检查网络位置里是否残存旧的虚拟配置。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>企业VPN禁止分流时，还能强行和代理软件共存吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果企业网关启用了强制全隧道或终端合规校验，私自修改路由表或绕过安全策略不仅容易造成频繁掉线，还可能触发单位IT的安全告警甚至封禁接入权限。最稳妥的办法是按任务场景互斥切换，或者将办公业务与个人查阅环境物理隔离到不同设备。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>抓包软件和代理客户端怎么串联才不会互相覆盖系统代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">核心原则是只让一个入口接管系统代理，再把另一个工具作为上游或下游转发节点。例如让浏览器指向抓包工具监听端口，并在抓包工具内把外部请求上游转发给本地代理端口，同时给代理核心配置直连回环地址，防止数据包在本地端口之间无限绕圈。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>升级Windows系统或网卡驱动后突然出现虚拟网卡报错怎么处理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大版本系统更新有时会重置网络栈权限或使旧版TAP、Wintun驱动失效，表现为空白适配器、启用失败或创建隧道超时。可先备份现有配置文件，再以管理员权限卸载并重装客户端自带的新版驱动组件，重启后核对接口跃点数是否恢复合理顺序。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如何快速判断当前断流是软件冲突还是线路本身故障？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">采用对照隔离法最快：先彻底退出企业VPN、驱动工具与代理客户端，用直连访问常见国内站点确认物理链路正常；随后用同一网络环境下的手机关闭Wi-Fi切换蜂窝数据单独测试代理订阅。若手机端一切正常而电脑端异常，基本可锁定为本机软件冲突。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/surge-macos-ios-advanced-workflow" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Surge 抓包排障与 Enhanced Mode 规则管理入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果你在 macOS 上需要结合请求日志与增强模式排查规则命中冲突，可进一步参考该文的工作流配置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑与高频报错自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总了证书错误、端口占用、计费疑问与安全自检等常见高频问题，适合排障后对照复核。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-airport-ladder-crossborder-ecommerce-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境电商与社媒运营多环境稳连指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要严格隔离办公账号、多环境与业务网络的团队用户，可参考其中的环境隔离与稳连思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">确认消除本机软件冲突后，可按这里的延迟与抖动观察维度客观判断实际链路质量。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零开始的订阅导入与基础配置教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若怀疑是客户端基础导入参数或系统代理开关配置错误，可回到入门教程逐项复查。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/domestic-sites-slow-with-proxy-on" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开着代理国内网站和微信反而卡顿：规则误命中与DNS回源绕路排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ssl-certificate-handshake-errors" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">访问网站出现SSL错误或ERR_CONNECTION_RESET：中间拦截、SNI与TLS版本排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

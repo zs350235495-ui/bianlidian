@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>家庭宽带开启IPv6后怎么选机场：双栈兼容与分流防泄露核查</title>
+  <meta name="description" content="家庭宽带默认下发双栈地址后，代理常出现网页转圈超时、分流绕路或真实位置外泄。本文拆解入口与出口双栈差异、客户端参数核对要点、软路由与移动切换避坑以及四步排查顺序，助你稳妥选型。" />
+  <meta name="keywords" content="支持IPv6的机场, IPv6双栈分流, 代理IPv6防泄露, 家庭宽带IPv6代理失效, 双栈入口核查" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/dual-stack-ipv4-ipv6-airport-choice" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="家庭宽带开启IPv6后怎么选机场：双栈兼容与分流防泄露核查" />
+  <meta property="og:description" content="家庭宽带默认下发双栈地址后，代理常出现网页转圈超时、分流绕路或真实位置外泄。本文拆解入口与出口双栈差异、客户端参数核对要点、软路由与移动切换避坑以及四步排查顺序，助你稳妥选型。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/dual-stack-ipv4-ipv6-airport-choice" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="家庭宽带开启IPv6后怎么选机场：双栈兼容与分流防泄露核查" />
+  <meta name="twitter:description" content="家庭宽带默认下发双栈地址后，代理常出现网页转圈超时、分流绕路或真实位置外泄。本文拆解入口与出口双栈差异、客户端参数核对要点、软路由与移动切换避坑以及四步排查顺序，助你稳妥选型。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/dual-stack-ipv4-ipv6-airport-choice#article",
+      "headline": "家庭宽带开启IPv6后怎么选机场：双栈兼容、分流防泄露与入口核查",
+      "description": "家庭宽带默认下发双栈地址后，代理常出现网页转圈超时、分流绕路或真实位置外泄。本文拆解入口与出口双栈差异、客户端参数核对要点、软路由与移动切换避坑以及四步排查顺序，助你稳妥选型。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/dual-stack-ipv4-ipv6-airport-choice",
+      "keywords": "支持IPv6的机场, IPv6双栈分流, 代理IPv6防泄露, 家庭宽带IPv6代理失效, 双栈入口核查",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/dual-stack-ipv4-ipv6-airport-choice#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "机场选型与对比",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "家庭宽带开启IPv6后怎么选机场：双栈兼容、分流防泄露与入口核查",
+          "item": "https://jichangbianli.org/articles/dual-stack-ipv4-ipv6-airport-choice"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/dual-stack-ipv4-ipv6-airport-choice#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "怎么快速确认自己家里宽带到底有没有开通公网 IPv6？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最简单的办法是在电脑或手机的网络详情里查看当前 IP 地址列表，或者打开主流 IP 查询页面看是否同时显示了 IPv4 和 IPv6 地址。如果只看到以 fe80:: 开头的本地链路地址，说明运营商或路由器尚未正确分配公网 IPv6；看到其他长段十六进制前缀则表示已进入双栈环境。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启代理后，为什么 IPv4 检测在海外而 IPv6 却显示本地？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这就是典型的 IPv6 直连泄露。原因通常是客户端只接管了 IPv4 代理端口或仅配置了 IPv4 规则，而浏览器拿到了目标域名的 AAAA 记录后，按照系统默认优先走本机宽带的 IPv6 通道直接出网。解决思路是完善 TUN 接管规则，或在不需要纯 IPv6 出口时关闭客户端 DNS 的 IPv6 返回。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "机场宣传支持 IPv6，一般是指入口还是出口？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "市场上多数情况下先实现的是「入口支持 IPv6」，方便校园网或晚高峰 IPv4 拥塞的宽带用户接入；至于落地机是否同时分配纯净的 IPv6 出口，则因地区与机房成本差异很大。下单前最好通过帮助文档或工单明确问清两段各自的支持范围，不要仅凭一句简短宣传就默认全通。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机在 5G 流量下开启代理，比家庭 Wi-Fi 更容易遇到双栈问题吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "确实更常见一些。国内三大运营商的 5G 移动网络对 IPv6 普及率极高，而且手机在基站切换或进出电梯时会频繁刷新前缀和网络接口。如果在移动场景下出现「显示已连接但网页打不开」，除了检查省电保活设置外，也可以留意客户端是否卡在了旧的 IPv6 路由缓存里。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "是不是为了访问流畅，干脆直接把路由器的 IPv6 关掉更好？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "要看你平时有没有依赖 IPv6 的国内需求，例如部分家庭 NAS 远程直连、PT 下载或高校内网资源。如果完全没有这些需求，而且双栈已经明显干扰了你的代理分流与稳定体验，在路由器里临时或长期关闭 IPv6 确实是最省心的排查和止损方案，并不会影响常规网页与视频浏览。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "DNS 关闭了 IPv6 解析，会不会影响国内直连网站的速度？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会有明显负面影响，主流国内网站与视频平台几乎都保留了完善的 IPv4 解析和 CDN 加速。在代理客户端里把海外分流或全局 DNS 的 AAAA 返回限制住，通常能减少双栈超时回退带来的额外卡顿。如果你确实希望国内域名继续走本地 IPv6，可以通过分流 DNS 策略把国内组单独放行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用 IPv6 出口访问流媒体和 AI 工具，一定比 IPv4 更稳吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "恰恰相反，有时更容易触发风控。许多海外机房廉价批发的 IPv6 地址段信誉库并不理想，部分流媒体平台还会因为地理库更新滞后而把它们识别成跨区或机房段，从而频繁弹出人机验证。对追求稳定解锁与账号安全的用户来说，信誉良好的纯净 IPv4 出口往往更省事。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "光猫改成桥接模式后，会影响原有 IPv6 双栈地址获取吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "改桥接后，光猫不再负责拨号和地址分发，改由你的主路由器直接发起 PPPoE 拨号并向运营商申请 IPv6 前缀。如果路由器没有开启对应的 IPv6 获取选项，就会出现桥接后 IPv6 突然消失或下级设备拿不到地址的情况。配置时需同时打开路由器的 WAN 端获取与 LAN 端分发策略。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "WebRTC 也会通过 IPv6 泄露我的本地真实网络位置吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会的。在浏览器发起音视频通话、在线会议或使用某些实时探测页面时，WebRTC 会尝试收集网卡上的可用候选地址，如果本机存在公网 IPv6 地址且未受代理规则或浏览器策略限制，就有可能把真实地址暴露给远端。建议在重要办公场景下同时检查浏览器隐私设置与系统级接管规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "选双栈兼容机场时，下单前可以先做哪三项确认？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "第一，先查帮助文档或工单是否写明客户端双栈参数建议，这能看出运营团队有没有真实处理过双栈用户的经验；第二，确认入口节点是否有清晰的多线路或备用解析策略；第三，不要一上来盲目买长周期套餐，先拿最低月付包在自己的宽带和手机 5G 双环境下各验证一周再做决定。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>机场选型与对比</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">IPv6 双栈选型</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-orange-50 text-orange-800 border-orange-200">
+          <span>机场选型与对比</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">家庭宽带开启IPv6后怎么选机场：双栈兼容、分流防泄露与入口核查</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">如今三大运营商的家庭宽带和手机蜂窝网大多默认下发公网 IPv6 地址。不少用户发现原本好好的代理突然变慢、部分网站直连暴露真实位置，问题往往出在双栈兼容与分流参数没有对齐。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>「入口支持 IPv6」和「出口分配 IPv6」是两回事，选型时要先确认自己到底需要哪一种。</li>
+          <li>大多数代理失效与泄露源于 DNS 返回了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">AAAA</code> 记录，而客户端却只接管了 IPv4 流量。</li>
+          <li>桌面与软路由双栈用户建议同时核对 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ipv6</code> 开关、DNS 解析策略及直连绕过列表。</li>
+          <li>不追求访问纯 IPv6 站点时，合理屏蔽泄漏或关闭局域网无用 IPv6 下发往往更省心。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">宽带默认开启 IPv6 后，为什么原本正常的代理突然失效或绕路</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">不同品牌机场对 IPv6 入口及出口的支持程度会随线路割接而变化。本文只拆解通用原理、核查方法与客户端参数逻辑，不替任何品牌宣称实时 IPv6 连通结果，下单前请以官网说明与本地自测为准。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">别把概念搞混：“入口支持 IPv6”与“出口分配 IPv6”是两码事</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">入口支持 IPv6（V6 入）</strong>：你的宽带或手机 5G 通过 IPv6 地址直连到机场入口服务器。这在部分晚高峰 IPv4 出口拥塞、或校园网等特殊纯 IPv6 环境下特别实用，前提是服务商配置了稳定的双栈入口域名解析。</li><li><strong class="font-semibold text-[#2E2A27]">出口分配 IPv6（V6 出）</strong>：落地机房能够以 IPv6 地址访问目标网站。如果你需要访问仅支持 IPv6 的科研资源或特定站群，就需要这一项；但反过来，部分流媒体和风控较严的平台对机房 IPv6 段较为敏感，容易弹验证码甚至限区。</li><li><strong class="font-semibold text-[#2E2A27]">常见务实方案（双栈入 + 纯净 V4 出）</strong>：对绝大多数日常办公和影音用户而言，保证本地双栈流量被客户端完整接管、避免泄露，再由稳定纯净的 IPv4 出口访问目标站点，往往比强求全链路 IPv6 更少遇到兼容性奇葩问题。</li></ul>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">IPv4 单栈、双栈入口与双栈全通三种架构的兼容差异表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-orange-50/90 text-orange-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">链路架构类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型宽带需求</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">纯 IPv6 资源访问</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要泄露或异常风险</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">选型建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯 IPv4 入口 + IPv4 出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普通家庭宽带与办公室</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不支持直连访问</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地开启 IPv6 后若未接管容易直连绕路</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常主流可用，需配合防泄露设置</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双栈入口 + IPv4 出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚高峰 V4 拥堵或校园网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖出口配置，多数不支持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名解析若混用容易增加首屏回退延迟</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼顾连接稳健与低风控的务实组合</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双栈入口 + 双栈出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高校科研与特定 IPv6 站点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持端到端原生访问</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分机房 IPv6 段风控高、流媒体易弹验证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅对明确需要 V6 出口的用户推荐</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地无公网 V6 仅代理开启 V6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">老旧宽带环境</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">取决于远端落地机能力</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误开内核 V6 探测反而拖慢普通域名解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">建议关闭不必要本地 DNS 的 V6 返回</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多端混合无统一规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家庭电视与多部手机共存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">行为不稳定且难以复现</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网设备各自直连导致流量与规则失控</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先统一主路由策略再调整代理方案</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">具体服务商的入口域名与落地出口栈支持情况可能随时调整，请以官网公告和本地实测为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">客户端双栈参数核对：从内核开关、DNS 解析到防泄露规则</h2>
+        <div class="space-y-3">
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 核对思路示例（非完整订阅配置，切勿直接覆盖原文件）
+ipv6: true                 # 是否允许内核处理 IPv6 连接与解析
+dns:
+  ipv6: false              # 若无纯 V6 出口需求，关闭 AAAA 返回可大幅减少回退超时
+  enhanced-mode: fake-ip   # 配合规则分流，减少本地真实解析外泄
+# 使用 TUN 模式时，留意本地网段与国内直连 IPv6 CIDR 是否已正确放行</code></pre>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">内核总开关与 DNS 开关要配套</strong>：如果你明确不需要通过代理访问纯 IPv6 网站，将 DNS 的 IPv6 解析关闭，能直接阻止大多数海外域名返回不可达的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">AAAA</code> 记录，避免网页等几秒超时才回退。</li><li><strong class="font-semibold text-[#2E2A27]">TUN 虚拟网卡接管范围</strong>：仅开启「系统代理」时，很多终端命令行工具、游戏客户端或自带独立网络栈的应用不会走代理，此时 IPv6 流量最容易直接裸奔出去。开启 TUN 模式能统一接管，但要记得检查路由排除列表。</li><li><strong class="font-semibold text-[#2E2A27]">国内直连与局域网绕过</strong>：启用 IPv6 接管后，别忘了确保局域网私有前缀以及本地运营商常用直连资源不会被误塞进远程隧道，否则既拖慢内网访问，也白白消耗套餐流量。</li><li><strong class="font-semibold text-[#2E2A27]">移动端省电与切换网络</strong>：手机经常在家庭 Wi-Fi 和 5G 蜂窝网之间切换，两者的 IPv6 前缀刷新机制不同。开启双栈接管时要留意移动端后台保活与快速重连表现，防止锁屏唤醒后出现短时间无网。</li></ol></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么关闭 DNS 的 IPv6 解析有时反而让网页更快</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">遇到双栈异常时的四步排查流程：光猫、路由、系统与分流顺序</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">第一步：确认本机是否真的拿到了公网 IPv6</strong>：查看系统网卡详情，如果只有 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fe80::</code> 开头的本地链路地址，说明问题与公网 IPv6 无关；如果同时存在全球单播地址，再继续往下查。</li><li><strong class="font-semibold text-[#2E2A27]">第二步：检查光猫与主路由的 IPv6 分配模式</strong>：部分老旧光猫开启默认路由下发时，防火墙会直接拦截非白名单入站包，而主路由与旁路由之间的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">SLAAC</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DHCPv6</code> 配置冲突还会造成地址过期不刷新。</li><li><strong class="font-semibold text-[#2E2A27]">第三步：验证当前浏览器是否出现 IPv6 直连泄露</strong>：关闭系统多余扩展后，在代理开启的状态下对照 IPv4 与 IPv6 检测页面的归属地差异。如果 IPv4 显示海外节点、IPv6 却直接吐出本地运营商地址，就说明分流规则存在漏洞。</li><li><strong class="font-semibold text-[#2E2A27]">第四步：用「单节点临时关闭 IPv6」做对照实验</strong>：在路由器或系统网卡上临时禁用 IPv6 两分钟，再访问此前卡顿的页面。如果立刻恢复丝滑，就能百分之百确认是双栈冲突，而不是机场节点本身挂掉了。</li></ol>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">五类常见设备与场景下的双栈参数核对建议表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-orange-50/90 text-orange-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">使用场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">接管模式倾向</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">DNS IPv6 策略</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心避坑重点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">排查优先项</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows / macOS 桌面端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需启用 TUN 或系统代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无 V6 出口需求时建议关闭</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">命令行与桌面应用易忽略系统代理设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对虚拟网卡路由与本地解析</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机 5G / Wi-Fi 切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启基础规则分流与保活</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">遵循稳定回退避免断流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基站与宽带切换后旧前缀未及时失效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查省电限制与重连速度</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">软路由 / 旁路网关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">统一接管局域网并明确放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">集中处理，避免终端各查各的</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IPv6 防火墙拦截与 RA 通告冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先查主副路由地址分配模式</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">跨境办公与 AI 工具</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格分流防止真实位置外泄</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保持出口地址族一致优先</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双栈并行导致出口地区显示不一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对照 V4/V6 双检测页归属地</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客厅影音与游戏盒子</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">尽量保持网络结构简单</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无特殊需求可禁用无用 V6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内视频误走远端隧道消耗大量流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确认直连白名单完整覆盖</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同客户端对配置字段的命名略有差异，请参考当前软件官方文档核对，切勿盲目照搬旧版模板。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-orange-400 leading-snug">选型时的实用取舍：何时追求双栈全通、何时关闭无用 IPv6 更省心</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">建议关注双栈入口的人群</strong>：身处校园网或纯 IPv6 环境、或者本地宽带晚高峰 IPv4 出口丢包严重但 IPv6 路径相对空闲的进阶用户。选型时可优先看支持多入口解析、线路定位清晰的专线或优质中转方案。</li><li><strong class="font-semibold text-[#2E2A27]">建议重点防泄露的人群</strong>：进行跨境账号管理、远程办公或使用风控敏感型 AI 工具的职场用户。对这类场景而言，出口 IP 归属一致比「有没有 IPv6 出口」重要得多，应当优先确保双栈不会绕开代理暴露真实位置。</li><li><strong class="font-semibold text-[#2E2A27]">建议化繁为简的人群</strong>：家里有老人小孩共用的电视盒子或普通手机用户。与其让旁路由的 IPv6 防火墙把全家网络搞成玄学故障，不如在不需要公网 IPv6 直连时保持路由策略克制，换取长久省心。</li></ul>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/brand-archive-huanqiuti-review" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">环球梯品牌档案与待核验清单</a>、<a href="/articles/brand-archive-dalaoyun-review" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">大佬云品牌档案与多端适用分析</a>、<a href="/articles/unused-traffic-rollover-policy" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">月底剩余流量能否结转与条款解析</a>。实际部署或排查阶段也可延伸参考 <a href="/guide" class="font-medium text-orange-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">新手便当：从零开始的订阅导入教程</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-orange-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么快速确认自己家里宽带到底有没有开通公网 IPv6？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最简单的办法是在电脑或手机的网络详情里查看当前 IP 地址列表，或者打开主流 IP 查询页面看是否同时显示了 IPv4 和 IPv6 地址。如果只看到以 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fe80::</code> 开头的本地链路地址，说明运营商或路由器尚未正确分配公网 IPv6；看到其他长段十六进制前缀则表示已进入双栈环境。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启代理后，为什么 IPv4 检测在海外而 IPv6 却显示本地？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这就是典型的 IPv6 直连泄露。原因通常是客户端只接管了 IPv4 代理端口或仅配置了 IPv4 规则，而浏览器拿到了目标域名的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">AAAA</code> 记录后，按照系统默认优先走本机宽带的 IPv6 通道直接出网。解决思路是完善 TUN 接管规则，或在不需要纯 IPv6 出口时关闭客户端 DNS 的 IPv6 返回。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>机场宣传支持 IPv6，一般是指入口还是出口？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">市场上多数情况下先实现的是「入口支持 IPv6」，方便校园网或晚高峰 IPv4 拥塞的宽带用户接入；至于落地机是否同时分配纯净的 IPv6 出口，则因地区与机房成本差异很大。下单前最好通过帮助文档或工单明确问清两段各自的支持范围，不要仅凭一句简短宣传就默认全通。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机在 5G 流量下开启代理，比家庭 Wi-Fi 更容易遇到双栈问题吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">确实更常见一些。国内三大运营商的 5G 移动网络对 IPv6 普及率极高，而且手机在基站切换或进出电梯时会频繁刷新前缀和网络接口。如果在移动场景下出现「显示已连接但网页打不开」，除了检查省电保活设置外，也可以留意客户端是否卡在了旧的 IPv6 路由缓存里。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>是不是为了访问流畅，干脆直接把路由器的 IPv6 关掉更好？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">要看你平时有没有依赖 IPv6 的国内需求，例如部分家庭 NAS 远程直连、PT 下载或高校内网资源。如果完全没有这些需求，而且双栈已经明显干扰了你的代理分流与稳定体验，在路由器里临时或长期关闭 IPv6 确实是最省心的排查和止损方案，并不会影响常规网页与视频浏览。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>DNS 关闭了 IPv6 解析，会不会影响国内直连网站的速度？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会有明显负面影响，主流国内网站与视频平台几乎都保留了完善的 IPv4 解析和 CDN 加速。在代理客户端里把海外分流或全局 DNS 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">AAAA</code> 返回限制住，通常能减少双栈超时回退带来的额外卡顿。如果你确实希望国内域名继续走本地 IPv6，可以通过分流 DNS 策略把国内组单独放行。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用 IPv6 出口访问流媒体和 AI 工具，一定比 IPv4 更稳吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">恰恰相反，有时更容易触发风控。许多海外机房廉价批发的 IPv6 地址段信誉库并不理想，部分流媒体平台还会因为地理库更新滞后而把它们识别成跨区或机房段，从而频繁弹出人机验证。对追求稳定解锁与账号安全的用户来说，信誉良好的纯净 IPv4 出口往往更省事。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>光猫改成桥接模式后，会影响原有 IPv6 双栈地址获取吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">改桥接后，光猫不再负责拨号和地址分发，改由你的主路由器直接发起 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PPPoE</code> 拨号并向运营商申请 IPv6 前缀。如果路由器没有开启对应的 IPv6 获取选项，就会出现桥接后 IPv6 突然消失或下级设备拿不到地址的情况。配置时需同时打开路由器的 WAN 端获取与 LAN 端分发策略。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>WebRTC 也会通过 IPv6 泄露我的本地真实网络位置吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会的。在浏览器发起音视频通话、在线会议或使用某些实时探测页面时，WebRTC 会尝试收集网卡上的可用候选地址，如果本机存在公网 IPv6 地址且未受代理规则或浏览器策略限制，就有可能把真实地址暴露给远端。建议在重要办公场景下同时检查浏览器隐私设置与系统级接管规则。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>选双栈兼容机场时，下单前可以先做哪三项确认？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">第一，先查帮助文档或工单是否写明客户端双栈参数建议，这能看出运营团队有没有真实处理过双栈用户的经验；第二，确认入口节点是否有清晰的多线路或备用解析策略；第三，不要一上来盲目买长周期套餐，先拿最低月付包在自己的宽带和手机 5G 双环境下各验证一周再做决定。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/brand-archive-huanqiuti-review" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">环球梯品牌档案与待核验清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照查看旗舰专线品牌的节点覆盖与双栈核验事项。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/brand-archive-dalaoyun-review" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">大佬云品牌档案与多端适用分析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">参考不限设备多端场景下的品牌档案与流量梯队。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/unused-traffic-rollover-policy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">月底剩余流量能否结转与条款解析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">双栈排查试水买小包前，顺带弄清月底流量会不会清零。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零开始的订阅导入教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">确保订阅导入和基础规则设置正确，避免无谓的双栈冲突。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mobile-battery-keepalive-airport-ladder-recommendations-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">手机移动端省电保活配置指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">结合手机 5G 与 Wi-Fi 切换习惯优化后台常驻表现。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/reviews" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">店长严选：15 款主流品牌参数对照</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在货架表里横向筛选适合自家网络环境的候选梯队。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">用客观方法对比双栈开启与关闭后的延迟和抖动差异。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

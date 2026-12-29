@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>客户端手动选择、自动测速、故障转移与负载均衡四大策略组怎么选</title>
+  <meta name="description" content="深度拆解代理客户端里手动选择、自动测速、故障转移与负载均衡四种策略组的切换时机、后台探测流量消耗、会话地址稳定性与多层嵌套配置思路，附场景对比表和常见排查顺序，帮你避免频繁掉线、异地风控与无效耗电。" />
+  <meta name="keywords" content="策略组select和url-test区别, fallback故障转移策略, load-balance负载均衡, Clash策略组配置, 自动测速参数调优" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/client-proxy-group-types-explained" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="客户端手动选择、自动测速、故障转移与负载均衡四大策略组怎么选" />
+  <meta property="og:description" content="深度拆解代理客户端里手动选择、自动测速、故障转移与负载均衡四种策略组的切换时机、后台探测流量消耗、会话地址稳定性与多层嵌套配置思路，附场景对比表和常见排查顺序，帮你避免频繁掉线、异地风控与无效耗电。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/client-proxy-group-types-explained" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="客户端手动选择、自动测速、故障转移与负载均衡四大策略组怎么选" />
+  <meta name="twitter:description" content="深度拆解代理客户端里手动选择、自动测速、故障转移与负载均衡四种策略组的切换时机、后台探测流量消耗、会话地址稳定性与多层嵌套配置思路，附场景对比表和常见排查顺序，帮你避免频繁掉线、异地风控与无效耗电。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/client-proxy-group-types-explained#article",
+      "headline": "客户端里的手动选择、自动测速、故障转移和负载均衡分别怎么用",
+      "description": "深度拆解代理客户端里手动选择、自动测速、故障转移与负载均衡四种策略组的切换时机、后台探测流量消耗、会话地址稳定性与多层嵌套配置思路，附场景对比表和常见排查顺序，帮你避免频繁掉线、异地风控与无效耗电。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/client-proxy-group-types-explained",
+      "keywords": "策略组select和url-test区别, fallback故障转移策略, load-balance负载均衡, Clash策略组配置, 自动测速参数调优",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/client-proxy-group-types-explained#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "客户端里的手动选择、自动测速、故障转移和负载均衡分别怎么用",
+          "item": "https://jichangbianli.org/articles/client-proxy-group-types-explained"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/client-proxy-group-types-explained#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么我在手动选择组里选了节点 A，却依然被自动切回了节点 B？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这种情况最常见的原因是你修改的并不是实际生效的那个分组。打开客户端的连接监控列表，看目标请求经过的完整代理链条：顶层业务组可能指向了某个 url-test 子组，而你刚才只点击了另一处无关的分组。此外，部分客户端在开启配置热更新或定时拉取订阅覆盖后，若未保存本地持久化选择，也会把当前指针重置回订阅文件默认的第一项，需要检查客户端的“记忆上次选择”开关是否已开启。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "自动测速的 tolerance 参数调成零会更快吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "把 tolerance 设为零并不会带来体感上的提速，反而容易制造频繁断流。真实公网链路存在正常的瞬时波动，两条线路在探测时往往只相差几毫秒到十几毫秒。如果容差为零，每次周期探测都可能因为微小的偶然起伏触发换线，正在加载的图片、视频分片或已经建立的接口请求被迫重新握手。合理做法是留出足够缓冲空间，只有新节点明显优于当前节点时才允许切换，这样整体浏览流畅度反而更稳。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "fallback 和 url-test 到底哪一个更适合放在主力日常组？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你更看重全天连接不断线、少弹验证以及远程工具稳如磐石，建议把主力日常组设为分地区的 fallback，并将平时口碑最稳的一两条节点排在前面。fallback 不会因为几毫秒的抖动就贸然换线，只有在主力节点连续探测超时或被阻断时才自动接管。相反，如果你平时只看公开资讯、没有需要维持固定出口的登录会话，且所处网络波动较大，那么放宽容差后的 url-test 能帮你更早避开拥堵线路。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启 load-balance 负载均衡后，单线程下载速度会翻倍吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常不会。单线程下载只建立一条 TCP 连接，而负载均衡是按连接维度分配出口的，因此这条连接自始至终只会被分给某一个节点，上限依然取决于该单节点的承载能力。只有当下载器发起多线程分片请求、浏览器同时加载几十个静态资源或包管理器并发拉取大量依赖时，多条连接才会被分散到不同出口，从而体现出聚合吞吐的效果。若只是单文件顺序传输，固定选一条稳定节点更实在。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么策略组显示所有节点超时，但手动点测速按钮又恢复正常？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这往往与后台测速 URL 或并发上限有关。部分公共网络或路由环境对某一个探测域名存在偶发丢包、劫持或 TLS 握手超时，而客户端内建的批量并发测速同时发出几十个请求，更容易触发本地路由器连接数限制或上游节点防扫描策略。手动单点测试时并发只有一，自然更容易返回结果。你可以尝试把探测地址换为同样返回 204 状态码的稳定地址，并适当调大探测间隔与超时阈值。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机端把策略组全部改成 select 真的能明显省电吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "确实能减少相当一部分无效唤醒。Android 和 iOS 对后台网络活动非常敏感，如果配置文件里挂了五六个带自动测速的策略组，哪怕屏幕关闭、只有少数后台推送走过匹配流量，内核仍会被周期性定时器唤起向大量节点发包探测，导致射频模块无法深度休眠。将日常组精简为 select 或仅保留一个开启了 lazy: true 且拉长周期的 fallback 组，对改善待机续航与减少机身发热非常有帮助。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我在规则文件里自己写了策略组，为什么订阅一更新就全没了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是订阅管理机制决定的：远端订阅每次刷新都会下载一份完整的新配置覆盖本地缓存，直接手改缓存文件里的 proxy-groups 必然会在下次更新时丢失。正确的持久化方法是在客户端里使用“覆写（Override/Mixin/Script）”或本地扩展规则功能，把自定义策略组、参数调优以及规则映射写在独立脚本或覆写段落里。这样订阅节点列表更新时，你的策略组结构与参数依然能够自动合并保留。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "策略组里可以同时包含 DIRECT 直连和节点吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "语法上完全允许，而且很多常用分组确实会把 DIRECT 放进候选项里，方便你在某些站点风控或排查网络问题时一键临时直连。但要特别注意不要把 DIRECT 放进 url-test 自动测速组里。因为直连访问测速目标如果恰好畅通且耗时极短，自动测速很可能会一直选中 DIRECT，结果导致原本需要经由代理访问的国外服务也被切回本地直连而打不开。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么修改了策略组节点后，正在打开的网页好像还在走旧节点？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "多数客户端默认不会在切换策略组瞬间强行掐断所有已有长连接，这样设计是为了避免你切换浏览出口时把正在进行的视频通话、文件上传或 SSH 会话一起打断。因此，浏览器复用旧的 HTTP/2 或 HTTP/3 长连接时，流量仍会继续经由旧出口发送，直到该连接自然关闭或你手动刷新。如果希望立即生效，可以在客户端的连接列表里关闭对应域名或点击“断开已有连接”，再重新发起访问即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "订阅里几十个策略组看着眼花缭乱，新手应该精简到几个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "对于绝大多数日常用户，保留四到六个语义清晰的顶层 select 分组就已经绰绰有余，例如总出口、日常浏览、工作开发、流媒体区域、微软或系统服务直连兜底以及广告拦截开关。分组过细不仅不会自动提升访问速度，反而会大幅增加健康检查次数、拉高维护心智负担，一旦某个冷门站点归类错误，排查起来也更费时。先把主干分组用顺，有明确固定地区需求时再按需拆分即可。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">策略组详解</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">客户端里的手动选择、自动测速、故障转移和负载均衡分别怎么用</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">导入订阅后，客户端左侧常见的四个分组并不是装饰按钮，而是决定流量如何挑选出口的核心调度器。理解它们的触发时机、探测成本与会话粘性，才能既稳住登录态，又避免无意义的流量消耗。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 把决策权完全交给人工，适合对出口归属地和会话连续性敏感的场景，如银行、账号后台与长期在线工具。</li>
+          <li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code> 按探测周期自动切向响应更快的节点，但若容差 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tolerance</code> 设得过小，容易在两条相近线路间频繁横跳。</li>
+          <li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code> 只在前序节点连续探测失败时才顺延切换，比自动测速更克制，兼顾灾备能力和 IP 稳定性。</li>
+          <li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">load-balance</code> 会把并发连接分散到多个出口，适合无状态的批量抓取或资源下载，但容易触发多地登录风控。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">四种策略组的底层调度逻辑究竟差在哪里</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在支持规则内核的常见客户端里，策略组（Proxy Group）本质上是一张动态路由指针：分流规则负责判断某条域名或 IP 要不要走代理，策略组则负责从一堆候选节点中选出真正负责转发的那一个。很多人遇到网页偶尔掉线或账号要求重新验证，根源往往不是线路断了，而是选错了调度器。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果把节点比作多条收费车道，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 就像司机亲自决定一直走三号车道，除非自己动手打方向盘，否则车道再拥挤也不会自动换道。<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code> 则是每隔几分钟派人去各车道跑一圈，谁用时最短就把整队车挪过去。<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code> 更保守，只认列表里的第一顺位，只有确认第一条彻底堵死无法通行，才会启用第二条。至于 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">load-balance</code>，它会把同时发出的请求拆散到不同车道里并行通行，追求总体吞吐而非单车路线一致。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么测速数字好看，实际体验却反而变卡</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">自动测速依赖 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url</code> 字段发起轻量 HTTP 请求（常见的 204 探测地址），测量的是单次往返握手耗时，而不是长连接下载时的抖动与丢包情况。若某节点在探测瞬间刚好空闲，便会抢占当前出口；几秒后高峰拥堵，连接已被建立并卡住，客户端却还要等下一个 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">interval</code> 周期才能发现异常。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">健康检查参数如何悄悄吃掉你的后台流量与电量</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不少人为了追求所谓的实时最优，把测速间隔 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">interval</code> 改到几十秒，甚至给十几个业务分组分别挂上独立探测。事实上，内核对每个活跃策略组都会并发向其下属所有节点发送 HTTP 头部请求。假设列表里有五十个节点，每个分组每三分钟探测一轮，一天下来就会产生数万次微小握手，既浪费移动端流量套餐，也让手机在锁屏待机时无法彻底进入低功耗休眠。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">控制探测开销的关键参数有三个：<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">interval</code> 决定两次检查的间隔，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">lazy</code> 决定没有流量经过该组时是否暂停测速，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tolerance</code> 则定义了新节点必须比当前节点快多少毫秒才值得切换。日常使用中把 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">lazy</code> 保持为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">true</code>，并将间隔放宽到五至十分钟，通常既能避开彻底失效的节点，又不会让后台持续发热。</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>proxy-groups:
+  - name: 常用出口
+    type: select
+    proxies:
+      - 故障转移
+      - 自动选快
+      - 手动备用节点A
+
+  - name: 自动选快
+    type: url-test
+    url: https://www.gstatic.com/generate_204
+    interval: 600
+    tolerance: 80
+    lazy: true
+    proxies:
+      - 节点A
+      - 节点B
+      - 节点C
+
+  - name: 故障转移
+    type: fallback
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    lazy: true
+    proxies:
+      - 节点A
+      - 节点B</code></pre></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 1：四种核心策略组的调度机制、消耗与稳定性对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">策略组类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">切换触发条件</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">后台探测消耗</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">出口 IP 连续性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型适用场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手动选择 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅在人工点击更改时切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无额外自动探测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高（始终固定所选节点）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">银行、账号后台、需要固定区域的长期会话</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自动测速 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">定期探测后切向更快节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中高（随节点数与周期增长）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中低（易因波动跨节点切换）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普通网页浏览、对地区固定不敏感的临时访问</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">故障转移 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅当排前节点探测失败时顺延</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等（支持 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">lazy</code> 降频）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高（主力正常时不发生跳变）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常主力上网、长连接通话与远程协作</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">负载均衡-轮询 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">round-robin</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">每条新连接按顺序轮换分配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等（仍需健康检查剔除坏点）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低（同页面资源可能分属多IP）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无登录态的并发资源拉取、分片镜像下载</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">负载均衡-哈希 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">consistent-hashing</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按目标地址哈希固定映射出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等（节点增减时重哈希）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中高（同域名通常落同一节点）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多目标并行访问且希望兼顾一定会话粘性</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：实际后台探测流量还取决于节点总数、测速 URL 响应体大小及 `lazy` 开关状态；以上为机制层面的定性对比。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">嵌套组合玩法：用顶层手动选择兜住自动策略</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">单靠一种策略组很难覆盖全天所有需求。更成熟的订阅模板通常采用两层甚至三层嵌套结构：最顶层的业务分组（例如日常浏览、开发文档、流媒体或办公软件）统一使用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 类型，而它内部的候选项除了具体地域节点之外，还包含若干隐藏或置底的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code> 子组。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">这样布置的好处非常直接。平时你可以把顶层指向故障转移组，享受无感灾备；一旦某天需要排查特定地区的内容差异，只需点开手动菜单锁定具体地区节点，不必去改动底层 YAML 或等待测速刷新。需要注意的是，嵌套时切忌造成循环引用——比如让甲组包含乙组、乙组又引用甲组，内核校验阶段会直接报错拒载配置。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6"><span class="font-bold text-[#2E2A27] mr-1">关于节点排序的重要细节：</span><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code> 策略严格依赖你在配置文件里书写的先后顺序，它并不关心谁的延迟最低，只会忠实地从上往下找第一个可连通的节点。如果你希望平时优先走某条高质量主力线路，务必把它排在列表第一行，而不是等它排在末尾才埋怨客户端没有选中它。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">分区域子组与全局混合组的取舍</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果把全球各地节点塞进同一个自动测速组，客户端很可能把欧洲、亚洲、北美线路放在一起比谁快，导致出口国家随网络波动乱跳。正确做法是先按地区拆分 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code> 子组，再让顶层 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 指向特定地区子组，这样哪怕自动切换，出口 IP 的归属区域也保持一致。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">负载均衡的两类哈希算法与风控红线</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">很多教程只说负载均衡可以叠加多条线路带宽，却忽略了它内部截然不同的分配策略。常见内核支持 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">round-robin</code>（轮询）和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">consistent-hashing</code>（一致性哈希）两种模式。前者是纯粹按请求顺序挨个派发：第一张图片走甲节点，第二张脚本走乙节点，第三方网站在服务端会看到同一会话在几秒钟内切换了多个公网地址。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">因此，一旦在社交账号、支付结算、云端控制台或启用了设备指纹检测的平台上误开轮询式负载均衡，极易触发异地异常登录保护甚至临时冻结。相对而言，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">consistent-hashing</code> 会根据目标域名或地址计算固定映射，让同一网站的连续请求尽量落在同一个出口上，但在多节点增减时依然会产生重新映射。除非你明确面对的是公开静态资源下载、无登录态的并发拉取或容器镜像同步，否则普通桌面用户完全没必要开启负载均衡。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>下载公开大文件或拉取多片资源时，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">round-robin</code> 可降低单节点瞬时拥塞。</li><li>访问多域名混合站点且希望同一站点保持出口一致，优先考虑 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">consistent-hashing</code>。</li><li>涉及身份凭证、双因素认证或长期保持的 WebSocket 会话，务必改回 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 或固定地区的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code>。</li><li>若使用客户端自带的订阅转换功能，留意远程模板是否默认把负载均衡写进了总出口组，必要时自行审阅生成后的规则；有关转换安全可参考站内私有化部署说明。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 2：常见业务场景的策略组选型与关键参数建议</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">日常场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐组合结构</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">`lazy` 建议</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">`tolerance` 取值思路</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要避坑提醒</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主力网页与文档检索</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">顶层 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 嵌套分地区 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">true</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设置适中容差，减少微小波动换线</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切忌把跨洲节点混入同一个测速组</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SSH、远程桌面与长连接</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分地区 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code> 或固定 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">true</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不适用（仅故障时切换）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免自动测速中途切线导致会话断连</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">账号管理与支付结算</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">人工 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 锁定单一固定节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无探测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不适用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严禁挂入轮询负载均衡以防风控拦截</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">命令行与容器镜像拉取</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固定 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需开启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偏宽松，优先连接稳定性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">若命令行不走代理，需先排查代理模式设置</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">移动设备省电待机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精简 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 为主，少开多组测速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">必须开启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">适当拉长 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">interval</code> 周期</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分组越多后台唤醒越频，续航衰减越明显</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：策略组配置仅决定出站节点挑选逻辑，不替代客户端本身的流量接管模式（系统代理或虚拟网卡）。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">日常排查：策略组切换异常时的四步自检顺序</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">遇到“明明手动点了某节点，流量却还是从另一条路走”或者“每隔几分钟页面就重载失败”，先别急着重装软件或删订阅。按照以下顺序逐层核对，通常两分钟内就能定位真正的原因。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>确认命中的究竟是哪条分流规则：打开客户端的连接面板（Connections），查看目标域名的 Rule 与 Chain 两列。如果命中了业务子分组而不是总分组，光切换总分组是不会生效的。</li><li>检查当前运行模式是否为规则模式（Rule）：处于全局模式（Global）时，只有 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GLOBAL</code> 指针生效，其余精细策略组全部被跳过；处于直连模式时则完全不经过任何策略组。</li><li>观察子组是否被频繁重测触发换线：查看内核日志里是否有大量连续的 URL-Test 切换提示。若确实如此，把 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tolerance</code> 适当调高，或临时将业务组改回单节点 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 验证。</li><li>核对探测地址本身是否被拦截或超时：有些网络环境无法直连默认的 204 测速网址，导致 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code> 和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code> 把其实正常的节点误判为不可用，此时换用可达的轻量状态探测地址即可恢复。</li></ol></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/tun-mode-vs-system-proxy-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">系统代理与TUN虚拟网卡模式有什么区别</a>、<a href="/articles/per-app-split-tunneling-setup" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Windows、macOS与Android分应用绕过实操</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜各平台客户端指引</a>。实际部署或排查阶段也可延伸参考 <a href="/articles/subconverter-self-hosted-subscription-security-guide-2026" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Subconverter 私有化部署与订阅安全指南</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我在手动选择组里选了节点 A，却依然被自动切回了节点 B？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这种情况最常见的原因是你修改的并不是实际生效的那个分组。打开客户端的连接监控列表，看目标请求经过的完整代理链条：顶层业务组可能指向了某个 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code> 子组，而你刚才只点击了另一处无关的分组。此外，部分客户端在开启配置热更新或定时拉取订阅覆盖后，若未保存本地持久化选择，也会把当前指针重置回订阅文件默认的第一项，需要检查客户端的“记忆上次选择”开关是否已开启。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>自动测速的 tolerance 参数调成零会更快吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">把 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tolerance</code> 设为零并不会带来体感上的提速，反而容易制造频繁断流。真实公网链路存在正常的瞬时波动，两条线路在探测时往往只相差几毫秒到十几毫秒。如果容差为零，每次周期探测都可能因为微小的偶然起伏触发换线，正在加载的图片、视频分片或已经建立的接口请求被迫重新握手。合理做法是留出足够缓冲空间，只有新节点明显优于当前节点时才允许切换，这样整体浏览流畅度反而更稳。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>fallback 和 url-test 到底哪一个更适合放在主力日常组？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你更看重全天连接不断线、少弹验证以及远程工具稳如磐石，建议把主力日常组设为分地区的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code>，并将平时口碑最稳的一两条节点排在前面。<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code> 不会因为几毫秒的抖动就贸然换线，只有在主力节点连续探测超时或被阻断时才自动接管。相反，如果你平时只看公开资讯、没有需要维持固定出口的登录会话，且所处网络波动较大，那么放宽容差后的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code> 能帮你更早避开拥堵线路。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启 load-balance 负载均衡后，单线程下载速度会翻倍吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常不会。单线程下载只建立一条 TCP 连接，而负载均衡是按连接维度分配出口的，因此这条连接自始至终只会被分给某一个节点，上限依然取决于该单节点的承载能力。只有当下载器发起多线程分片请求、浏览器同时加载几十个静态资源或包管理器并发拉取大量依赖时，多条连接才会被分散到不同出口，从而体现出聚合吞吐的效果。若只是单文件顺序传输，固定选一条稳定节点更实在。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么策略组显示所有节点超时，但手动点测速按钮又恢复正常？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这往往与后台测速 URL 或并发上限有关。部分公共网络或路由环境对某一个探测域名存在偶发丢包、劫持或 TLS 握手超时，而客户端内建的批量并发测速同时发出几十个请求，更容易触发本地路由器连接数限制或上游节点防扫描策略。手动单点测试时并发只有一，自然更容易返回结果。你可以尝试把探测地址换为同样返回 204 状态码的稳定地址，并适当调大探测间隔与超时阈值。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机端把策略组全部改成 select 真的能明显省电吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">确实能减少相当一部分无效唤醒。Android 和 iOS 对后台网络活动非常敏感，如果配置文件里挂了五六个带自动测速的策略组，哪怕屏幕关闭、只有少数后台推送走过匹配流量，内核仍会被周期性定时器唤起向大量节点发包探测，导致射频模块无法深度休眠。将日常组精简为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 或仅保留一个开启了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">lazy: true</code> 且拉长周期的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code> 组，对改善待机续航与减少机身发热非常有帮助。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我在规则文件里自己写了策略组，为什么订阅一更新就全没了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是订阅管理机制决定的：远端订阅每次刷新都会下载一份完整的新配置覆盖本地缓存，直接手改缓存文件里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy-groups</code> 必然会在下次更新时丢失。正确的持久化方法是在客户端里使用“覆写（Override/Mixin/Script）”或本地扩展规则功能，把自定义策略组、参数调优以及规则映射写在独立脚本或覆写段落里。这样订阅节点列表更新时，你的策略组结构与参数依然能够自动合并保留。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>策略组里可以同时包含 DIRECT 直连和节点吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">语法上完全允许，而且很多常用分组确实会把 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DIRECT</code> 放进候选项里，方便你在某些站点风控或排查网络问题时一键临时直连。但要特别注意不要把 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DIRECT</code> 放进 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code> 自动测速组里。因为直连访问测速目标如果恰好畅通且耗时极短，自动测速很可能会一直选中 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DIRECT</code>，结果导致原本需要经由代理访问的国外服务也被切回本地直连而打不开。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么修改了策略组节点后，正在打开的网页好像还在走旧节点？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">多数客户端默认不会在切换策略组瞬间强行掐断所有已有长连接，这样设计是为了避免你切换浏览出口时把正在进行的视频通话、文件上传或 SSH 会话一起打断。因此，浏览器复用旧的 HTTP/2 或 HTTP/3 长连接时，流量仍会继续经由旧出口发送，直到该连接自然关闭或你手动刷新。如果希望立即生效，可以在客户端的连接列表里关闭对应域名或点击“断开已有连接”，再重新发起访问即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>订阅里几十个策略组看着眼花缭乱，新手应该精简到几个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">对于绝大多数日常用户，保留四到六个语义清晰的顶层 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 分组就已经绰绰有余，例如总出口、日常浏览、工作开发、流媒体区域、微软或系统服务直连兜底以及广告拦截开关。分组过细不仅不会自动提升访问速度，反而会大幅增加健康检查次数、拉高维护心智负担，一旦某个冷门站点归类错误，排查起来也更费时。先把主干分组用顺，有明确固定地区需求时再按需拆分即可。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tun-mode-vs-system-proxy-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">系统代理与TUN虚拟网卡模式有什么区别</a>
+            <span class="text-xs text-[#6B6560] block mt-1">策略组决定节点挑选，接管模式决定哪些应用能进入策略组；继续对比系统代理与 TUN 差异。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/per-app-split-tunneling-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows、macOS与Android分应用绕过实操</a>
+            <span class="text-xs text-[#6B6560] block mt-1">希望国内应用彻底绕开代理规则与策略组时，可查阅各平台分应用实操。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜各平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按 Windows、macOS、iOS、Android 与路由器选择对应客户端入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subconverter-self-hosted-subscription-security-guide-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Subconverter 私有化部署与订阅安全指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">自定义策略组模板若涉及在线转换服务，务必关注订阅泄漏风险与私有化方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">刚开始接触订阅导入与规则切换的新手可从完整起步流程看起。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到节点报错、异常计费或配置失效时，可先对照高频排障清单。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ios-vpn-disconnect-sleep-issue" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPhone息屏或切Wi-Fi时VPN反复重连：按需连接（On Demand）与低数据模式</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

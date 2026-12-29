@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鸿蒙与原生鸿蒙NEXT代理兼容现状：差异边界与路由器替代方案</title>
+  <meta name="description" content="客观梳理旧版兼容层鸿蒙与纯血原生鸿蒙在代理客户端支持上的根本分界，说明现阶段应用上架与协议适配边界（待官方商店/生态更新），并详细介绍家庭旁路由、便携旅行路由器与局域网手动代理等稳妥过渡方案。" />
+  <meta name="keywords" content="鸿蒙系统代理兼容性, HarmonyOS NEXT代理方案, 原生鸿蒙APK兼容差异, 旁路由接管手机流量, 鸿蒙Wi-Fi手动代理" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/harmonyos-next-compatibility-status" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="鸿蒙与原生鸿蒙NEXT代理兼容现状：差异边界与路由器替代方案" />
+  <meta property="og:description" content="客观梳理旧版兼容层鸿蒙与纯血原生鸿蒙在代理客户端支持上的根本分界，说明现阶段应用上架与协议适配边界（待官方商店/生态更新），并详细介绍家庭旁路由、便携旅行路由器与局域网手动代理等稳妥过渡方案。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/harmonyos-next-compatibility-status" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="鸿蒙与原生鸿蒙NEXT代理兼容现状：差异边界与路由器替代方案" />
+  <meta name="twitter:description" content="客观梳理旧版兼容层鸿蒙与纯血原生鸿蒙在代理客户端支持上的根本分界，说明现阶段应用上架与协议适配边界（待官方商店/生态更新），并详细介绍家庭旁路由、便携旅行路由器与局域网手动代理等稳妥过渡方案。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/harmonyos-next-compatibility-status#article",
+      "headline": "HarmonyOS与HarmonyOS NEXT兼容现状：安卓兼容层差异与替代方案",
+      "description": "客观梳理旧版兼容层鸿蒙与纯血原生鸿蒙在代理客户端支持上的根本分界，说明现阶段应用上架与协议适配边界（待官方商店/生态更新），并详细介绍家庭旁路由、便携旅行路由器与局域网手动代理等稳妥过渡方案。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/harmonyos-next-compatibility-status",
+      "keywords": "鸿蒙系统代理兼容性, HarmonyOS NEXT代理方案, 原生鸿蒙APK兼容差异, 旁路由接管手机流量, 鸿蒙Wi-Fi手动代理",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/harmonyos-next-compatibility-status#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "HarmonyOS与HarmonyOS NEXT兼容现状：安卓兼容层差异与替代方案",
+          "item": "https://jichangbianli.org/articles/harmonyos-next-compatibility-status"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/harmonyos-next-compatibility-status#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "怎么一秒确认我手里的华为手机是HarmonyOS 4还是HarmonyOS NEXT？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "进入手机“设置 -> 关于手机”，直接查看“HarmonyOS版本”一栏的数字与后缀。HarmonyOS 2、3、4系列依然保留安卓应用兼容层，能够识别并安装常规APK文件；而版本号跨入HarmonyOS NEXT（5.0及后续纯血原生序列）后，系统架构已不再直接兼容传统安卓安装包。升级弹窗通常也会明确提醒部分第三方旧应用可能暂时无法继续使用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "HarmonyOS NEXT现在到底有没有好用的官方商店代理客户端？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "原生鸿蒙生态下的工具软件处于持续迭代与审核更新之中，具体有哪些正规客户端完成上架、兼容哪些协议以及后台保活表现如何，都需要待官方商店/生态更新后才能给出确切结论。现阶段不建议轻信社交媒体上各种不明来源的“神秘下载链接”或“破解安装包”，如果当下有刚性使用需求，优先通过路由器层或备用机解决会稳妥得多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我在HarmonyOS 4上装的代理软件一锁屏过几分钟就断开了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这通常是手机厂商较为激进的省电与后台清理策略引起的，和协议本身好坏关系不大。你可以在“设置 -> 应用和服务 -> 应用启动管理”里找到该代理客户端，把“自动管理”关掉，手动打开允许自启动、允许关联启动和允许后台活动三项开关，再顺手进入多任务卡片把它下拉锁定。处理完毕后，锁屏断流频率通常会显著下降。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启纯净模式后提示拦截代理安装包，强行关闭会不会有安全风险？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "纯净模式本意是防止普通用户误装来历不明的恶意软件。如果你确实是从可信开源项目的官方发布页下载的安装包，且核对过开发者与文件校验值，在安装阶段按系统提示完成单次安全验证即可，没必要永久彻底关闭系统防护。真正高风险的反而是从网盘群聊、二手转发链接或不明广告站下载被二次打包过的“魔改客户端”。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用Wi-Fi手动填电脑局域网代理IP后，为什么网页能开但个别聊天或视频App没走代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "操作系统Wi-Fi里的手动代理开关本质上只是一个“建议通告”，只有遵循系统代理接口的浏览器和常规HTTP库会乖乖听话；许多原生App为了抗劫持或传输效率会自己建立直连TCP/UDP连接，直接绕开这个设置。如果确实需要全流量无差别接管，还是应当使用具备底层转发能力的网关设备或原生VPN框架。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "家庭路由器开启旁路由模式给鸿蒙手机用，会不会拖慢其他家人的正常上网？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果把全屋所有设备的默认网关都强行指向旁路由，一旦旁路由维护重启就会影响全家断网。更友好的做法是保持主路由正常为家人分配DHCP和默认网关，仅把你自己鸿蒙手机、平板和工作电脑的静态IP网关指向旁路由，或者在支持策略路由的系统里按域名精细分流国内直连流量，这样既不影响家人追剧，自己用起来也安静稳定。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "出差把HarmonyOS NEXT手机连上便携旅行路由器，是不是就什么都不用设了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "基本可以做到手机零配置。你只需要提前在便携路由器里导入并验证好分流配置，到了酒店或咖啡馆后让便携路由桥接当地Wi-Fi或插上网线，鸿蒙手机和平板直接连接便携路由发射出的专属无线网就能正常按照路由规则联网。唯一需要留意的是，酒店如果带有网页登录认证门户，先完成认证再启用转发策略即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "听说网上传的“安卓容器/模拟器套壳”能在NEXT上跑老代理APK，靠谱吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "即便某些兼容容器能勉强启动常规应用界面，底层网络代理最关键的虚拟网卡（TUN/VpnService）接管能力在受限沙盒里通常无法完整打通，往往只能勉强做单应用内部调试，达不到系统级稳定分流的效果。再加上额外运行一层容器本身耗电发热都不低，且第三方非官方容器存在安全隐患，现阶段并不推荐作为主力日常方案。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "给鸿蒙手机开代理时，华为的“多屏协同”或“超级终端”会不会失灵？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "多屏协同、畅连和碰一碰分享依赖蓝牙发现与近场点对点局域网通道。在使用HarmonyOS 4兼容层客户端时，如果勾选了全局接管且没有把私有网段（192.168.0.0/16、10.0.0.0/8等）以及本地设备服务排除在分流之外，偶尔会出现搜不到电脑或拖拽文件卡顿的情况。开启“绕过局域网”并把华为本地服务加入直连后通常就能恢复正常。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "打算双持一台旧手机专门给鸿蒙主力机当网络辅助，买什么配置最划算？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全不需要追求最新旗舰芯片。只要能稳定运行较新版本Android系统（建议Android 10及以上以保证现代TLS证书与内核兼容）、拥有4GB以上内存、电池健康没有鼓包且支持5GHz Wi-Fi频段，日常放在包里开热点或作为固定网关终端就绰绰有余。购入后记得定期更新系统安全补丁并精简上面装的无用软件。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">鸿蒙兼容现状</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">HarmonyOS与HarmonyOS NEXT兼容现状：安卓兼容层差异与替代方案</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">换了华为手机后还能不能照旧装APK代理工具？答案取决于你手上的系统究竟停留在HarmonyOS 4及以下，还是已经升到了纯血HarmonyOS NEXT。下面不吹不黑，把真实支持边界和当下可落地的替代方案一次说清。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>HarmonyOS 2/3/4仍保留AOSP安卓兼容层，主流Android APK客户端基本可沿用；HarmonyOS NEXT则不再直接安装传统APK。</li>
+          <li>原生鸿蒙生态的代理客户端、协议覆盖与商店上架进度仍在持续变化，具体可用范围需以待官方商店/生态更新的实际发布为准。</li>
+          <li>不管手机端系统如何迭代，把分流能力上移到家庭旁路由或随身便携路由器，是当下最不挑终端设备的兜底解法。</li>
+          <li>手动填入Wi-Fi HTTP代理仅对遵守系统设置的HTTP/HTTPS请求有效，无法完整接管UDP或部分自带网络栈的原生应用。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">先辨明版本：兼容层与纯血架构的根本分界</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>系统确认入口：打开手机“设置 -&gt; 关于手机”，先核实当前版本号是否属于NEXT大版本序列，再决定采用哪套方案。</li><li>兼容层版本特征：仍可安装APK并看到“允许创建VPN连接”弹窗，排障重点放在后台电池白名单和分应用策略。</li><li>原生NEXT特征：只面向原生应用包体系运行，网络代理类工具必须等原生框架及生态开发者完成适配与审核上架。</li><li>跨国出行差异：如果你需要长期稳定依赖特定海外服务与移动应用生态，升级前务必结合自身刚需审慎评估时机。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">现阶段支持边界：坦诚看待原生生态演进</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">每次新系统引发兼容焦虑时，总会出现打着“鸿蒙专版”“免越狱解锁”旗号的仿冒应用或钓鱼教程。请勿向未知网站提交订阅链接、账号密码，也不要随意安装要求过度通讯录或无障碍权限的来历不明软件。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为何网络代理工具在新系统上的适配通常慢于普通软件</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同鸿蒙系统版本与常见客户端生态兼容性边界对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">系统分支与环境</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">传统APK安装</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">代理能力实现路径</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要限制与注意事项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">当前稳妥策略</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HarmonyOS 2/3/4（常规国内版）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持（保留AOSP兼容层）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可直接运行主流Android客户端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需手动放宽后台电池管理与纯净模式拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">选正规开源版APK并锁好后台白名单</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HarmonyOS 4出海/旧EMUI机型</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">沿用Android VpnService架构</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分旧设备需关注系统安全补丁与证书更新</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按普通Android机规范维护即可</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HarmonyOS NEXT（原生鸿蒙）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不支持直接安装APK</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需原生适配客户端（待官方商店/生态更新）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不能套用旧安卓工具或非官方转制方案</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先以旁路由、便携路由或备用机兜底</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">鸿蒙平板（旧版兼容层）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主流Android客户端大屏兼容运行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分屏或横屏时部分旧版界面排版略显粗糙</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">选用精简界面工具并关闭多余插件</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">鸿蒙生态办公电脑协同场景</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视具体系统而定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多屏协同本身走局域网本地连接</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开代理时注意别把私有网段与本地发现误转发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确保规则内完整放行LAN与local地址</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">HarmonyOS NEXT相关原生网络扩展与应用上架进度变化较快，本文不作未核实承诺，请以待官方商店/生态更新的实况为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">最稳妥的替代思路：把代理能力上移到网络层</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>家庭或宿舍固定场景首选旁路由：用一台低功耗小主机或支持开源固件的路由器作为局域网网关，按终端IP或域名策略实现无感分流，既省电又不占手机后台内存。</li><li>差旅通勤可配一台便携旅行路由器：机身小巧、用充电宝就能供电，住酒店时连接房间网线或桥接酒店Wi-Fi，手机和笔记本连上自己的便携热点即可统一上网。</li><li>电脑临时开热点或中转代理：在办公室已有Windows或Mac主力机运行代理的情况下，把电脑端作为局域网HTTP代理出口，供同一Wi-Fi下的鸿蒙手机临时查阅海外资料。</li><li>多设备党保留一台备用机：如果高频外出且必须使用移动蜂窝网络，准备一台轻便的旧款Android或iOS终端负责外勤热点或专属海外应用登录，成本往往比反复折腾兼容性更低。</li></ol></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">局域网Wi-Fi手动代理怎么设、局限在哪</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">遇到局域网填完IP仍不通时先查什么</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">HarmonyOS NEXT及受限终端的五种替代联网方案权衡</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">替代方案</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">覆盖协议范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">移动出行可用性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">部署难度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型短板</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家庭旁路由透明网关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP/UDP/DNS全面覆盖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限家庭或宿舍Wi-Fi内</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偏高，需配置网关与分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">出门离开局域网即失效</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">便携旅行路由器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完整接管路由器下所有终端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较强，适合酒店与差旅</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，需带额外小硬件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需单独供电且依赖上游网络</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电脑共享Wi-Fi手动代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主要覆盖HTTP/HTTPS流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限电脑旁同一局域网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低，无需手机装软件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP与部分原生应用不走代理</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">备用Android/iOS终端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">随客户端能力完整覆盖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极强，蜂窝网络随时可用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，独立维护一套即可</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需多带一台设备与维护电量</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">桌面端远程协作/云开发环境</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局限在浏览器或远端桌面内</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，依赖稳定基础网速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，按需搭建</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不适合高频本地视频与日常刷屏</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">对绝大多数日常双栖用户而言，“家里旁路由+外出备用机或便携路由”是最省心的组合。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">面向未来升级与日常工作的实用避坑建议</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先盘点刚需依赖清单：列出每天离不开的科研数据库、代码托管、海外文档及社交工具，确认它们在原生生态或网页端是否都有可用替代。</li><li>提前备份既有配置与订阅：不管是否升级，养成定期把分流规则、节点备份和重要账号验证方式存在离线安全位置的习惯。</li><li>留意官方生态与开发动态：围绕HarmonyOS NEXT的VPN相关框架及合规应用进展，建议只采信官方渠道与可信开源社区的一手公告，待官方商店/生态更新后再做迁移。</li><li>区分娱乐消费与生产力网络：把高敏感工作账号、高频海外检索与日常国内生活软件分离开来，哪怕未来更换手机品牌也不会打乱整体工作流。</li></ul>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/old-android-phones-lightweight-client" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">低配旧手机跑轻量代理防闪退教程</a>、<a href="/articles/surge-macos-ios-advanced-workflow" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Surge规则管理与抓包排障入门</a>、<a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">按操作系统分类的客户端指引库</a>。实际部署或排查阶段也可延伸参考 <a href="/articles/2026-airport-ladder-dev-research-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">科研检索与开发工具网络加速选型</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么一秒确认我手里的华为手机是HarmonyOS 4还是HarmonyOS NEXT？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">进入手机“设置 -&gt; 关于手机”，直接查看“HarmonyOS版本”一栏的数字与后缀。HarmonyOS 2、3、4系列依然保留安卓应用兼容层，能够识别并安装常规APK文件；而版本号跨入HarmonyOS NEXT（5.0及后续纯血原生序列）后，系统架构已不再直接兼容传统安卓安装包。升级弹窗通常也会明确提醒部分第三方旧应用可能暂时无法继续使用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>HarmonyOS NEXT现在到底有没有好用的官方商店代理客户端？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">原生鸿蒙生态下的工具软件处于持续迭代与审核更新之中，具体有哪些正规客户端完成上架、兼容哪些协议以及后台保活表现如何，都需要待官方商店/生态更新后才能给出确切结论。现阶段不建议轻信社交媒体上各种不明来源的“神秘下载链接”或“破解安装包”，如果当下有刚性使用需求，优先通过路由器层或备用机解决会稳妥得多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我在HarmonyOS 4上装的代理软件一锁屏过几分钟就断开了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这通常是手机厂商较为激进的省电与后台清理策略引起的，和协议本身好坏关系不大。你可以在“设置 -&gt; 应用和服务 -&gt; 应用启动管理”里找到该代理客户端，把“自动管理”关掉，手动打开允许自启动、允许关联启动和允许后台活动三项开关，再顺手进入多任务卡片把它下拉锁定。处理完毕后，锁屏断流频率通常会显著下降。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启纯净模式后提示拦截代理安装包，强行关闭会不会有安全风险？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">纯净模式本意是防止普通用户误装来历不明的恶意软件。如果你确实是从可信开源项目的官方发布页下载的安装包，且核对过开发者与文件校验值，在安装阶段按系统提示完成单次安全验证即可，没必要永久彻底关闭系统防护。真正高风险的反而是从网盘群聊、二手转发链接或不明广告站下载被二次打包过的“魔改客户端”。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用Wi-Fi手动填电脑局域网代理IP后，为什么网页能开但个别聊天或视频App没走代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">操作系统Wi-Fi里的手动代理开关本质上只是一个“建议通告”，只有遵循系统代理接口的浏览器和常规HTTP库会乖乖听话；许多原生App为了抗劫持或传输效率会自己建立直连TCP/UDP连接，直接绕开这个设置。如果确实需要全流量无差别接管，还是应当使用具备底层转发能力的网关设备或原生VPN框架。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>家庭路由器开启旁路由模式给鸿蒙手机用，会不会拖慢其他家人的正常上网？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果把全屋所有设备的默认网关都强行指向旁路由，一旦旁路由维护重启就会影响全家断网。更友好的做法是保持主路由正常为家人分配DHCP和默认网关，仅把你自己鸿蒙手机、平板和工作电脑的静态IP网关指向旁路由，或者在支持策略路由的系统里按域名精细分流国内直连流量，这样既不影响家人追剧，自己用起来也安静稳定。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>出差把HarmonyOS NEXT手机连上便携旅行路由器，是不是就什么都不用设了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">基本可以做到手机零配置。你只需要提前在便携路由器里导入并验证好分流配置，到了酒店或咖啡馆后让便携路由桥接当地Wi-Fi或插上网线，鸿蒙手机和平板直接连接便携路由发射出的专属无线网就能正常按照路由规则联网。唯一需要留意的是，酒店如果带有网页登录认证门户，先完成认证再启用转发策略即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>听说网上传的“安卓容器/模拟器套壳”能在NEXT上跑老代理APK，靠谱吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">即便某些兼容容器能勉强启动常规应用界面，底层网络代理最关键的虚拟网卡（TUN/VpnService）接管能力在受限沙盒里通常无法完整打通，往往只能勉强做单应用内部调试，达不到系统级稳定分流的效果。再加上额外运行一层容器本身耗电发热都不低，且第三方非官方容器存在安全隐患，现阶段并不推荐作为主力日常方案。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>给鸿蒙手机开代理时，华为的“多屏协同”或“超级终端”会不会失灵？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">多屏协同、畅连和碰一碰分享依赖蓝牙发现与近场点对点局域网通道。在使用HarmonyOS 4兼容层客户端时，如果勾选了全局接管且没有把私有网段（192.168.0.0/16、10.0.0.0/8等）以及本地设备服务排除在分流之外，偶尔会出现搜不到电脑或拖拽文件卡顿的情况。开启“绕过局域网”并把华为本地服务加入直连后通常就能恢复正常。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>打算双持一台旧手机专门给鸿蒙主力机当网络辅助，买什么配置最划算？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全不需要追求最新旗舰芯片。只要能稳定运行较新版本Android系统（建议Android 10及以上以保证现代TLS证书与内核兼容）、拥有4GB以上内存、电池健康没有鼓包且支持5GHz Wi-Fi频段，日常放在包里开热点或作为固定网关终端就绰绰有余。购入后记得定期更新系统安全补丁并精简上面装的无用软件。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/old-android-phones-lightweight-client" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">低配旧手机跑轻量代理防闪退教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">打算用手里闲置的2GB到4GB旧安卓机给鸿蒙主力当辅助热点时，这篇减负优化非常应景。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/surge-macos-ios-advanced-workflow" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Surge规则管理与抓包排障入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果你同时拥有苹果电脑或平板并想打造桌面端排障工作流，可了解Enhanced Mode的用法。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">按操作系统分类的客户端指引库</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要为家里Windows、macOS、iOS或路由器挑选对应工具时，可集中查阅。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-airport-ladder-dev-research-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">科研检索与开发工具网络加速选型</a>
+            <span class="text-xs text-[#6B6560] block mt-1">经常需要查学术文献、拉代码库和调接口的用户，可参考更稳妥的线路与场景选型逻辑。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">代理新手从订阅导入到分流的完整流程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果是第一次接触旁路由或想先搞懂订阅、策略组和分流规则的概念，建议从这里开始。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频连接故障、计费疑问与隐私核查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">碰到账号安全、套餐规则或客户端报错时，可先在高频问答区检索对应解法。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/chromeos-chromebook-proxy-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Chromebook在Linux容器与Android层配置代理：路径与局域网模式对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

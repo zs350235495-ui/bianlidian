@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>所有节点突然全部Timeout？60秒3条命令区分本地还是服务故障</title>
+  <meta name="description" content="节点列表里所有线路同时显示超时，先别急着反复重装软件或怀疑服务商跑路。用六十秒运行三条终端命令，依次核验公网连通性、订阅接口状态码与入口端口握手情况，清晰区分本地宽带故障、订阅失效与上游节点维护。" />
+  <meta name="keywords" content="节点全部超时怎么办, 所有节点显示Timeout, 本地断网排查, 订阅过期检查, curl连通性诊断" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/all-nodes-timeout-diagnosis" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="所有节点突然全部Timeout？60秒3条命令区分本地还是服务故障" />
+  <meta property="og:description" content="节点列表里所有线路同时显示超时，先别急着反复重装软件或怀疑服务商跑路。用六十秒运行三条终端命令，依次核验公网连通性、订阅接口状态码与入口端口握手情况，清晰区分本地宽带故障、订阅失效与上游节点维护。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/all-nodes-timeout-diagnosis" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="所有节点突然全部Timeout？60秒3条命令区分本地还是服务故障" />
+  <meta name="twitter:description" content="节点列表里所有线路同时显示超时，先别急着反复重装软件或怀疑服务商跑路。用六十秒运行三条终端命令，依次核验公网连通性、订阅接口状态码与入口端口握手情况，清晰区分本地宽带故障、订阅失效与上游节点维护。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/all-nodes-timeout-diagnosis#article",
+      "headline": "所有节点突然全部显示Timeout：快速区分本地断网、订阅过期与服务故障",
+      "description": "节点列表里所有线路同时显示超时，先别急着反复重装软件或怀疑服务商跑路。用六十秒运行三条终端命令，依次核验公网连通性、订阅接口状态码与入口端口握手情况，清晰区分本地宽带故障、订阅失效与上游节点维护。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/all-nodes-timeout-diagnosis",
+      "keywords": "节点全部超时怎么办, 所有节点显示Timeout, 本地断网排查, 订阅过期检查, curl连通性诊断",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/all-nodes-timeout-diagnosis#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "所有节点突然全部显示Timeout：快速区分本地断网、订阅过期与服务故障",
+          "item": "https://jichangbianli.org/articles/all-nodes-timeout-diagnosis"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/all-nodes-timeout-diagnosis#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "所有节点同时 Timeout，是不是意味着我的机场已经跑路了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "千万别立刻下这个结论。超过一半的集体超时最终查下来都是本机网络问题、路由器死机、酒店认证页没点确定、或者订阅流量正好用完。只有在手机热点和家庭宽带下都无法连上入口、订阅接口长期返回 404 且官方公告完全失声多日时，才需要把它当作高风险事件对待。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我点「更新订阅」能成功，可节点列表还是全部显示超时？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "订阅接口和实际代理入口往往托管在不同的服务器上。更新订阅成功只能证明你能访问面板或分发 CDN，却不代表代理入口端口畅通。这种情况很可能是入口服务器临时维护、账户额度已耗尽但面板仍下发了旧列表，或者本地宽带只针对节点入口 IP 做了限制。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在终端里跑 curl 测订阅地址时，为什么一定要加 --noproxy \"*\"？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果电脑里还残留着 http_proxy 环境变量，或者代理内核正处于半死不活的状态，curl 会傻傻地把探测请求再送回故障代理端口，结果测出来的全是被本地代理绊倒的假报错。加上 --noproxy \"*\" 可以强制命令走真实直连网卡，保证诊断结论干净准确。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机流量连不上节点，是不是必须先确认 APN 或运营商拦截？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "移动网络下先检查是否开了省流量模式、低电量后台限制，或者身处信号较弱的电梯地下室。同时尝试切换一次飞行模式刷新基站分配的 IP。如果换到其他运营商的朋友手机开热点就能顺畅连接，再判断是当前蜂窝运营商的出口路由对节点端口不太友好。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "节点列表里有好几个 0ms 或 -1ms 的提示，和 Timeout 有区别吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在不同客户端里，-1ms 或 Error 一般代表根本没有拿到有效回应，可能是域名解析失败、被防火墙直接拒连，也可能是测速超时提前终止。而 0ms 往往出现在异常本地回环或未实际发出测试包的状态下，二者都不代表高速，反而说明需要查看日志核实原因。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我的账户流量还剩一大半，为什么突然全线报错认证失败？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的原因是订阅令牌曾在网页后台被重新生成，或是不慎泄露后在服务端触发了安全重置；也有可能是你同时在手机、平板、电脑和软路由上登录，超过了套餐规定的最大在线设备数或 IP 数量上限。登录官方后台检查在线日志并重新导入最新订阅链接通常就能解决。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "重装客户端能治好「所有节点全部超时」吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数时候不能，反而会把本来清晰的报错现场破坏掉。除非你刚刚从极其古老的内核跨大版本迁移、或者确认核心二进制文件损坏，否则请先跑完三条定位命令。只有确诊是客户端进程崩溃或配置表损坏时，再考虑备份配置后干净重装。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么刚从家里带回公司就能连上，回到家又全红了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这正好符合典型的本地宽带差异特征。家里光猫可能长期没重启导致 NAT 会话表满载、路由器开启了某些拦截高危端口的安全策略，或者两处网络分属不同宽带运营商导致跨境路由质量截然不同。优先重启光猫与路由器，并对比两地的 DNS 解析结果是否一致。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "全线超时时能不能先去网上找免费在线节点顶一下？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "强烈不建议用来源不明的免费公共节点登录重要账号或处理工作数据。未知中转端可以观测甚至篡改你的 DNS 与未加密流量，风险远高于暂时断网半小时。真正稳妥的做法是平时备一个低成本的不限时小流量包，或者按月保留一条独立运营的备用订阅。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "向客服发排查截图时，哪些信息绝对不能露在图片里？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "务必打码遮住完整的订阅链接 URL（尤其是 token= 后面的长字符串）、账户密码、节点真实 IP 和加密 UUID，以及后台充值单号等个人隐私。只需保留报错状态码、客户端核心版本号、脱敏后的日志时间戳和跨运营商对照结果，就已经足够技术人员高效定位。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">全节点超时定界</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">所有节点突然全部显示Timeout：快速区分本地断网、订阅过期与服务故障</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">一睁眼或者开会前突然发现整张节点列表一片通红、全部报 Timeout，此时盲目重装客户端和疯狂点更新只会越弄越乱。花六十秒敲三条命令，就能准确判断问题在自家网络、订阅账户，还是远端服务商。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>全红不等于服务商跑路，先验证本地宽带是否掉线或落入公共 Wi-Fi 的网页认证页。</li>
+          <li>三条命令依次探测公网出口、订阅接口 HTTP 状态码和单节点 TCP 端口可达性，逻辑互不重叠。</li>
+          <li>如果订阅还能拉下最新列表但所有入口端口均超时，多半是账户流量用尽、规则变更或上游中转维护。</li>
+          <li>跨运营商测试（家用宽带切手机热点）是判定运营商针对特定端口或 IP 限阻的最快办法。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">为什么整张列表会「同时全红」：四类常见触发源</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">第一类：本地网络半断线</strong> —— 光猫掉电、路由器死机，或者连着咖啡厅/酒店 Wi-Fi 但尚未点过登录认证页面。</li><li><strong class="font-semibold text-[#2E2A27]">第二类：订阅与账户失效</strong> —— 套餐到期、月度流量跑光、或者你在后台重置了订阅密钥却没同步更新客户端。</li><li><strong class="font-semibold text-[#2E2A27]">第三类：运营商链路干扰</strong> —— 本地宽带对特定中转域名、入口 IP 或 UDP/TCP 端口临时拦截，换手机热点马上恢复。</li><li><strong class="font-semibold text-[#2E2A27]">第四类：服务侧故障或公告维护</strong> —— 集中式入口服务器迁移、上游专线故障或面板 DNS 遭切换。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">60秒3条命令：按漏斗顺序快速锁定责任方</h2>
+        <div class="space-y-3">
+
+
+
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Windows 下替代 nc 的原生端口探测命令</h3>
+          <div class="space-y-3">
+</div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">3条命令组合输出结果与故障归属速查矩阵</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">第1条：直连公网</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">第2条：探测订阅</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">第3条：节点端口</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最可能的故障归属</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议下一步动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">超时或 302 跳转</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未测或超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地断网或认证页拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重连 Wi-Fi、完成酒店或校园网认证</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">返回 200 OK</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">返回 403/404/过期</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">订阅失效、被拦截或重置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重新复制有效链接并核对客户端 UA</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">返回 200 OK</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">返回 200 且可更新</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">热点通/宽带不通</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">宽带运营商拦截或路由问题</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重启光猫、核对本地 DNS 与防火墙</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">返回 200 OK</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">返回 200 且可更新</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多网络均失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">服务商入口故障或维护</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看官方通知，启用备用线路等待恢复</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">返回 200 OK</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">返回 200 且可更新</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">端口 TcpTestSucceeded</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加密参数/时钟/内核不兼容</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">校准系统时间、更新内核并重拉配置</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">运行前请先暂时关闭系统代理与 TUN 网卡，确保三条命令均基于直连真实链路进行判定。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">跨运营商对照实验：秒判宽带封锁与服务商入口故障</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>切到手机热点后节点立刻恢复绿灯：问题锁定在原宽带运营商、路由器防火墙或光猫 DNS 污染，重启光猫换公网段或检查路由器安全策略。</li><li>换了两个完全不同运营商的网络依旧全部超时：说明大概率是服务商的入口域名、中转机房或账户认证体系正在发生故障。</li><li>注意核对订阅面板的域名拼写与更新频率：少数服务商会更换入口域名，旧配置文件里硬编码的 IP 早已废弃。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">部分客户端默认的延迟测试地址（如某些境外 204 URL）在本地网络波动或被目标站点限流时，会让所有节点同时报 Timeout，但实际打开网页却能正常加载。此时顺手把测速地址换回常见稳定接口再复测一遍，可以避免一场虚惊。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">常见假故障：时间漂移、配额耗尽与客户端内核过旧</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">登录官方状态渠道时的安全核验</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">「真全挂」与「假全红」的特征对比表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核对维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">真实全线失联（需等待或换线）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">测速假全红（本机可快速修复）</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">实际网页打开情况</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器与终端均完全无法加载境外站点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">测速显示红字但部分网页仍能正常访问</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">测速 URL 响应</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更换多个探测地址后依旧全部超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换稳定 204 测速接口后立刻恢复延迟数字</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端日志提示</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">集中出现 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dial tcp i/o timeout</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">connection refused</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">出现 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">timeout</code> 但伴随测速域名解析报错</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统时间与设备数</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">时间准确且设备在线数未超限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常见于时钟偏差超 90 秒或刚重装客户端</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">官方公告与跨网测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">官方已发维护说明，多运营商结果一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">官方正常，手机热点测试大面积绿灯</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不要把测速数字当作唯一可用性标准，实际业务的 TLS 握手与页面加载更有说服力。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">确认不是本地问题后：高效止损与报障准备</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/subscription-import-failed-fixes" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅导入 403/404 报错修复</a>、<a href="/articles/browser-opens-but-terminal-fails" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">终端与 curl 无法走代理排查</a>、<a href="/articles/clash-verge-rev-macos-setup" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">macOS 端 Clash Verge Rev 配置指南</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见报错与计费安全问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>所有节点同时 Timeout，是不是意味着我的机场已经跑路了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">千万别立刻下这个结论。超过一半的集体超时最终查下来都是本机网络问题、路由器死机、酒店认证页没点确定、或者订阅流量正好用完。只有在手机热点和家庭宽带下都无法连上入口、订阅接口长期返回 404 且官方公告完全失声多日时，才需要把它当作高风险事件对待。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我点「更新订阅」能成功，可节点列表还是全部显示超时？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">订阅接口和实际代理入口往往托管在不同的服务器上。更新订阅成功只能证明你能访问面板或分发 CDN，却不代表代理入口端口畅通。这种情况很可能是入口服务器临时维护、账户额度已耗尽但面板仍下发了旧列表，或者本地宽带只针对节点入口 IP 做了限制。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在终端里跑 curl 测订阅地址时，为什么一定要加 --noproxy &quot;*&quot;？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果电脑里还残留着 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http_proxy</code> 环境变量，或者代理内核正处于半死不活的状态，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> 会傻傻地把探测请求再送回故障代理端口，结果测出来的全是被本地代理绊倒的假报错。加上 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">--noproxy &quot;*&quot;</code> 可以强制命令走真实直连网卡，保证诊断结论干净准确。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机流量连不上节点，是不是必须先确认 APN 或运营商拦截？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">移动网络下先检查是否开了省流量模式、低电量后台限制，或者身处信号较弱的电梯地下室。同时尝试切换一次飞行模式刷新基站分配的 IP。如果换到其他运营商的朋友手机开热点就能顺畅连接，再判断是当前蜂窝运营商的出口路由对节点端口不太友好。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>节点列表里有好几个 0ms 或 -1ms 的提示，和 Timeout 有区别吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在不同客户端里，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">-1ms</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Error</code> 一般代表根本没有拿到有效回应，可能是域名解析失败、被防火墙直接拒连，也可能是测速超时提前终止。而 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">0ms</code> 往往出现在异常本地回环或未实际发出测试包的状态下，二者都不代表高速，反而说明需要查看日志核实原因。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我的账户流量还剩一大半，为什么突然全线报错认证失败？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的原因是订阅令牌曾在网页后台被重新生成，或是不慎泄露后在服务端触发了安全重置；也有可能是你同时在手机、平板、电脑和软路由上登录，超过了套餐规定的最大在线设备数或 IP 数量上限。登录官方后台检查在线日志并重新导入最新订阅链接通常就能解决。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>重装客户端能治好「所有节点全部超时」吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数时候不能，反而会把本来清晰的报错现场破坏掉。除非你刚刚从极其古老的内核跨大版本迁移、或者确认核心二进制文件损坏，否则请先跑完三条定位命令。只有确诊是客户端进程崩溃或配置表损坏时，再考虑备份配置后干净重装。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么刚从家里带回公司就能连上，回到家又全红了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这正好符合典型的本地宽带差异特征。家里光猫可能长期没重启导致 NAT 会话表满载、路由器开启了某些拦截高危端口的安全策略，或者两处网络分属不同宽带运营商导致跨境路由质量截然不同。优先重启光猫与路由器，并对比两地的 DNS 解析结果是否一致。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>全线超时时能不能先去网上找免费在线节点顶一下？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">强烈不建议用来源不明的免费公共节点登录重要账号或处理工作数据。未知中转端可以观测甚至篡改你的 DNS 与未加密流量，风险远高于暂时断网半小时。真正稳妥的做法是平时备一个低成本的不限时小流量包，或者按月保留一条独立运营的备用订阅。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>向客服发排查截图时，哪些信息绝对不能露在图片里？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">务必打码遮住完整的订阅链接 URL（尤其是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">token=</code> 后面的长字符串）、账户密码、节点真实 IP 和加密 UUID，以及后台充值单号等个人隐私。只需保留报错状态码、客户端核心版本号、脱敏后的日志时间戳和跨运营商对照结果，就已经足够技术人员高效定位。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-import-failed-fixes" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅导入 403/404 报错修复</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当第2条命令返回 403、404、SSL 错误或客户端解析失败时，按这篇逐项排查请求头与格式。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/browser-opens-but-terminal-fails" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">终端与 curl 无法走代理排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若发现网页正常而命令行工具全部超时，重点检查环境变量与 GUI 系统代理的区别。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-verge-rev-macos-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">macOS 端 Clash Verge Rev 配置指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">macOS 用户在复核内核授权、芯片架构及菜单栏代理开关时可对照这篇指引。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见报错与计费安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到账户限流、设备数超限或退款计费争议时，可前往问答页核对自检清单。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/network-sla-cost-whitepaper-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 网络链路成本与 SLA 白皮书</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解不同链路冗余架构为何会影响全线失联概率，有助于长期挑选更稳妥的服务。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速方法与延迟评估维度</a>
+            <span class="text-xs text-[#6B6560] block mt-1">全线恢复后可用统一的延迟、抖动与晚高峰指标验证服务是否真的回归正常水平。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手订阅导入与起步教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要重新整理订阅更新与本地切换流程的新手，可先查阅完整起步步骤。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

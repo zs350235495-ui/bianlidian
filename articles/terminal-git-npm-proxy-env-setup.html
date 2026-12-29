@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>终端命令行走代理教程：环境变量模板、包管理器配置与一键取消</title>
+  <meta name="description" content="整理跨平台终端命令行与常用开发工具可直接复制的临时和持久代理环境变量模板，讲解远端域名解析与本机解析的区别、大小写兼容、内网排除段配置、独立配置文件覆盖风险及五步故障排查清理方法，让开发拉取更省心。" />
+  <meta name="keywords" content="终端命令行走代理, PowerShell代理环境变量, Git和npm代理设置, socks5h和socks5区别, 取消终端代理命令" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/terminal-git-npm-proxy-env-setup" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="终端命令行走代理教程：环境变量模板、包管理器配置与一键取消" />
+  <meta property="og:description" content="整理跨平台终端命令行与常用开发工具可直接复制的临时和持久代理环境变量模板，讲解远端域名解析与本机解析的区别、大小写兼容、内网排除段配置、独立配置文件覆盖风险及五步故障排查清理方法，让开发拉取更省心。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/terminal-git-npm-proxy-env-setup" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="终端命令行走代理教程：环境变量模板、包管理器配置与一键取消" />
+  <meta name="twitter:description" content="整理跨平台终端命令行与常用开发工具可直接复制的临时和持久代理环境变量模板，讲解远端域名解析与本机解析的区别、大小写兼容、内网排除段配置、独立配置文件覆盖风险及五步故障排查清理方法，让开发拉取更省心。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/terminal-git-npm-proxy-env-setup#article",
+      "headline": "让PowerShell、Bash、Git与npm正确走代理：环境变量与取消方法",
+      "description": "整理跨平台终端命令行与常用开发工具可直接复制的临时和持久代理环境变量模板，讲解远端域名解析与本机解析的区别、大小写兼容、内网排除段配置、独立配置文件覆盖风险及五步故障排查清理方法，让开发拉取更省心。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/terminal-git-npm-proxy-env-setup",
+      "keywords": "终端命令行走代理, PowerShell代理环境变量, Git和npm代理设置, socks5h和socks5区别, 取消终端代理命令",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/terminal-git-npm-proxy-env-setup#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "让PowerShell、Bash、Git与npm正确走代理：环境变量与取消方法",
+          "item": "https://jichangbianli.org/articles/terminal-git-npm-proxy-env-setup"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/terminal-git-npm-proxy-env-setup#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "我已经把环境变量写好了，为什么重启电脑或新开窗口就失效了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为 $env:HTTP_PROXY（PowerShell）和 export http_proxy（Bash/Zsh）属于进程级临时变量，只存在于当前终端会话的内存环境里，关掉窗口或重启系统自然会消失。这反而是比较安全的默认行为。如果你确实希望每次新开窗口都能快速调用，建议把 proxy_on 与 proxy_off 写进用户配置文件（PowerShell 的 $PROFILE 或 Linux/macOS 的 ~/.zshrc），需要时手动敲函数名即可，既省事又不容易误伤内网。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "socks5:// 和 socks5h:// 差了一个字母 h，实际区别有多大？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "区别非常关键。字母 h 代表 Hostname，意思是把目标域名原封不动交给代理服务器去远端解析。使用不带 h 的 socks5:// 时，终端工具会先在你本机发起 DNS 查询，得到 IP 后再发给代理；一旦本地 DNS 受到干扰或无法解析某个海外域名，连接还没进入代理就已经失败了。改成 socks5h:// 后即可避免本地 DNS 瓶颈，或者直接填入客户端的 HTTP 混合端口也能达到同样效果。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "客户端已经开启了 TUN 虚拟网卡，还有必要在终端配环境变量吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常没有必要，而且两者同时配置反而容易制造排查干扰。TUN 模式会在操作系统路由层接管终端发出的所有 TCP 与 UDP 流量，命令行工具本身不需要感知代理存在。如果你此前在 .bashrc、.gitconfig 或 .npmrc 里写死了旧端口，这些残留环境变量甚至会抢在 TUN 之前把连接强行导去一个不存在的地址，导致客户端开着却连接失败。切换至 TUN 时建议顺手清空历史终端代理配置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PowerShell 里的 `curl` 为什么有时候表现和教程里的不一样？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在 Windows PowerShell 5.1 环境下，curl 其实是内置命令 Invoke-WebRequest 的别名，参数格式与真正的跨平台 GNU curl 完全不同，直接敲 curl -v 可能会报参数错误。如果想要使用原汁原味的 curl 来排查代理连通性，在 PowerShell 里应明确输入 curl.exe -v https://...（加上 .exe 后缀），或者切换到新版 PowerShell 7 与 Git Bash 中再执行常规 curl 调试命令。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "只给 GitHub 设置了代理，会不会影响到拉取公司内网 GitLab 仓库？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你用的是带作用域的写法 git config --global http.https://github.com.proxy ...，那就完全不会影响公司内网 GitLab 或其他国内代码托管平台。Git 会严格只对匹配的域名应用该代理，其余仓库继续直连。相比之下，全局 git config --global http.proxy ... 会接管所有 HTTP/HTTPS 仓库，容易让内网仓库连接超时，因此日常开发更推荐按域名单独指定。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么取消了终端环境变量，npm 装包却依然报代理连接拒绝？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为 npm 有自己独立的配置文件（通常位于用户主目录下的 .npmrc），以及可能存在于项目根目录里的局部 .npmrc。即便你把终端里的 HTTP_PROXY 全部 unset 掉了，只要 .npmrc 里还躺着之前写进去的 proxy= 或 https-proxy= 条目，npm 依然会固执地往那个端口发起连接。运行 npm config list 查看生效项，并用 npm config delete proxy 和 npm config delete https-proxy 彻底清除即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "CMD 命令提示符的代理设置命令和 PowerShell 通用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不通用。PowerShell 使用 $env:变量名=\"值\" 语法赋值，用 Remove-Item Env:变量名 删除；而传统 Windows CMD 使用 set HTTP_PROXY=http://127.0.0.1:7890（注意等号两边不要留空格，也不需要引号），取消时则是 set HTTP_PROXY=（留空即删除）。同样要注意，set 只在当前 CMD 窗口有效；若要在两种终端之间切换，切勿直接复制错语法导致变量并未真正生效。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "环境变量 HTTP_PROXY 一定要同时写大写和小写吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "虽然大多数主流工具已经兼容大写或小写之一，但跨语言开发生态里确实存在差异：部分 Unix 老工具和 curl 的某些行为优先检查小写 http_proxy，而某些 Go、Python 或 Windows 工具库则习惯读取大写 HTTP_PROXY。在 Bash/Zsh 脚本里同时 export 大小写两套（Windows 环境变量本身不区分大小写）虽然多写了两行，却能最大限度消除工具间的识别盲区，避免来回排错。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Docker pull 为什么不走我在 Bash 里 export 的 HTTP_PROXY？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为 docker pull 真正负责联网下载镜像层的是后台运行的 Docker 守护进程（dockerd），而不是你眼前敲命令的那个 Shell 客户端。你在终端里临时 export 的变量只传递给当前命令进程，不会传给已经作为系统服务启动的守护进程。要让拉取镜像走代理，需要在 Docker 守护进程的 systemd 服务配置（或桌面版 Docker Desktop 的 Settings → Resources → Proxies）里单独配置并重启服务。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在 NO_PROXY 里写内网网段时，所有工具都支持 CIDR 格式吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "并不完全一致。新版 curl、Go 语言工具链和多数现代客户端已经支持 192.168.0.0/16 这样的 CIDR 网段写法，但仍有部分较旧的 Python 库、Node 脚本或系统工具只识别精确主机名与域名后缀（例如 localhost,127.0.0.1,.internal.company），遇到斜杠网段会直接忽略。最稳妥的写法是在 NO_PROXY 里同时保留 localhost,127.0.0.1,::1、常用内网域名后缀以及必要网段。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">终端代理配置</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">让PowerShell、Bash、Git与npm正确走代理：环境变量与取消方法</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">打开客户端后浏览器一路顺畅，回到终端里拉代码、装依赖却反复超时，是开发日常里最常碰到的割裂感。掌握一套可随手开关、也能彻底清理的环境变量模板，无需开启虚拟网卡就能精准接管命令行。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>大多数 CLI 工具不会主动读取操作系统图形界面的代理开关，而是检查当前终端进程里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP_PROXY</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code> 变量。</li>
+          <li>临时会话变量只影响当前窗口，关闭即失效，比写入全局配置文件更安全，也不容易遗忘导致内网仓库拉取失败。</li>
+          <li>使用 SOCKS5 代理时，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code> 会让远端代理服务器负责域名解析，而 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code> 仍会在本机尝试解析域名。</li>
+          <li>排查故障先用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl -v</code> 验证本地代理端口连通性，再核对大小写变量名、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code> 排除段以及 Git/npm 各自独立的配置项。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">先确认你客户端的本地监听端口与协议</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在往终端里粘贴任何命令之前，先打开代理客户端设置页确认两件小事：本机混合端口（或分别的 HTTP / SOCKS5 端口）究竟是多少，以及是否允许本机回环连接。很多网上的教程直接写死某个端口，用户照抄后连不上，其实只是自己客户端监听在另一个端口上。下文模板里统一用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code> 作为占位端口，执行前请替换成你客户端界面里实际显示的数值。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">另外要留意协议前缀的匹配关系：混合端口通常同时支持 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http://127.0.0.1:PORT</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://127.0.0.1:PORT</code>；但如果你的客户端只开了纯 SOCKS 端口，却往 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP_PROXY</code> 里填 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http://</code>，握手阶段就会直接报错或断开。如果后续在公司内网或自建仓库里出现连不上 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost</code> 的情况，多半是忘记配置 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code>。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">新手还常忽略终端与图形界面客户端的隔离机制：大多数命令行程序在启动时只会检查当前进程继承到的环境变量表，根本不会去查询系统网络偏好里的代理勾选项。正因如此，把终端代理收束在明确的变量或单工具配置内，反而能避免意外波及局域网接口、本地测试服务以及正在运行的数据库调试连接。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">PowerShell 与 Bash/Zsh：即开即用的临时与持久模板</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">最推荐的日常姿势是“随用随开”——把代理设置写在当前终端窗口的环境变量里。关闭窗口后变量自动回收，既不会污染系统里其他程序，也不会在你回到公司内网时让本地接口莫名超时。如果确实每天都要频繁输入，可以把它封装成两个简短的自定义函数（例如开启与关闭），需要时敲一行命令切换。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">下面分别列出 Windows PowerShell 与 macOS/Linux Bash/Zsh 的标准命令模板。注意：部分老版本工具只认小写变量名（<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http_proxy</code>），而另一些库只读大写（<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP_PROXY</code>），同时设置或保持大小写一致能省去大半玄学问题。</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 仅当前 PowerShell 窗口生效（请将 7890 替换为实际端口）
+$env:HTTP_PROXY=&quot;http://127.0.0.1:7890&quot;
+$env:HTTPS_PROXY=&quot;http://127.0.0.1:7890&quot;
+$env:ALL_PROXY=&quot;socks5h://127.0.0.1:7890&quot;
+$env:NO_PROXY=&quot;localhost,127.0.0.1,::1,192.168.0.0/16,10.0.0.0/8&quot;
+
+# 取消当前窗口代理
+Remove-Item Env:HTTP_PROXY,Env:HTTPS_PROXY,Env:ALL_PROXY,Env:NO_PROXY -ErrorAction SilentlyContinue</code></pre></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Bash / Zsh 封装成开关函数（可放入 shell 配置文件）</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.bashrc</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.zshrc</code> 里添加 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_on</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_off</code> 两个函数，执行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">source</code> 重载后即可在任意终端按需启停。若希望永久默认开启，只需在配置文件末尾调用一次 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_on</code>，但仍建议同时保留 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_off</code> 方便排查内网接口。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">实际编写函数时，建议顺手加入一行终端提示语句（例如打印当前已启用或已清除的代理状态），并在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code> 中补全本机回环地址、内网网段以及公司私有域名前缀。这样每次切换到新标签页时，你一眼就能判断该窗口当前是否处于代理会话中，大幅减少因为忘关开关而导致的本地联调超时。</p></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 1：常用终端与包管理器的代理环境变量及独立配置对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">工具 / 环境</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">首选环境变量</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">独立配置文件命令</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">协议兼容性提醒</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">一键取消方式</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">PowerShell (Windows)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">$env:HTTP_PROXY</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Profile 脚本内封装函数</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分 Windows 原生命令仅认 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">winhttp</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Remove-Item Env:*PROXY*</code></td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Bash / Zsh (macOS/Linux)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http_proxy</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https_proxy</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ALL_PROXY</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.bashrc</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.zshrc</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">建议同时兼顾大小写与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">unset http_proxy https_proxy ALL_PROXY</code></td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Git (HTTPS 仓库)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">继承 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git config --global http.https://...proxy</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持按域名精确限定作用域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git config --global --unset http.proxy</code></td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Git (SSH 协议)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不读取 HTTP 代理环境变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.ssh/config</code> 中配置 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyCommand</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需借助 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">nc</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">connect</code> 转发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">删除或注释对应 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyCommand</code> 行</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">npm / pnpm / yarn</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分读取 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config set https-proxy ...</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先填 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http://</code> 而非 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config delete proxy https-proxy</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：表中端口号需统一替换为你客户端实际监听的本地端口；若客户端已开 TUN 虚拟网卡，通常无需再重复设置这些变量。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">Git 走代理：区分 HTTPS 仓库与 SSH 协议通道</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不少开发者设置了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code>，结果 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git clone https://...</code> 通了，换成 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git clone git@github.com:...</code> 却依然卡死。这是因为 HTTPS 与 SSH 走的是两套完全独立的传输栈：<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git config --global http.proxy</code> 只管 HTTP/HTTPS 协议，对 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git@</code> 开头的 SSH 传输毫无作用。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">此外，如果你只希望加速某个特定境外托管域名，而不是让公司内网的 GitLab 也跟着绕路，完全可以使用带域名的作用域配置，例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git config --global http.https://github.com.proxy http://127.0.0.1:7890</code>。SSH 仓库则需在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.ssh/config</code> 里为特定主机单独挂上 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyCommand</code>，这样内网私有库与外网公开库就能井水不犯河水。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6"><span class="font-bold text-[#2E2A27] mr-1">警惕 SSL 证书校验被误关：</span>遇到 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">SSL certificate problem</code> 报错时，网上常有人教直接执行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git config --global http.sslVerify false</code>。这会彻底放弃TLS身份验证，令中间人风险骤增。应先排查代理节点稳定性、系统时间是否准确以及是否误挂了企业自签根证书。</div>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 仅对指定托管域名启用 HTTPS 代理（不影响内网 Git）
+git config --global http.https://github.com.proxy http://127.0.0.1:7890
+git config --global https.https://github.com.proxy http://127.0.0.1:7890
+
+# 取消全局或指定域名代理
+git config --global --unset http.proxy
+git config --global --unset https.proxy
+git config --global --unset http.https://github.com.proxy
+git config --global --unset https.https://github.com.proxy
+
+# 查看当前生效的代理配置与来源文件
+git config --show-origin --get-regexp proxy</code></pre></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">npm、pnpm、yarn 与 Node.js 的独立配置脾气</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">前端工具链有时并不老老实实继承终端里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ALL_PROXY</code>。尤其是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm</code> 默认优先读取自身 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.npmrc</code> 里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https-proxy</code>，而且旧版本对 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code> 协议支持并不理想，填入 HTTP 代理地址通常比 SOCKS 地址稳妥得多。至于 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">pnpm</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">yarn</code>，它们大体兼容环境变量与 npm 配置，但在遇到私有源或企业内部镜像时，务必同步设置 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">noproxy</code>。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">还有一个容易忽略的细节发生在 Node.js 运行时：如果你直接运行一个用原生 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fetch</code>（底层基于 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">undici</code>）或第三方请求库写的脚本，部分版本默认并不会自动读取 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code> 环境变量，必须额外指定代理分发器或开启对应运行时选项。因此在测试代理是否通畅时，尽量先用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> 验证通道本身，再排查特定包管理器或脚本库自己的兼容细节。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">其他常见开发生态也有类似脾气：Python 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">pip</code> 和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">requests</code> 库通常遵守环境变量，但若你通过 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo</code> 提权安装全局包，默认策略会清空用户级环境变量，导致提权后的命令变成直连失败；Go 工具链拉取公开模块时则会同时受 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GOPROXY</code> 模块代理与网络层 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code> 影响。遇到某一门语言突然走不通，先分清是语言自身的软件源设置问题，还是底层代理变量根本没有传递进子进程。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>npm 设置：<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config set proxy http://127.0.0.1:7890</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config set https-proxy http://127.0.0.1:7890</code>。</li><li>npm 取消：<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config delete proxy</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config delete https-proxy</code>，避免客户端关闭后下次装包报错。</li><li>优先考虑镜像源协同：国内公共依赖可继续走国内镜像源，仅把境外 GitHub 源码包或二进制拉取交给代理。</li><li>检查残留配置：运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config list</code> 查看 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">user</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">project</code> 两级是否存在以前忘删的旧端口号。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 2：终端代理常见报错现象与对应处置思路</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型报错或现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见根本原因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">快速自检动作</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐修正方法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">预防建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Connection refused</code> 指向 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端未开启，或环境变量写了旧端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查监听端口是否存活</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改回当前实际端口或临时取消变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭客户端前顺手清理持久代理</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Could not resolve host</code> 或超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code> 导致本地 DNS 失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl -v</code> 观察解析阶段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改填 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http://</code> 混合端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">CLI 默认优先走混合 HTTP 端口</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">访问公司内网接口或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost</code> 失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">遗漏 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code> 排除列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对目标是否落在私网段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code> 中补齐内网域名与网段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">写入模板时固定携带 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code></td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git clone</code> 的 HTTPS 通但 SSH 失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SSH 不受 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http.proxy</code> 管辖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.ssh/config</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">为对应 Host 添加 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyCommand</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按仓库域名分流避免影响内网</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm</code> 仍报错不支持代理协议</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旧版 npm 不兼容 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5</code> 前缀</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config list</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http://127.0.0.1:PORT</code> 格式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">删除无效的全局 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ALL_PROXY</code> 干扰</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：遇到 TLS 证书握手异常时，优先排查节点线路、系统时钟与防火墙拦截，不建议长期关闭证书校验。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">五步排错清单：代理设了却还是连不上怎么查</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">环境变量配置本身只有几行字，出错几乎都出在“端口不对、层级覆盖、域名解析失败、大小写漏设或忘了清理旧配置”。遇到卡住不动时，别盲目叠加更多命令，按下面的顺序从底往上核对一遍。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>确认本地代理端口确实在监听：用 PowerShell 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Test-NetConnection 127.0.0.1 -Port 7890</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">nc -zv 127.0.0.1 7890</code> 验证端口通畅，客户端未启动时任何终端配置都不会成功。</li><li>查看当前终端究竟残留了哪些变量：PowerShell 下运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Get-ChildItem Env:*proxy*</code>，Bash/Zsh 下运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">env | grep -i proxy</code>，检查是否存在拼写错误或冲突的旧地址。</li><li>用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl -v https://www.example.com</code> 做最小化测试：观察输出里是否出现 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Connected to 127.0.0.1</code> 与代理隧道建立提示，快速区分是网络不通还是工具忽略了变量。</li><li>排查 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code> 差异：如果出现域名解析超时或连接被重置，把协议前缀改为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code> 让代理端代为解析目标域名，或直接改用 HTTP 混合端口。</li><li>排查工具专属覆写配置：检查 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.gitconfig</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.npmrc</code> 或项目根目录的隐藏配置文件里，是否写死了早就不存在的历史代理地址；必要时执行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">unset</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">--unset</code> 回归干净状态。</li></ol></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/browser-proxy-extension-switchyomega" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">ZeroOmega浏览器扩展按域名轻量分流</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜全平台客户端指引</a>、<a href="/top3-airports-2026" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026 机场推荐深度横评</a>。实际部署或排查阶段也可延伸参考 <a href="/guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">新手便当订阅导入与上手教程</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我已经把环境变量写好了，为什么重启电脑或新开窗口就失效了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">$env:HTTP_PROXY</code>（PowerShell）和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">export http_proxy</code>（Bash/Zsh）属于进程级临时变量，只存在于当前终端会话的内存环境里，关掉窗口或重启系统自然会消失。这反而是比较安全的默认行为。如果你确实希望每次新开窗口都能快速调用，建议把 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_on</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_off</code> 写进用户配置文件（PowerShell 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">$PROFILE</code> 或 Linux/macOS 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.zshrc</code>），需要时手动敲函数名即可，既省事又不容易误伤内网。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>socks5:// 和 socks5h:// 差了一个字母 h，实际区别有多大？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">区别非常关键。字母 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">h</code> 代表 Hostname，意思是把目标域名原封不动交给代理服务器去远端解析。使用不带 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">h</code> 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code> 时，终端工具会先在你本机发起 DNS 查询，得到 IP 后再发给代理；一旦本地 DNS 受到干扰或无法解析某个海外域名，连接还没进入代理就已经失败了。改成 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code> 后即可避免本地 DNS 瓶颈，或者直接填入客户端的 HTTP 混合端口也能达到同样效果。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>客户端已经开启了 TUN 虚拟网卡，还有必要在终端配环境变量吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常没有必要，而且两者同时配置反而容易制造排查干扰。TUN 模式会在操作系统路由层接管终端发出的所有 TCP 与 UDP 流量，命令行工具本身不需要感知代理存在。如果你此前在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.bashrc</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.gitconfig</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.npmrc</code> 里写死了旧端口，这些残留环境变量甚至会抢在 TUN 之前把连接强行导去一个不存在的地址，导致客户端开着却连接失败。切换至 TUN 时建议顺手清空历史终端代理配置。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>PowerShell 里的 `curl` 为什么有时候表现和教程里的不一样？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在 Windows PowerShell 5.1 环境下，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> 其实是内置命令 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Invoke-WebRequest</code> 的别名，参数格式与真正的跨平台 GNU <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> 完全不同，直接敲 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl -v</code> 可能会报参数错误。如果想要使用原汁原味的 curl 来排查代理连通性，在 PowerShell 里应明确输入 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl.exe -v https://...</code>（加上 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.exe</code> 后缀），或者切换到新版 PowerShell 7 与 Git Bash 中再执行常规 curl 调试命令。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>只给 GitHub 设置了代理，会不会影响到拉取公司内网 GitLab 仓库？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你用的是带作用域的写法 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git config --global http.https://github.com.proxy ...</code>，那就完全不会影响公司内网 GitLab 或其他国内代码托管平台。Git 会严格只对匹配的域名应用该代理，其余仓库继续直连。相比之下，全局 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git config --global http.proxy ...</code> 会接管所有 HTTP/HTTPS 仓库，容易让内网仓库连接超时，因此日常开发更推荐按域名单独指定。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么取消了终端环境变量，npm 装包却依然报代理连接拒绝？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm</code> 有自己独立的配置文件（通常位于用户主目录下的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.npmrc</code>），以及可能存在于项目根目录里的局部 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.npmrc</code>。即便你把终端里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP_PROXY</code> 全部 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">unset</code> 掉了，只要 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.npmrc</code> 里还躺着之前写进去的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy=</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https-proxy=</code> 条目，npm 依然会固执地往那个端口发起连接。运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config list</code> 查看生效项，并用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config delete proxy</code> 和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config delete https-proxy</code> 彻底清除即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>CMD 命令提示符的代理设置命令和 PowerShell 通用吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不通用。PowerShell 使用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">$env:变量名=&quot;值&quot;</code> 语法赋值，用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Remove-Item Env:变量名</code> 删除；而传统 Windows CMD 使用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">set HTTP_PROXY=http://127.0.0.1:7890</code>（注意等号两边不要留空格，也不需要引号），取消时则是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">set HTTP_PROXY=</code>（留空即删除）。同样要注意，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">set</code> 只在当前 CMD 窗口有效；若要在两种终端之间切换，切勿直接复制错语法导致变量并未真正生效。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>环境变量 HTTP_PROXY 一定要同时写大写和小写吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">虽然大多数主流工具已经兼容大写或小写之一，但跨语言开发生态里确实存在差异：部分 Unix 老工具和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> 的某些行为优先检查小写 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http_proxy</code>，而某些 Go、Python 或 Windows 工具库则习惯读取大写 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP_PROXY</code>。在 Bash/Zsh 脚本里同时 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">export</code> 大小写两套（Windows 环境变量本身不区分大小写）虽然多写了两行，却能最大限度消除工具间的识别盲区，避免来回排错。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Docker pull 为什么不走我在 Bash 里 export 的 HTTP_PROXY？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">docker pull</code> 真正负责联网下载镜像层的是后台运行的 Docker 守护进程（<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dockerd</code>），而不是你眼前敲命令的那个 Shell 客户端。你在终端里临时 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">export</code> 的变量只传递给当前命令进程，不会传给已经作为系统服务启动的守护进程。要让拉取镜像走代理，需要在 Docker 守护进程的 systemd 服务配置（或桌面版 Docker Desktop 的 Settings → Resources → Proxies）里单独配置并重启服务。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在 NO_PROXY 里写内网网段时，所有工具都支持 CIDR 格式吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">并不完全一致。新版 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code>、Go 语言工具链和多数现代客户端已经支持 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.0.0/16</code> 这样的 CIDR 网段写法，但仍有部分较旧的 Python 库、Node 脚本或系统工具只识别精确主机名与域名后缀（例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost,127.0.0.1,.internal.company</code>），遇到斜杠网段会直接忽略。最稳妥的写法是在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code> 里同时保留 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost,127.0.0.1,::1</code>、常用内网域名后缀以及必要网段。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/browser-proxy-extension-switchyomega" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">ZeroOmega浏览器扩展按域名轻量分流</a>
+            <span class="text-xs text-[#6B6560] block mt-1">搭配终端环境变量使用，无需开启系统代理或 TUN 即可覆盖浏览器与命令行。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜全平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">先确认对应系统客户端的默认混合端口与监听设置，再套用终端模板。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若命令行已正确走通本地端口仍持续丢包超时，可结合线路评估排查节点质量。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">尚未完成客户端安装与基础订阅导入的用户，建议先从入门教程看起。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到证书报错、端口冲突或账号异常时，可对照高频排障清单。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/lan-sharing-proxy-local-port" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">用电脑给同一Wi-Fi下的手机或主机共享代理：Allow LAN设置与防火墙</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/troubleshooting-decision-matrix" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">一站式代理故障诊断速查表：按现象快速定位根因与处理顺序</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/multi-subscription-merge-management" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">同时买了两家机场怎么在一个客户端切换：分组隔离与防冲突建议</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

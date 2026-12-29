@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>家庭双宽带怎么防节点断线：策略路由固定出口与会话保持指南</title>
+  <meta name="description" content="家里接入两条宽带后，多线轮询容易让代理隧道反复重置并触发账号异地风控。本文拆解主备切换、负载均衡与策略路由差异，给出出口绑定、连接跟踪与健康检测的稳连方案。" />
+  <meta name="keywords" content="家庭双宽带代理防跳IP, 策略路由出口固定, 多线负载均衡断流, mwan3会话保持, 软路由双WAN防风控" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/dual-wan-home-network-proxy" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="家庭双宽带怎么防节点断线：策略路由固定出口与会话保持指南" />
+  <meta property="og:description" content="家里接入两条宽带后，多线轮询容易让代理隧道反复重置并触发账号异地风控。本文拆解主备切换、负载均衡与策略路由差异，给出出口绑定、连接跟踪与健康检测的稳连方案。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/dual-wan-home-network-proxy" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="家庭双宽带怎么防节点断线：策略路由固定出口与会话保持指南" />
+  <meta name="twitter:description" content="家里接入两条宽带后，多线轮询容易让代理隧道反复重置并触发账号异地风控。本文拆解主备切换、负载均衡与策略路由差异，给出出口绑定、连接跟踪与健康检测的稳连方案。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/dual-wan-home-network-proxy#article",
+      "headline": "家里拉了双宽带怎么防节点断线：策略路由出口固定与会话保持",
+      "description": "家里接入两条宽带后，多线轮询容易让代理隧道反复重置并触发账号异地风控。本文拆解主备切换、负载均衡与策略路由差异，给出出口绑定、连接跟踪与健康检测的稳连方案。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/dual-wan-home-network-proxy",
+      "keywords": "家庭双宽带代理防跳IP, 策略路由出口固定, 多线负载均衡断流, mwan3会话保持, 软路由双WAN防风控",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/dual-wan-home-network-proxy#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "家里拉了双宽带怎么防节点断线：策略路由出口固定与会话保持",
+          "item": "https://jichangbianli.org/articles/dual-wan-home-network-proxy"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/dual-wan-home-network-proxy#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "两条宽带都是动态公网 IP，固定出口后重新拨号还是会换 IP 怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "正常重拨导致的 IP 变更频率远低于多线轮询，而且通常不会在几分钟内跨运营商跳变。你可以把光猫或软路由的定时重拨窗口挪到凌晨低峰期，并确保单次工作会话内不会触发两家运营商同时在线轮询，风控压力就会小很多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启 sticky 会话粘滞以后，为什么登录某些网站还是会提示环境变化？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为 sticky 通常按“源 IP 加目标 IP”或端口组合记录，大型网站的前端页面、图片资源和认证接口往往分布在不同 IP 上。改用按源 IP 固定出口的策略路由，让整台办公设备在默认情况下只走一条宽带，才能彻底消除同一页面多 IP 访问。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "双宽带加代理客户端，一定要在主路由做策略路由吗，旁路由能自己管吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "旁路由只看得到自己往外发的流量，如果主路由把旁路由发出的加密数据包随便甩给两条宽带，旁路由本身无法阻止。所以固定代理主机出口的动作必须在负责多线拨号和分发的主路由上完成，旁路由只负责规则分流和加密传输。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "健康检测里把检测目标改成国外域名可以吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不建议直接用国外域名检测本地家宽是否断线，因为跨海链路抖动或域名污染很容易造成误判，结果两条宽带被来回切换。健康检测应选择国内稳定可达、对 ICMP 或 TCP 响应正常的多个独立目标，专门衡量宽带本身的接入健康。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "主线和副线是同一个运营商的两条线，还会有防风控跳 IP 问题吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "依然会有。哪怕同属一家运营商，两条宽带分配到的公网 IP 段往往不同，短时间内在两个地址间交替访问，同样会被银行、云服务和电商后台视作异常会话切换，而且加密 UDP 隧道依旧会因为源地址突然变动而被服务端丢弃。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我把 mwan3 的副线断开后，微信能发消息但网页全打不开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这种情况多半是 DNS 解析卡在了失效线路上。已经建立的聊天长连接或缓存过的 IP 还能短暂收发，但新域名需要重新请求 DNS。检查一下路由器是否把上游 DNS 写死绑定了主线接口，给副线补上独立可达的解析通道即可解决。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启了策略路由固定出口，局域网下载大文件还能跑满两条宽带吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。只要你的固定规则仅针对旁路由地址、敏感端口或办公主力机，并且把下载机、NAS 或普通终端留给下方的默认均衡规则，多线程下载依然能分别从两条宽带建立连接池，既保住了代理稳定性，也没浪费副线带宽。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "家里有一条宽带是运营商大内网（CGNAT），一条是公网，应该把哪条当主线？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "优先把有公网 IP 或线路质量更稳定、晚高峰丢包更少的那条设为代理固定主线，特别是需要远程访问家中设备或跑 UDP 实时业务时。另一条 NAT 线路很适合作为网页浏览、软件更新和并发下载的副线出口，两者分工最省心。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开了 FastTrack 或 Flow Offloading 以后发现规则不生效，怎么确认？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "你可以临时关闭硬件和软件流卸载功能，清一次连接跟踪表，然后重新发起测试流量并观察多线策略的命中包数是否持续上涨。如果关闭后计数器立刻恢复正常、出口不再跳变，就说明是流卸载绕过了防火墙的路由标记逻辑。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "日常切换代理节点本身也会换出口 IP，那双宽带固定本地出口还有意义吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "非常有意义。远端节点 IP 变化由你主动控制，且客户端会重建会话；但本地宽带出口乱跳会直接击穿客户端到机场入口之间的中转隧道，导致所有国内直连站点、未走代理的银行应用以及节点心跳同时中断，两者属于不同层级的稳定性。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">双宽带防跳IP</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">家里拉了双宽带怎么防节点断线：策略路由出口固定与会话保持</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">双线叠加带宽听起来很美，但只要出口 IP 在两家运营商之间来回横跳，长连接隧道、网银页面和远程桌面的登录态就会跟着反复作废。把流量钉回单一出口，比盲目追求峰值聚合更关键。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>多线轮询会让同一个域名短时间内携带两个不同公网 IP 发起请求，极易触发银行、电商后台和社媒的异地风控校验。</li>
+          <li>代理客户端发出的加密隧道本身依赖单一稳定出口，如果底层按包均衡拆分上行流量，TLS 或 UDP 会话会频繁断连重握手。</li>
+          <li>最稳妥的做法是把日常网页与视频交给负载均衡，同时用策略路由把代理端口、SSH、支付站点和固定 IP 业务锁定在主线出口。</li>
+          <li>健康检测阈值不要设得过于敏感，避免短暂抖动就把整条线路反复切来切去，反而制造人为雪崩。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">为什么双宽带会让节点和账号同时“抽风”</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">单宽带环境下，家里所有设备共用一个出口 IP，远端服务器眼里看到的始终是同一个来源地址。一旦接入第二条宽带并开启默认的叠加负载均衡，路由器会按连接数、权重甚至数据包轮流把流量抛给两条物理线路。对于同时开十几个线程的下载工具，这种拆分确实能榨干带宽；可对于需要维持身份一致性的交互式业务，问题马上就冒出来了。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">第一种典型症状是代理节点间歇性显示超时，隔几秒又自动恢复。原因在于不少代理协议依靠长连接池或 QUIC、UDP 隧道复用链路，如果第一笔握手包走宽带甲，几秒后的心跳包被路由到了宽带乙，对端服务端会直接丢弃来源地址突变的数据包，迫使客户端销毁旧会话并重新建立加密隧道。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">第二种症状更隐蔽：网页一直能打开，但刚登录好的企业邮箱、网银转账界面或跨境后台动不动把你踢回登录页，甚至要求重新做短信验证码或人机核验。后台风控模型通常把“短时间内来源 IP 跨运营商变更”视作会话劫持高危信号，哪怕你本人坐在沙发上一步没动。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">双宽带并不能让单条 TCP 代理隧道直接跑出两条线的相加速率。实际体验里，把一条线留给大流量下载和影音，另一条线专供代理隧道与办公长连接，远比强行按包轮询更安静可靠。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">三种多线分发策略怎么选：别一上来就开全量均衡</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在动手改软路由配置前，先分清主备容灾、连接级负载均衡和策略路由这三种机制各自解决了什么问题。很多家庭翻车不是硬件不够强，而是把适合机房静态多线服务器的策略原封不动搬到了动态拨号的家宽里。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">主备切换平时只跑主线，副线处于待命或低频探测状态，只有在主线真的拨号掉线或连续丢包时才接管流量。它最不容易触发风控，代价是副线平时闲置。连接级均衡会给每个新建立的 TCP/UDP 会话分配一个固定出口，旧连接不挪窝，但同一个网站的静态资源、API 接口和长连接仍可能分散到两条线上，照样引起登录态失效。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">策略路由则是折中且最适合日常家庭代理的方案：先划出“必须保住身份一致性”的流量集合，指派固定出口；剩下的下载、测速、系统更新再交给多线分担。这样既不浪费第二条宽带的钱，也能守住核心业务的稳定度。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>按源 IP 绑定：适合给书房电脑、工作手机或旁路由网关整机指定唯一出口，排查逻辑最直观。</li><li>按目标端口或域名绑定：适合让 443 代理端口、银行域名集合和会议软件统一固定在主线，不影响局域网其他设备下载。</li><li>按协议类型分流：把 UDP 语音和实时游戏单独指派给丢包更低、延迟更平的那条宽带，避免和 BT 下载抢队列。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">家庭双宽带常见多线调度模式对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">调度模式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">会话一致性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">带宽利用率</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">代理隧道稳定性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适用家庭场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主备容灾（Failover）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高，平时始终单一出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低，副线平时仅待命</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">很稳，仅主线真中断时重连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">远程办公、账号风控敏感用户</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按连接轮询负载均衡</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较弱，同站点多连接易分散</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，多任务并发可分摊</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">一般，长连接与UDP偶发断开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯下载机、多设备刷短视频</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按包负载均衡</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极差，同一TCP流乱序跳线</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">理论高但易受木桶效应拖累</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">很差，加密握手频繁失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家庭环境基本不建议启用</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">策略路由＋局部粘滞</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，关键业务与代理固定主线</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较高，非敏感流量可走副线</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">很稳，兼顾速度与身份连续</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">既有代理办公又想用满双线的进阶家庭</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">以上评估基于常规动态公网或NAT家宽环境，具体效果受路由器算力与运营商跨网路由影响。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">把代理隧道和敏感业务钉死在单一出口：软路由实操</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">以常见 OpenWrt 上的 mwan3 为例，核心思路是先建立“只走主线、断线才切副线”的备援策略，再把匹配规则排在默认均衡规则之前。规则是自上而下首条命中的，顺序颠倒就会导致固定规则形同虚设。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>检查两个 WAN 接口的跃点数（metric），确保主线和副线各有一个独立且不冲突的数值，并核对连接跟踪（conntrack）处于正常开启状态。</li><li>新建策略 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sticky_primary</code>，成员列表中主线优先级设为最高，副线仅作为主线彻底失效后的兜底成员。</li><li>在规则列表顶部添加两条高优先级条目：一条匹配代理网关自身发出的流量，另一条匹配银行、支付和工作后台等敏感源地址或目标端口集合，统一指向 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sticky_primary</code>。</li><li>为普通局域网终端保留位于底部的默认均衡规则，并确认开启 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sticky</code> 会话粘滞选项，设定合理的超时秒数，避免同一客户端在短周期内频繁换线。</li><li>保存应用后，在软路由终端查看策略命中计数器，确认代理流量全部落在主线接口，而非均匀分散在两个接口上。</li></ol>
+
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你使用的是旁路由架构，务必在主路由的多线规则里给旁路由的内网地址（上例中的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.10.2</code>）单独开一条高优先级钉死规则。因为主路由眼里看不到旁路由内部拆分的域名，只能识别所有代理加密流量都从旁路由这一个内网地址发出。如果遇到多台终端漫游或 Mesh 组网影响网关地址稳定性，可结合查看[Mesh Wi-Fi环境接旁路由常见问题](/articles/mesh-wifi-compatibility-with-gateway)，先把二层转发理顺。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">RouterOS 与爱快等系统的同类思路</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">非 OpenWrt 固件的操作名字不同，但本质完全一致。RouterOS 里通过防火墙 Mangle 标记路由，配合 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">per-connection-classifier</code> 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">src-address</code> 哈希方式实现同一内网终端不跳出口，再把旁路由地址列入 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">address-list</code> 直通主线路由表；爱快则可在“流控分流 → 端口分流”里新建一条覆盖代理主机内网 IP 的规则，勾选主线并按需开启主备兜底。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">无论哪款系统，都记得检查 NAT 环回和加速模块（如硬件 Offload 或 FastTrack）。某些快速转发机制会绕过策略路由的防火墙标记，导致规则表面生效、实际数据包还是乱跑，排查时先关闭硬件加速复测一遍最省时间。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">长连接会话保持、连接跟踪表与健康检测误判避坑</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">固定出口规则配完后，另一大掉线来源是路由器的健康检测机制过于“神经质”。默认配置往往每隔几秒就向单个公共 DNS 发一次 ping，只要连续丢两三个包就判定线路故障并强行切换。晚高峰跨网抖动两秒钟是很正常的事，频繁切换反而把原本只是轻微卡顿的网页、语音和代理隧道彻底踢断。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">更稳妥的健康检测要做到三件事：第一，准备至少两个不同运营商或独立平台的探测目标，采用“全部超时才算断线”的与逻辑；第二，适当拉长探测间隔和连续失败次数，宁可等十几秒确认真故障，也别因为偶发抖动瞎切线；第三，线路恢复后开启回切延迟，等主线持续稳定几分钟再把新连接切回来，老连接尽量自然消亡。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>双线叠加时记得关注连接跟踪表上限，BT 或代理多并发扫描容易打满条目，导致新连接直接被丢弃。</li><li>IPv6 双线前缀下发更容易出现源地址与出口不匹配，若暂无双栈刚需，可先在副线禁用默认路由下发，把排查变量减半。</li><li>手机从家里双宽带切到蜂窝数据时本身也会发生出口变更，出门前可配合[iPhone快捷指令一键开关代理](/articles/ipad-iphone-shortcuts-proxy-toggle)顺滑过渡。</li></ul>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你还会用安卓端在局域网内外频繁切换网络，把客户端的分应用规则与省电策略调好同样能减少无效重连，这部分细节可以参考[Android安装NekoBox配置教程](/articles/nekobox-android-setup-guide)。整体客户端与路由器的配合逻辑则可在[设备专柜](/devices)和[核心基石长文](/article)里找到更完整的索引。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">双宽带防跳IP关键参数自查建议</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">容易踩坑的默认状态</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议调整方向</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要解决的问题</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则匹配优先级</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认均衡规则置于顶部</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理主机与敏感端口规则置顶</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">防止固定策略被默认规则提前截胡</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Sticky 粘滞超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭或仅数十秒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按业务设数分钟并配合源IP匹配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免网页登录后短周期内更换出口IP</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">健康检测探测目标</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅单一IP且一次超时即切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多目标与逻辑判断并拉长容忍窗口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">消除晚高峰偶发丢包引起的来回切线</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">硬件加速与FastTrack</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全局开启导致跳过标记</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">测试期关闭或为策略流量排除加速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确保防火墙路由标记真实生效</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS 出口绑定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">上游DNS固定绑定单一接口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">为两条线路各自保留可达DNS解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免主线中断后副线无法解析域名</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同软路由固件字段命名略有差异，修改前请先保存一份可回滚的配置备份。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">双宽带日常巡检清单与故障演练习惯</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">多线网络最怕“平时看着全绿，真主线挖断那天反而切换失败”。每个季度抽出五分钟做一次人为拔线演练，能提前把绝大多数隐性配置错误揪出来。演练前先告诉家人可能有几十秒停顿，然后只拔主线光猫进路由器那根网线，观察两分钟内的变化。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>记录切换耗时：打开连续长 ping 与一个持续刷新的网页日志，看从拔线到副线接管花了多久，以及代理节点是否自动重连成功。</li><li>检查 DNS 解析出口：主线断开后，副线是否仍能正常解析域名，有没有因为 DNS 绑定了主线静态地址而导致“能 ping 通 IP 却打不开网页”。</li><li>观察回切表现：插回主线网线，确认主线恢复稳定后新会话能逐步回到主线，并且正在进行的视频会议或下载没有出现连环断流。</li><li>归档一份配置快照：确认无误后把当前多线策略导出备份，日后升级固件或重装插件时直接比对，省去重新踩坑。</li></ol>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">新手如果还在熟悉订阅导入与基础规则分流，不必急着折腾双宽带聚合，先在单线环境按照[新手便当教程](/guide)跑稳两周，再逐步叠加副线。遇到疑似端口冲突、计费疑问或安全异常时，也可以先对照[常见避坑问答](/faq)自检一遍，确认问题出在本地路由还是远端线路。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/mesh-wifi-compatibility-with-gateway" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Mesh Wi-Fi环境接旁路由常见问题</a>、<a href="/articles/ipad-iphone-shortcuts-proxy-toggle" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iPhone快捷指令一键开关代理</a>、<a href="/articles/nekobox-android-setup-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Android安装NekoBox配置教程</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>两条宽带都是动态公网 IP，固定出口后重新拨号还是会换 IP 怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">正常重拨导致的 IP 变更频率远低于多线轮询，而且通常不会在几分钟内跨运营商跳变。你可以把光猫或软路由的定时重拨窗口挪到凌晨低峰期，并确保单次工作会话内不会触发两家运营商同时在线轮询，风控压力就会小很多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启 sticky 会话粘滞以后，为什么登录某些网站还是会提示环境变化？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为 sticky 通常按“源 IP 加目标 IP”或端口组合记录，大型网站的前端页面、图片资源和认证接口往往分布在不同 IP 上。改用按源 IP 固定出口的策略路由，让整台办公设备在默认情况下只走一条宽带，才能彻底消除同一页面多 IP 访问。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>双宽带加代理客户端，一定要在主路由做策略路由吗，旁路由能自己管吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">旁路由只看得到自己往外发的流量，如果主路由把旁路由发出的加密数据包随便甩给两条宽带，旁路由本身无法阻止。所以固定代理主机出口的动作必须在负责多线拨号和分发的主路由上完成，旁路由只负责规则分流和加密传输。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>健康检测里把检测目标改成国外域名可以吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不建议直接用国外域名检测本地家宽是否断线，因为跨海链路抖动或域名污染很容易造成误判，结果两条宽带被来回切换。健康检测应选择国内稳定可达、对 ICMP 或 TCP 响应正常的多个独立目标，专门衡量宽带本身的接入健康。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>主线和副线是同一个运营商的两条线，还会有防风控跳 IP 问题吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">依然会有。哪怕同属一家运营商，两条宽带分配到的公网 IP 段往往不同，短时间内在两个地址间交替访问，同样会被银行、云服务和电商后台视作异常会话切换，而且加密 UDP 隧道依旧会因为源地址突然变动而被服务端丢弃。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我把 mwan3 的副线断开后，微信能发消息但网页全打不开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这种情况多半是 DNS 解析卡在了失效线路上。已经建立的聊天长连接或缓存过的 IP 还能短暂收发，但新域名需要重新请求 DNS。检查一下路由器是否把上游 DNS 写死绑定了主线接口，给副线补上独立可达的解析通道即可解决。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启了策略路由固定出口，局域网下载大文件还能跑满两条宽带吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">可以。只要你的固定规则仅针对旁路由地址、敏感端口或办公主力机，并且把下载机、NAS 或普通终端留给下方的默认均衡规则，多线程下载依然能分别从两条宽带建立连接池，既保住了代理稳定性，也没浪费副线带宽。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>家里有一条宽带是运营商大内网（CGNAT），一条是公网，应该把哪条当主线？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">优先把有公网 IP 或线路质量更稳定、晚高峰丢包更少的那条设为代理固定主线，特别是需要远程访问家中设备或跑 UDP 实时业务时。另一条 NAT 线路很适合作为网页浏览、软件更新和并发下载的副线出口，两者分工最省心。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开了 FastTrack 或 Flow Offloading 以后发现规则不生效，怎么确认？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">你可以临时关闭硬件和软件流卸载功能，清一次连接跟踪表，然后重新发起测试流量并观察多线策略的命中包数是否持续上涨。如果关闭后计数器立刻恢复正常、出口不再跳变，就说明是流卸载绕过了防火墙的路由标记逻辑。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>日常切换代理节点本身也会换出口 IP，那双宽带固定本地出口还有意义吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">非常有意义。远端节点 IP 变化由你主动控制，且客户端会重建会话；但本地宽带出口乱跳会直接击穿客户端到机场入口之间的中转隧道，导致所有国内直连站点、未走代理的银行应用以及节点心跳同时中断，两者属于不同层级的稳定性。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mesh-wifi-compatibility-with-gateway" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Mesh Wi-Fi环境接旁路由常见问题</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果你家还部署了多台分布式无线路由，先看这篇把桥接模式、漫游与IPv6冲突一次排清。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ipad-iphone-shortcuts-proxy-toggle" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPhone快捷指令一键开关代理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">手机离开家庭双宽带进入蜂窝网时，配合快捷指令自动化能减少反复手动切节点。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/nekobox-android-setup-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Android安装NekoBox配置教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">安卓端在双线Wi-Fi和移动数据间切换时，合理设置分应用代理与保活更不容易掉线。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总不同桌面端、移动端与路由器客户端的搭配思路与基础上手入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/article" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">核心基石长文</a>
+            <span class="text-xs text-[#6B6560] block mt-1">从链路结构到日常选型的完整总纲，适合在多线改造前理清整体网络思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">刚接触订阅导入与分流规则时，建议先按单线稳定流程跑通再进阶折腾双宽带。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">集中收录高频报错、流量争议与本地安全自检步骤，便于快速定位异常。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/smart-home-iot-bypass-rules" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开了全局/旁路由后米家和HomeKit离线？IoT设备直连白名单配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hysteria2高丢包加速原理解析：QUIC拥塞控制、端口跳跃与限速副作用</title>
+  <meta name="description" content="从传输层机制解释Hysteria2为何能在高丢包跨境链路上维持高吞吐，系统拆解标准传输伪装、固定速率暴发式拥塞控制、客户端带宽虚标陷阱、多端口轮换跳跃原理以及运营商对数据报实施限速时的实用降级切换方案。" />
+  <meta name="keywords" content="Hysteria2协议原理, Brutal拥塞控制, QUIC高丢包加速, UDP端口跳跃, 运营商UDP限速" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/hysteria2-quic-congestion-control" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Hysteria2高丢包加速原理解析：QUIC拥塞控制、端口跳跃与限速副作用" />
+  <meta property="og:description" content="从传输层机制解释Hysteria2为何能在高丢包跨境链路上维持高吞吐，系统拆解标准传输伪装、固定速率暴发式拥塞控制、客户端带宽虚标陷阱、多端口轮换跳跃原理以及运营商对数据报实施限速时的实用降级切换方案。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/hysteria2-quic-congestion-control" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Hysteria2高丢包加速原理解析：QUIC拥塞控制、端口跳跃与限速副作用" />
+  <meta name="twitter:description" content="从传输层机制解释Hysteria2为何能在高丢包跨境链路上维持高吞吐，系统拆解标准传输伪装、固定速率暴发式拥塞控制、客户端带宽虚标陷阱、多端口轮换跳跃原理以及运营商对数据报实施限速时的实用降级切换方案。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/hysteria2-quic-congestion-control#article",
+      "headline": "Hysteria2为何在高丢包网络下更快：QUIC拥塞控制与UDP限速副作用",
+      "description": "从传输层机制解释Hysteria2为何能在高丢包跨境链路上维持高吞吐，系统拆解标准传输伪装、固定速率暴发式拥塞控制、客户端带宽虚标陷阱、多端口轮换跳跃原理以及运营商对数据报实施限速时的实用降级切换方案。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/hysteria2-quic-congestion-control",
+      "keywords": "Hysteria2协议原理, Brutal拥塞控制, QUIC高丢包加速, UDP端口跳跃, 运营商UDP限速",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/hysteria2-quic-congestion-control#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Hysteria2为何在高丢包网络下更快：QUIC拥塞控制与UDP限速副作用",
+          "item": "https://jichangbianli.org/articles/hysteria2-quic-congestion-control"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/hysteria2-quic-congestion-control#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Hysteria2的up和down带宽填多少最合理，填错会怎样？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最稳妥的经验是取你本地实测稳定带宽与节点端承载余量两者中较小值的百分之七十到八十，而不是盲目按运营商宣传的千兆数字顶格填写。如果填得过大，Brutal会强行向管道塞入超出承载力的UDP数据包，导致路由器排队爆炸、延迟飙升，并把随机丢包进一步放大为雪崩式重传，体感反而比普通TCP更卡顿。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Hysteria2和传统VPN或TCP代理相比，为什么不怕少量丢包？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "传统TCP协议遇到丢包默认线路发生严重拥塞，会立刻把发送窗口砍半再慢慢爬升，在高延迟跨境链路上爬坡代价极高。Hysteria2的Brutal机制改用目标速率驱动，通过实时统计对端确认比例主动补发丢失份额，避免单次随机丢包把整个传输管道清空。不过这只针对偶发丢包有效，若出口已彻底塞满则会适得其反。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "启用端口跳跃后，还会被运营商UDP限速吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "端口跳跃主要化解针对固定五元组单端口长时间大流量的定向限速策略，通过按周期切换目标端口让单一流量的统计窗口不断重置。但如果当地运营商在晚高峰实施的是基于源IP总UDP流量、或者针对全端口段UDP的统一QoS配额限制，端口跳跃的效果就会大幅衰减，此时仍需配合TCP协议节点进行降级回退。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "订阅里没写up和down参数，Hysteria2还能正常使用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全可以正常连接，此时Hysteria2并不会启用激进的Brutal发包控制，而是自动回退到基于延迟与带宽估算的BBR拥塞控制算法。在地铁通勤、手机热点或者容量随时变化的共享Wi-Fi里，这种自适应行为其实更不容易造成卡顿与缓冲区膨胀，只是在极高丢包且需要压榨极限带宽的固定宽带上略逊于合理调参后的Brutal。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Salamander混淆开启后速度会变慢吗？是不是越混淆越安全？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Salamander会对UDP载荷执行额外的哈希与异或处理，会带来轻微的CPU运算开销，在现代PC和手机上损耗不大，但低端软路由在高速吞吐时占用会上升。它让数据报摆脱QUIC明文头部特征，但同时也失去了正常HTTP/3协议的外观。它并不是万能护身符，某些偏好合法TLS/HTTP3特征的网络反而更适合保持默认无混淆模式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么Hysteria2白天跑得飞起，晚上八点到十一点却连网页都打不开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "晚高峰是家用宽带跨境出口与运营商UDP策略同时收紧的时段。一方面节点本身共享带宽竞争加剧，原本能跑满的声明速率在晚上已超出真实余量，触发Brutal自我拥塞；另一方面部分地区晚间会对跨省或国际UDP流量执行激进整形。此时可以先尝试大幅下调带宽数值，若仍抖动严重就果断切换到低丢包TCP或专线节点。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "游戏玩家适合直接用Hysteria2走Brutal模式联机吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "一般不建议为了玩外服游戏而盲目拉满Brutal带宽。游戏联机更在意稳定、极低的延迟抖动和无缓冲堆积，而不是大文件下载吞吐。如果后台恰好有更新下载同时触发Brutal激进发包，反而会瞬间挤占队列造成游戏跳Ping。游戏场景更适合依赖低丢包专线节点或BBR自适应控制，并搭配合理分流避免大下载抢占UDP队列。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启Hysteria2后，浏览器打开了但终端Git和curl却连接失败，是什么原因？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是代理接管层面的典型差异，而非Hysteria2协议故障。绝大多数桌面客户端默认只修改操作系统的HTTP/SOCKS系统代理设置，浏览器会自动遵循该设置，但命令行工具如Git、curl或部分脚本环境通常忽略系统代理，必须显式配置HTTPS_PROXY环境变量或开启客户端的TUN虚拟网卡模式才能把终端流量送入隧道。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Hysteria2和TUIC v5都是基于QUIC，日常怎么二选一？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "两者的侧重点截然不同：Hysteria2主打借助Brutal强行突破高丢包长RTT的吞吐上限，并配备端口跳跃与Salamander混淆工具箱；TUIC v5设计更克制轻量，延续BBR/Cubic等标准拥塞控制，强调0-RTT快速建连、标准QUIC多路复用与更清晰的UDP转发模式。弱网抢带宽偏Hysteria2，常规移动端低开销体验偏TUIC v5。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用Hysteria2会导致家用路由器断流或重启吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在少数性能较弱的老旧家用光猫或入门级路由器上，高并发UDP传输加上频繁的端口跳跃确实可能导致NAT连接追踪表（conntrack）快速耗尽，或者发包中断过高拖垮转发性能，表现为全屋临时断流。若遇到这种情况，可以适当拉长hop_interval间隔、调低up/down速率上限，或在路由器之外使用更稳健的TCP节点分担日常流量。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Hy2原理解析</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Hysteria2为何在高丢包网络下更快：QUIC拥塞控制与UDP限速副作用</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">传统TCP协议一旦碰到跨境链路丢包就会主动砍半发送窗口，导致有带宽却跑不动。Hysteria2借助修改版QUIC与Brutal固定速率拥塞控制绕开退让机制，但也带来了带宽虚标与UDP被限速的新副作用。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Hysteria2的提速并非凭空制造带宽，而是用Brutal固定发包策略替代TCP/Cubic遇丢包即降速的保守算法，让高丢包长RTT线路保持管道充盈。</li>
+          <li>客户端声明的up/down带宽必须保守贴合真实物理宽带余量；盲目填大数值会引发路由器缓冲区膨胀、重传风暴与更严重的反向降速。</li>
+          <li>面对运营商对单端口UDP持续大流量的QoS抑制，端口跳跃（port hopping）通过周期轮换目标UDP端口分散特征，但无法突破整条线路的全局UDP封锁。</li>
+          <li>当本地校园网、企业内网或晚高峰宽带对UDP实施强限速乃至丢弃时，应及时切换回基于TCP/TLS的节点方案而非反复调高Brutal速率。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">高丢包长RTT下的TCP困境：为什么有带宽却跑不快</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果一条链路本身毫无丢包、物理出口就已经打满，那么把协议换成Hysteria2不可能超过线路真实上限；它的核心优势集中在“高丢包、中长延迟且UDP通道未被压制”的弱网环境下。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">QUIC底座、HTTP/3伪装与Salamander混淆</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Brutal发包控制与带宽声明的真实含义</h3>
+          <div class="space-y-3">
+</div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表1：Brutal、BBR与传统TCP Cubic在高丢包链路下的行为差异</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">拥塞控制机制</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">底层传输</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">遇随机丢包反应</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">带宽声明要求</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适用与风险提示</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Brutal（Hysteria2）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">QUIC/UDP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不主动砍半窗口，按确认率补发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需保守填写up/down</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高丢包长RTT收益明显，虚标易自爆队列</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">BBR（Hysteria2/TUIC）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">QUIC/UDP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基于带宽与RTT模型平滑调整</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无需手动填写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">移动弱网与未知容量网络更稳妥</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP Cubic</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">丢包即大幅收缩拥塞窗口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无需手动填写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网与低丢包专线稳定，高丢包吞吐骤降</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Salamander + Brutal</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">混淆UDP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同Brutal，但报头去QUIC特征</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需保守填写up/down</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅缓解特征匹配，不化解全局UDP限速</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">以上为算法机制层面的行为特征总结，具体吞吐表现受物理链路容量、设备队列策略与ISP整形规则共同约束。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">UDP端口跳跃：缓解单端口QoS限速的原理与边界</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>确认服务端已正确配置iptables/nftables的REDIRECT规则，或原生绑定支持范围转发的入口网关。</li><li>在客户端订阅配置里填入对应ports字段与合理的hop_interval间隔，避免切换过频增加路由器NAT表负担。</li><li>观察连续大流量下载五至十分钟后的吞吐曲线，验证是否还会出现周期性骤降断崖。</li><li>若发现切换端口后短暂掉线，优先核查家用光猫/路由器是否开启了过严的UDP会话老化或对称型防火墙拦截。</li></ol>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 典型客户端速率与跳跃参数思路（示例，非实测推荐值）
+up: &quot;20 mbps&quot;     # 建议取本地实测稳定上行的 70%-80%
+down: &quot;80 mbps&quot;   # 建议取本地或节点实测下行的 70%-85%
+ports: &quot;20000-30000&quot;
+hop_interval: &quot;30s&quot;
+# 若不填 up/down，Hysteria2 将回落至标准 BBR 模式而非 Brutal</code></pre></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">BBR与Brutal切换逻辑：别忽视客户端缺省行为</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表2：Hysteria2常见副作用、症状识别与降级方案</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">观察到的现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">背后机制判断</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议验证手段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">处理与降级动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">刚连接飞快，几分钟后骤降至极低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单端口UDP长流触发运营商QoS整形</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">观察重连新端口是否瞬间恢复</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启用端口跳跃并拉长观察周期，必要时切TCP</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启下载后全屋延迟暴涨且网页打不开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">up/down填写过高触发严重队列膨胀</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">下调声明值至实测宽带的七成</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">逐步收敛带宽上限直至Ping抖动回落</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公司/校园网完全无法握手通过</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网关防火墙封禁非53/123端口UDP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比手机蜂窝热点是否立即连通</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接切换VLESS/Trojan等TCP/443节点</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能连上但速率远低于同宽带预期</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端留空速率自动退化为BBR或节点满载</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看内核握手日志及同节点晚高峰曲线</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对订阅带宽参数并横向切换其他线路节点</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机待机发烫且续航明显变短</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高频UDP心跳与补偿包频繁唤醒基带</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比同网络下TCP节点的一小时耗电差异</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外出切换低功耗TCP或按需开启规则分流</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">建议在排查过程中保留对照组节点，一次只调整一个配置项，避免误判本地宽带拥塞为协议缺陷。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">UDP抑制副作用与协议降级选型策略</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>多协议互备：在策略组里保留至少一组TCP/TLS节点（如VLESS、Trojan或Shadowsocks 2022），当UDP链路丢包异常或握手超时时一键无缝切换。</li><li>留意终端耗电与发热：手机长期维持高频UDP保活与Brutal补偿发包会更频繁唤醒基带芯片，移动端外出时建议对比TUIC v5或TCP方案的续航差异。</li><li>严防邻居干扰与公德边界：在多人合租或共用办公室出口的局域网里，盲目把Brutal速率拉满会瞬间抢占局域网其他人的会议与游戏带宽，合理设置上限同样是保护自己连接稳定的关键。</li><li>区分代理层与本地终端问题：若浏览器走Hysteria2能秒开网页，而Git、curl等命令行工具报错，通常源于系统代理未接管终端环境变量或TUN虚拟网卡未启用，与UDP协议本身无关。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">没有任何协议能够承诺绝对隐身或对所有网络永不限速。评估Hysteria2是否适合自己，最可靠的方式是在固定时段连续记录延迟抖动、丢包率与多协议横向下载稳定性，而不是仅凭一次短暂的峰值测速截图做判断。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/tuic-v5-protocol-features" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">TUIC v5协议特性解析与0-RTT复用</a>、<a href="/articles/anytls-and-xhttp-new-transports" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">AnyTLS与XHTTP传输层新方案科普</a>、<a href="/articles/browser-opens-but-terminal-fails" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">浏览器正常但Git与curl终端连不上排查</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱：延迟、抖动与晚高峰评估方法</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Hysteria2的up和down带宽填多少最合理，填错会怎样？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最稳妥的经验是取你本地实测稳定带宽与节点端承载余量两者中较小值的百分之七十到八十，而不是盲目按运营商宣传的千兆数字顶格填写。如果填得过大，Brutal会强行向管道塞入超出承载力的UDP数据包，导致路由器排队爆炸、延迟飙升，并把随机丢包进一步放大为雪崩式重传，体感反而比普通TCP更卡顿。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Hysteria2和传统VPN或TCP代理相比，为什么不怕少量丢包？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">传统TCP协议遇到丢包默认线路发生严重拥塞，会立刻把发送窗口砍半再慢慢爬升，在高延迟跨境链路上爬坡代价极高。Hysteria2的Brutal机制改用目标速率驱动，通过实时统计对端确认比例主动补发丢失份额，避免单次随机丢包把整个传输管道清空。不过这只针对偶发丢包有效，若出口已彻底塞满则会适得其反。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>启用端口跳跃后，还会被运营商UDP限速吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">端口跳跃主要化解针对固定五元组单端口长时间大流量的定向限速策略，通过按周期切换目标端口让单一流量的统计窗口不断重置。但如果当地运营商在晚高峰实施的是基于源IP总UDP流量、或者针对全端口段UDP的统一QoS配额限制，端口跳跃的效果就会大幅衰减，此时仍需配合TCP协议节点进行降级回退。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>订阅里没写up和down参数，Hysteria2还能正常使用吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全可以正常连接，此时Hysteria2并不会启用激进的Brutal发包控制，而是自动回退到基于延迟与带宽估算的BBR拥塞控制算法。在地铁通勤、手机热点或者容量随时变化的共享Wi-Fi里，这种自适应行为其实更不容易造成卡顿与缓冲区膨胀，只是在极高丢包且需要压榨极限带宽的固定宽带上略逊于合理调参后的Brutal。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Salamander混淆开启后速度会变慢吗？是不是越混淆越安全？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Salamander会对UDP载荷执行额外的哈希与异或处理，会带来轻微的CPU运算开销，在现代PC和手机上损耗不大，但低端软路由在高速吞吐时占用会上升。它让数据报摆脱QUIC明文头部特征，但同时也失去了正常HTTP/3协议的外观。它并不是万能护身符，某些偏好合法TLS/HTTP3特征的网络反而更适合保持默认无混淆模式。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么Hysteria2白天跑得飞起，晚上八点到十一点却连网页都打不开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">晚高峰是家用宽带跨境出口与运营商UDP策略同时收紧的时段。一方面节点本身共享带宽竞争加剧，原本能跑满的声明速率在晚上已超出真实余量，触发Brutal自我拥塞；另一方面部分地区晚间会对跨省或国际UDP流量执行激进整形。此时可以先尝试大幅下调带宽数值，若仍抖动严重就果断切换到低丢包TCP或专线节点。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>游戏玩家适合直接用Hysteria2走Brutal模式联机吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">一般不建议为了玩外服游戏而盲目拉满Brutal带宽。游戏联机更在意稳定、极低的延迟抖动和无缓冲堆积，而不是大文件下载吞吐。如果后台恰好有更新下载同时触发Brutal激进发包，反而会瞬间挤占队列造成游戏跳Ping。游戏场景更适合依赖低丢包专线节点或BBR自适应控制，并搭配合理分流避免大下载抢占UDP队列。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启Hysteria2后，浏览器打开了但终端Git和curl却连接失败，是什么原因？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是代理接管层面的典型差异，而非Hysteria2协议故障。绝大多数桌面客户端默认只修改操作系统的HTTP/SOCKS系统代理设置，浏览器会自动遵循该设置，但命令行工具如Git、curl或部分脚本环境通常忽略系统代理，必须显式配置HTTPS_PROXY环境变量或开启客户端的TUN虚拟网卡模式才能把终端流量送入隧道。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Hysteria2和TUIC v5都是基于QUIC，日常怎么二选一？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">两者的侧重点截然不同：Hysteria2主打借助Brutal强行突破高丢包长RTT的吞吐上限，并配备端口跳跃与Salamander混淆工具箱；TUIC v5设计更克制轻量，延续BBR/Cubic等标准拥塞控制，强调0-RTT快速建连、标准QUIC多路复用与更清晰的UDP转发模式。弱网抢带宽偏Hysteria2，常规移动端低开销体验偏TUIC v5。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用Hysteria2会导致家用路由器断流或重启吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在少数性能较弱的老旧家用光猫或入门级路由器上，高并发UDP传输加上频繁的端口跳跃确实可能导致NAT连接追踪表（conntrack）快速耗尽，或者发包中断过高拖垮转发性能，表现为全屋临时断流。若遇到这种情况，可以适当拉长hop_interval间隔、调低up/down速率上限，或在路由器之外使用更稳健的TCP节点分担日常流量。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tuic-v5-protocol-features" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">TUIC v5协议特性解析与0-RTT复用</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比同样跑在QUIC上的TUIC v5，理解标准拥塞控制与Brutal发包各自的适用场景。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/anytls-and-xhttp-new-transports" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">AnyTLS与XHTTP传输层新方案科普</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当所在网络严格限制UDP需要退回TCP生态时，可进一步了解新兴传输层的缓解思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/browser-opens-but-terminal-fails" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">浏览器正常但Git与curl终端连不上排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">解决切换到Hysteria2后浏览器可用但命令行工具仍走直连失败的配置断层。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">调整up/down带宽声明前后，建议通过多时段延迟抖动与丢包对比验证真实改善。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/article" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境网络选型与稳定连接核心总纲</a>
+            <span class="text-xs text-[#6B6560] block mt-1">回到整体网络选型框架，结合自身宽带结构与预算权衡专线与直连协议组合。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志：协议原理与故障排查专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">浏览更多涵盖加密协议原理、运营商限速分析与设备排障的深度笔记。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零开始的订阅导入教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">尚未掌握多协议策略组回退切换的新手，可先按上手指南完成基础客户端配置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估与排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">结合外服联机对抖动敏感的特性，避免在游戏时段盲目拉满Brutal引发队列膨胀。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/fake-ip-vs-redir-host-mode" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Clash里Fake-IP和Redir-Host怎么选：延迟差异、兼容性与局域网副作用</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

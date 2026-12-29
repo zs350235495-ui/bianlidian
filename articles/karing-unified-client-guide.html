@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karing客户端配置指南：多订阅聚合、分流模板与跨设备同步</title>
+  <meta name="description" content="从工程实用视角拆解基于 sing-box 生态的 Karing 跨平台客户端：完整涵盖多订阅合并管理、分流规则模板调优、跨设备配置同步操作步骤，以及日常排错顺序与适用边界，帮助你把多台设备的代理配置整理得井井有条。" />
+  <meta name="keywords" content="Karing客户端配置, sing-box客户端, 多订阅聚合, 分流模板, 跨设备同步" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/karing-unified-client-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Karing客户端配置指南：多订阅聚合、分流模板与跨设备同步" />
+  <meta property="og:description" content="从工程实用视角拆解基于 sing-box 生态的 Karing 跨平台客户端：完整涵盖多订阅合并管理、分流规则模板调优、跨设备配置同步操作步骤，以及日常排错顺序与适用边界，帮助你把多台设备的代理配置整理得井井有条。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/karing-unified-client-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Karing客户端配置指南：多订阅聚合、分流模板与跨设备同步" />
+  <meta name="twitter:description" content="从工程实用视角拆解基于 sing-box 生态的 Karing 跨平台客户端：完整涵盖多订阅合并管理、分流规则模板调优、跨设备配置同步操作步骤，以及日常排错顺序与适用边界，帮助你把多台设备的代理配置整理得井井有条。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/karing-unified-client-guide#article",
+      "headline": "Karing客户端入门：多订阅聚合、分流模板与跨设备同步配置方法",
+      "description": "从工程实用视角拆解基于 sing-box 生态的 Karing 跨平台客户端：完整涵盖多订阅合并管理、分流规则模板调优、跨设备配置同步操作步骤，以及日常排错顺序与适用边界，帮助你把多台设备的代理配置整理得井井有条。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/karing-unified-client-guide",
+      "keywords": "Karing客户端配置, sing-box客户端, 多订阅聚合, 分流模板, 跨设备同步",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/karing-unified-client-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Karing客户端入门：多订阅聚合、分流模板与跨设备同步配置方法",
+          "item": "https://jichangbianli.org/articles/karing-unified-client-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/karing-unified-client-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Karing 和 Clash Verge Rev、CMFA 的订阅链接通用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数主流服务商提供的 Clash YAML 订阅、sing-box JSON 订阅以及标准 Base64 节点分享链接，都可以直接导入 Karing 解析使用。不过如果你在 Clash 订阅里写了非常复杂的自定义脚本或私有覆写逻辑，迁移过来后建议在 Karing 的分流页重新核对一遍规则命中情况，确认国内直连与策略组映射符合预期。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "导入多个订阅后，节点列表里出现很多同名地区节点怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以在编辑订阅时给不同来源加上简短前缀备注，或开启“显示配置来源名称”，这样在策略组切换时就能一眼分辨哪个节点来自主力源、哪个来自备用源。同时配合关键字过滤规则，剔除流量说明、官网提示、维护公告等非可用占位节点，能明显提升日常切换效率。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Karing 开启 TUN 模式和只开系统代理有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "系统代理主要接管浏览器和遵循系统代理环境变量的桌面应用，优点是占用低、对局域网设备干扰小；但终端命令行工具、部分客户端软件和游戏启动器往往会忽略系统代理。TUN 模式会在系统层面创建虚拟网卡接管更多 TCP 与 UDP 流量，覆盖更全面，遇到内网开发或特殊软件冲突时再结合路由排除即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么在 Windows 上启动 Karing 后提示需要管理员权限？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "创建虚拟网卡（TUN 模式）或写入部分系统级路由表属于操作系统受保护的底层操作，普通用户权限无法直接完成。如果只是使用浏览器和常规系统代理模式，通常无需提权；一旦勾选 TUN 或服务模式，就需要按提示授予管理员权限，或在安全软件弹窗中放行内核程序。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "通过 WebDAV 同步后，手机上原本好用的配置突然连不上网怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的原因是把桌面端的本地监听端口或特定网卡绑定参数一并同步到了移动端，导致手机端启动失败。恢复时先在手机上检查“设置 → 网络/TUN”中的监听模式和 DNS 选项，必要时关闭“覆盖本地设备专有设置”再重新拉取。养成同步前保留一份本地备份的习惯能快速回滚。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "规则集（rule-set）更新失败会导致整个客户端断网吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要本地已经缓存过上一版规则集文件，单次更新超时通常不会立刻断网，客户端会继续沿用现有缓存规则运行。但如果是在全新安装后的首次启动阶段就拉取失败，分流可能会退化为兜底策略。此时可先确认默认引导 DNS 可达，或临时切回内置基础模板后再手动更新规则集。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在 macOS 上同时装了 Surge 或其他客户端，切换使用 Karing 需要注意什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "两款代理软件同时开启系统代理或增强模式/TUN 模式，一定会争抢同一个本地端口与默认路由表，表现为网页无限转圈或 DNS 报错。切换前务必彻底退出另一款客户端的接管开关，确认系统网络设置里的 HTTP/SOCKS 代理已被还原为空白状态，再启动 Karing 连接。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Karing 会不会比老牌单端客户端更耗内存或电量？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "由于底层是 Go 编写的 sing-box 核心外加跨平台图形界面框架，内存占用通常会比纯原生编写的轻量工具略高一些，但对主流电脑和近几年的智能手机来说一般处于可接受范围。如果觉得移动端后台占用偏高，可以关闭不必要的测速定时任务、精简未使用的规则集订阅，并减少同时启用的节点数量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么某些国内办公 App 或企业 VPN 在 Karing 开启时无法登录？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这类应用常会检测出口 IP 归属地，或在本地建立专用虚拟网卡隧道，与全局 TUN 路由产生冲突。解决方式是把企业 VPN 网关 IP、办公域名及对应进程/应用加入直连排除列表；若涉及公司强制要求的零信任客户端，最稳妥的做法是在使用期间临时暂停代理工具的 TUN 接管。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Karing 更新订阅时提示格式不支持或解析报错怎么处理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "首先把订阅链接复制到浏览器或纯文本编辑器中检查返回内容，确认没有遇到机场维护页、域名被劫持或套餐过期提示；其次检查订阅链接末尾是否带了针对特定旧版客户端的转换参数，可尝试联系服务商获取标准 Clash 或 sing-box 专用订阅地址，并确认客户端已是较新稳定版。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Karing入门</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Karing客户端入门：多订阅聚合、分流模板与跨设备同步配置方法</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">如果你同时用着 Windows 电脑、macOS 笔记本和手机，又订阅了两家以上的线路服务，每次更新节点都要逐台复制粘贴。Karing 基于 sing-box 内核打造了统一的跨端界面，把多订阅聚合、可视化分流模板和配置同步串成了一条省心的工作流。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Karing 底层依托 sing-box 核心，能同时解析 Clash、sing-box 与常见 URI 订阅，无需为不同格式反复转换。</li>
+          <li>多订阅聚合时应按主力、备用和专用用途建立清晰标签，并开启定时刷新与失效过滤，避免节点列表臃肿。</li>
+          <li>分流建议先用自带的地区模板跑通，再针对特定办公域名或内网段做微调，切忌一开始堆砌大量第三方规则集。</li>
+          <li>跨设备同步优先选择 iCloud（苹果生态）或私有 WebDAV（全平台），同步前确认关闭明文公网暴露，并定期做本地加密备份。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">一、认识 Karing 的底层定位与适用人群</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">Karing 在桌面端和安卓端可通过官方发布渠道获取安装包，iOS 端需在非中国大陆区 App Store 下载。安装后建议先进入“设置 → 关于”核对内核版本号，确保与上游订阅提供的协议特性兼容。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">二、多订阅聚合与节点分组整理实战</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>进入“配置管理 → 添加配置链接”，先导入主力订阅，并填写可辨识的备注名（例如“主力日常”），避免默认长链接混在一起。</li><li>保持当前配置启用，再继续导入备用订阅或单条分享链接，在“启用状态”中同时勾选需要参与聚合的来源。</li><li>打开“自动更新”选项，将更新间隔设为 <strong class="font-semibold text-[#2E2A27]">12 至 24 小时</strong>，既能及时同步服务端IP变动，又不会频繁向订阅地址发起多余请求。</li><li>针对包含大量重复冷门节点的订阅，利用“过滤关键字”功能排除测试节点或流量提示伪节点，减少策略组下拉列表的干扰。</li></ol></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">按用途而不是按供应商建分组</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">主流跨端/单端代理客户端在多订阅管理与同步上的定位对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">客户端</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心内核</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">覆盖平台</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">多订阅聚合体验</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">原生同步方式</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Karing</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sing-box</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Win / macOS / Linux / iOS / Android</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持多源同时启用与统一过滤</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">iCloud / WebDAV / 本地备份</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Clash Verge Rev</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Mihomo (Clash Meta)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Win / macOS / Linux</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主要按配置文件切换或脚本合并</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WebDAV / 本地导出</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">NekoBox</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sing-box</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Android</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持多分组导入，偏移动端单机管理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地配置备份导出</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">CMFA</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Mihomo (Clash Meta)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Android</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多配置独立切换为主，支持覆写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地备份 / 外部同步工具</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Shadowrocket</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自研内核</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">iOS / iPadOS / macOS(Apple芯片)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持多订阅列表但分流逻辑偏单源</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">iCloud 同步 / 本地导出</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">以上功能随各客户端版本演进可能有所调整，建议以各自官方发布说明为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">三、分流模板、规则集与 DNS 基础调优</h2>
+        <div class="space-y-3">
+
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 推荐的自定义规则分层思路（示意）
+1. 局域网与私有地址  -&gt; DIRECT（优先匹配，防止投屏与NAS断联）
+2. 企业内网/银行核心域名 -&gt; DIRECT（减少风控校验异常）
+3. 特定开发/学术域名   -&gt; 办公节点组（固定出口减少重新登录）
+4. 默认规则集匹配      -&gt; 按国内直连、海外代理自动分流
+5. 未命中兜底规则      -&gt; 手动选择主力组（避免误走直连导致超时）</code></pre></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">DNS 分流与防循环解析要点</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">四、跨设备同步与配置备份流程</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">纯苹果设备组合（macOS + iOS + iPadOS）</strong>：直接开启 iCloud 同步最省事，无需自备服务器或输入账号密码，更改会在后台静默对齐。</li><li><strong class="font-semibold text-[#2E2A27]">跨系统混用（Windows + Android + iOS）</strong>：优先配置 WebDAV。可将同步目录放在私有 NAS 或支持 WebDAV 的网盘独立子目录中，并为该应用单独生成<strong class="font-semibold text-[#2E2A27]">应用专用密码</strong>，避免泄露主账号凭证。</li><li><strong class="font-semibold text-[#2E2A27]">临时换机或无公网同步需求</strong>：导出加密或常规配置备份文件，通过局域网传输工具或数据线拷到新机再恢复，导入后立即删除中转临时文件。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">配置备份文件通常包含你的真实订阅链接与鉴权参数。切勿将导出的备份直接上传到公开网盘、群聊或第三方代码仓库；如果怀疑链接外泄，应立刻前往订阅后台重置 Token 并重新拉取。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Karing 四种跨设备配置同步与迁移方式对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">同步方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适用设备组合</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">部署门槛</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">隐私与安全注意点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐频率</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">iCloud 同步</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">macOS / iOS / iPadOS 苹果全家桶</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，登录同一账号即用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确保开启系统双重认证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">随配置改动自动触发</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WebDAV 同步</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows / Android / 苹果混用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，需自备网盘或 NAS 入口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">务必使用 HTTPS 与应用专用密码</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">调整规则后手动推送/拉取</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网传输</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同一 Wi-Fi 下的电脑与手机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，无需公网账号</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅在可信家庭或办公内网使用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">首次装机或大改配置时使用</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">导出备份文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">换机迁移、长期归档留存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，直接保存压缩包或配置档</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">文件含敏感订阅URL，应本地加密保管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">每月或大版本升级前备份一次</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">跨系统同步时，不同平台 TUN 权限与系统代理开关应独立保留，避免覆盖后出现端口冲突。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">五、常见排障思路与适用边界</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/nekobox-android-setup-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Android 安装 NekoBox 分应用代理教程</a>、<a href="/articles/clash-meta-for-android-setup" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Clash Meta for Android 覆写与访问控制指南</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台设备专柜客户端选型</a>。实际部署或排查阶段也可延伸参考 <a href="/top3-airports-2026" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026 主流机场深度横评</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Karing 和 Clash Verge Rev、CMFA 的订阅链接通用吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数主流服务商提供的 Clash YAML 订阅、sing-box JSON 订阅以及标准 Base64 节点分享链接，都可以直接导入 Karing 解析使用。不过如果你在 Clash 订阅里写了非常复杂的自定义脚本或私有覆写逻辑，迁移过来后建议在 Karing 的分流页重新核对一遍规则命中情况，确认国内直连与策略组映射符合预期。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>导入多个订阅后，节点列表里出现很多同名地区节点怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">可以在编辑订阅时给不同来源加上简短前缀备注，或开启“显示配置来源名称”，这样在策略组切换时就能一眼分辨哪个节点来自主力源、哪个来自备用源。同时配合关键字过滤规则，剔除流量说明、官网提示、维护公告等非可用占位节点，能明显提升日常切换效率。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Karing 开启 TUN 模式和只开系统代理有什么区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">系统代理主要接管浏览器和遵循系统代理环境变量的桌面应用，优点是占用低、对局域网设备干扰小；但终端命令行工具、部分客户端软件和游戏启动器往往会忽略系统代理。TUN 模式会在系统层面创建虚拟网卡接管更多 TCP 与 UDP 流量，覆盖更全面，遇到内网开发或特殊软件冲突时再结合路由排除即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么在 Windows 上启动 Karing 后提示需要管理员权限？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">创建虚拟网卡（TUN 模式）或写入部分系统级路由表属于操作系统受保护的底层操作，普通用户权限无法直接完成。如果只是使用浏览器和常规系统代理模式，通常无需提权；一旦勾选 TUN 或服务模式，就需要按提示授予管理员权限，或在安全软件弹窗中放行内核程序。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>通过 WebDAV 同步后，手机上原本好用的配置突然连不上网怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的原因是把桌面端的本地监听端口或特定网卡绑定参数一并同步到了移动端，导致手机端启动失败。恢复时先在手机上检查“设置 → 网络/TUN”中的监听模式和 DNS 选项，必要时关闭“覆盖本地设备专有设置”再重新拉取。养成同步前保留一份本地备份的习惯能快速回滚。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>规则集（rule-set）更新失败会导致整个客户端断网吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要本地已经缓存过上一版规则集文件，单次更新超时通常不会立刻断网，客户端会继续沿用现有缓存规则运行。但如果是在全新安装后的首次启动阶段就拉取失败，分流可能会退化为兜底策略。此时可先确认默认引导 DNS 可达，或临时切回内置基础模板后再手动更新规则集。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在 macOS 上同时装了 Surge 或其他客户端，切换使用 Karing 需要注意什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">两款代理软件同时开启系统代理或增强模式/TUN 模式，一定会争抢同一个本地端口与默认路由表，表现为网页无限转圈或 DNS 报错。切换前务必彻底退出另一款客户端的接管开关，确认系统网络设置里的 HTTP/SOCKS 代理已被还原为空白状态，再启动 Karing 连接。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Karing 会不会比老牌单端客户端更耗内存或电量？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">由于底层是 Go 编写的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sing-box</code> 核心外加跨平台图形界面框架，内存占用通常会比纯原生编写的轻量工具略高一些，但对主流电脑和近几年的智能手机来说一般处于可接受范围。如果觉得移动端后台占用偏高，可以关闭不必要的测速定时任务、精简未使用的规则集订阅，并减少同时启用的节点数量。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么某些国内办公 App 或企业 VPN 在 Karing 开启时无法登录？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这类应用常会检测出口 IP 归属地，或在本地建立专用虚拟网卡隧道，与全局 TUN 路由产生冲突。解决方式是把企业 VPN 网关 IP、办公域名及对应进程/应用加入直连排除列表；若涉及公司强制要求的零信任客户端，最稳妥的做法是在使用期间临时暂停代理工具的 TUN 接管。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Karing 更新订阅时提示格式不支持或解析报错怎么处理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">首先把订阅链接复制到浏览器或纯文本编辑器中检查返回内容，确认没有遇到机场维护页、域名被劫持或套餐过期提示；其次检查订阅链接末尾是否带了针对特定旧版客户端的转换参数，可尝试联系服务商获取标准 Clash 或 sing-box 专用订阅地址，并确认客户端已是较新稳定版。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/nekobox-android-setup-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Android 安装 NekoBox 分应用代理教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若安卓端需要更细粒度的银行与支付应用排除方案，可参考这篇分应用代理专篇。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-meta-for-android-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Clash Meta for Android 覆写与访问控制指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">习惯 Mihomo 规则体系的安卓用户，可对比访问控制列表与日志排障做法。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台设备专柜客户端选型</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按 Windows、macOS、iOS、Android 和路由器快速匹配合适的客户端组合。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 主流机场深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">还没有主力或备用订阅时，可结合线路稳定性与售后口碑筛选。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手从零导入订阅教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">刚接触订阅概念的读者，建议先理清订阅地址、节点与分流规则的关系。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与避坑问答汇总</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到订阅拉取超时、握手失败或计费疑问时，可对照清单逐项自检。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/wifi-vs-ethernet-jitter-difference" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">别急着怪节点：如何排查家里Wi-Fi信道干扰、省电模式与Mesh回程丢包</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-proxy-group-types-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">客户端里的手动选择、自动测速、故障转移和负载均衡分别怎么用</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

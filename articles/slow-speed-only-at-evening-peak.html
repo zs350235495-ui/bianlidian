@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>白天很快晚上8点到11点骤降？晚高峰拥塞排查与对照测试法</title>
+  <meta name="description" content="白天浏览网页和高清视频非常流畅，一到晚上八点到十一点却频繁缓冲、速度骤降？教你在午间与晚间做公平基线对照测试，逐层拆分客厅无线信道拥塞、宽带国际出口排队以及共享节点负载饱和，避免盲目折腾客户端或冲动换套餐。" />
+  <meta name="keywords" content="晚高峰网速骤降, 晚上网络卡顿排查, Wi-Fi信道拥塞, 国际出口丢包, 前后时段对照测试" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/slow-speed-only-at-evening-peak" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="白天很快晚上8点到11点骤降？晚高峰拥塞排查与对照测试法" />
+  <meta property="og:description" content="白天浏览网页和高清视频非常流畅，一到晚上八点到十一点却频繁缓冲、速度骤降？教你在午间与晚间做公平基线对照测试，逐层拆分客厅无线信道拥塞、宽带国际出口排队以及共享节点负载饱和，避免盲目折腾客户端或冲动换套餐。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/slow-speed-only-at-evening-peak" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="白天很快晚上8点到11点骤降？晚高峰拥塞排查与对照测试法" />
+  <meta name="twitter:description" content="白天浏览网页和高清视频非常流畅，一到晚上八点到十一点却频繁缓冲、速度骤降？教你在午间与晚间做公平基线对照测试，逐层拆分客厅无线信道拥塞、宽带国际出口排队以及共享节点负载饱和，避免盲目折腾客户端或冲动换套餐。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/slow-speed-only-at-evening-peak#article",
+      "headline": "白天很快晚上8点到11点骤降：排查本地Wi-Fi拥塞、出口限速与节点负载",
+      "description": "白天浏览网页和高清视频非常流畅，一到晚上八点到十一点却频繁缓冲、速度骤降？教你在午间与晚间做公平基线对照测试，逐层拆分客厅无线信道拥塞、宽带国际出口排队以及共享节点负载饱和，避免盲目折腾客户端或冲动换套餐。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/slow-speed-only-at-evening-peak",
+      "keywords": "晚高峰网速骤降, 晚上网络卡顿排查, Wi-Fi信道拥塞, 国际出口丢包, 前后时段对照测试",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/slow-speed-only-at-evening-peak#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "白天很快晚上8点到11点骤降：排查本地Wi-Fi拥塞、出口限速与节点负载",
+          "item": "https://jichangbianli.org/articles/slow-speed-only-at-evening-peak"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/slow-speed-only-at-evening-peak#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么同样是晚上 9 点，用测速工具跑得不算慢，看视频却还是老转圈？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常规测速往往采用多线程并行抓包，擅长把带宽瞬间拉高，却容易掩盖高抖动、偶发丢包以及单一视频服务器本身的路由绕路问题。流媒体播放依赖持续稳定的单连接吞吐，只要每几秒钟丢一小段包就会触发重传和缓冲，因此实际加载体验比单张测速图更接近真实质量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "晚上只有 20:00 到 23:00 变慢，过 23:30 又恢复正常，需要折腾重装软件吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全不需要重装软件。有如此规律的时间窗口特征，几乎百分百属于晚高峰资源竞争——可能是你所在小区的宽带共享出口、家庭 Wi-Fi 信道，或者代理服务商热门节点的晚间并发压力。按对照表先确认属于哪一层，再用换信道或切冷门节点的方式处理即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "路由器后台把 2.4GHz 和 5GHz 合并成一个 Wi-Fi 名，会影响晚高峰速度吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "双频合一虽然省事，但在晚间干扰变强时，手机和笔记本经常会在你没察觉的情况下默默从 5GHz 跳回穿墙更稳但带宽拥挤的 2.4GHz。建议在排障期间临时把两个频段拆成不同名称，手动把主力电脑和手机固定连在 5GHz 上，这样更容易判断真实瓶颈。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "晚高峰切到冷门地区节点真的会比香港、新加坡更流畅吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在很多共享带宽服务里确实如此。大多数用户都会默认把光标停在列表最靠前的港、台、日、新节点上，结果晚间这几台机器的入口并发和出口流量率先打满。虽然冷门地区的物理延迟可能略高二三十毫秒，但只要丢包率更低、带宽排队更短，网页与视频加载反而更顺滑。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么家里开了千兆宽带，晚上用 Wi-Fi 测代理速度却掉到几十兆？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "千兆指的是光猫到运营商机房这一段的最高理论速率，而晚高峰实际跑出来的速度受限于木桶最矮的那块板：老旧路由器无线规格、隔了两堵墙的信号衰减、宽带运营商国际出口晚间拥塞，以及远端节点自身承载上限。先插网线测一次国内和境外，就能立刻知道短板在哪。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "晚间打外服游戏频繁瞬移或丢包，应该重点看延迟数字还是抖动？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "相比单纯的静态延迟，晚高峰游戏体验更怕的是抖动（jitter）和丢包。稳定 80ms 的连接远比在 30ms 到 180ms 之间反复横跳的连接跟手。排查时可以用连续 ping 观察最大值、最小值和丢包率，若抖动剧烈优先检查无线网络并改用有线连接。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机在家里晚上连 Wi-Fi 很慢，关掉 Wi-Fi 用 5G 反而变快说明什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这说明你使用的代理节点和服务商后端基本能扛住晚高峰，瓶颈大概率落在你的家庭无线环境、光猫 NAT 性能，或者是宽带运营商在晚间对该线路方向的国际出口调度不佳。下一步可以用电脑插网线复测家里宽带，如果网线还是慢，问题就锁定在宽带侧。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么晚高峰开 UDP 协议节点反而没有传统 TCP 节点稳？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "部分地区宽带运营商在晚间出口负载高企时，会对长时间高占用的陌生 UDP 流量执行更严格的限速或丢包整形策略。如果遇到这种情况，不必执着于某一个听起来更新的协议名词，直接在同份订阅里换回 TCP 承载节点做一次对照，往往更能适应当前的宽带策略。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把代理客户端里的「自动选择最快节点」打开，能自动躲开晚高峰拥堵吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "效果有限甚至有时帮倒忙。自动测速通常只依据极小探测包的响应延迟排序，无法准确识别「延迟很低但实际吞吐已经堵死」的节点，还可能在晚间抖动时频繁切换出口 IP，导致你正在登录的网页或视频流反复断线。晚高峰更推荐手动锁定两三个实测稳定的备用节点。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "连续多少天晚高峰卡顿，才值得考虑更换其他服务商或升级线路？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "单晚偶发卡顿可能是上游机房临时维护或光纤割接，不必草率下结论。建议在排除自家 Wi-Fi 和路由器干扰后，连续观察三到五个工作日的晚间 21:00 时段；如果跨节点、跨运营商热点测试都持续出现明显丢包、常规高清视频无法播放或文档拉取频繁中断，再考虑切换更注重晚间质量的方案。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">晚高峰掉速排查</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">白天很快晚上8点到11点骤降：排查本地Wi-Fi拥塞、出口限速与节点负载</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">下午两点刷 4K 丝滑无比，每逢晚上八点到十一点却连高清图片都加载吃力。别急着反复重装客户端，先用一套公平的前后时段对照法，看清瓶颈究竟藏在自家客厅无线网卡、宽带国际出口，还是共享节点机房。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>诊断晚高峰掉速必须固定同一台设备、同一个目标站和同一条测试命令，分别在午间和晚间各留一份基线。</li>
+          <li>先测局域网网关与国内测速：若国内也变慢或抖动暴涨，问题就出在家庭 Wi-Fi 信道拥塞或家人抢带宽。</li>
+          <li>若国内满速仅境外骤降，再在「换地区节点」与「切手机热点」之间做交叉比对，区分出口拥塞和节点超载。</li>
+          <li>轻度晚高峰回落属于共享带宽客观规律，只有丢包激增、持续无法加载核心业务时才需考虑换路线或服务。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">建立公平的基线：为什么单看一次晚间测速最容易误判</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">第一道分水岭：排除客厅 Wi-Fi 信道拥塞与路由器缓冲膨胀</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">首选网线或 5GHz 频段</strong>：测试时优先插一根超五类及以上网线直连路由器，或者确认手机和电脑连在 5GHz 频段而非穿墙衰减严重的 2.4GHz。</li><li><strong class="font-semibold text-[#2E2A27]">警惕 Bufferbloat（缓冲膨胀）</strong>：如果家里有人正在晚间满速下载系统更新、上传网盘或开着 P2P 备份软件，即便百兆宽带还有余量，队列堆积也会把网页首字节延迟拉爆。</li><li><strong class="font-semibold text-[#2E2A27]">排查终端省电降频</strong>：笔记本拔掉电源或手机开启低电量模式后，无线网卡会周期性休眠并降低发射功率，也会制造规律性的间歇卡顿。</li></ul></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Windows 下快速检查 Wi-Fi 协商速率与信道</h3>
+          <div class="space-y-3">
+</div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">午间 vs 晚高峰三段基线对照结果判读表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">局域网网关 ping</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">国内 223.5.5.5 ping</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">代理访问示例站耗时</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">问题最可能出在哪一层</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚间抖动大或丢包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同步变差</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同步变差</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家庭 Wi-Fi 拥塞或路由器负载高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改插网线、切 5GHz 信道、查后台上传</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">稳定 &lt; 3ms</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚间延迟飙升丢包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同步显著变慢</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家庭宽带小区出口晚高峰拥堵</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重启光猫或用手机热点做交叉核对</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">稳定 &lt; 3ms</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">稳定无丢包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅热门节点骤降</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单个共享节点晚间并发饱和</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切同订阅冷门地区或备用入口节点</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">稳定 &lt; 3ms</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">稳定无丢包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多节点与多网均差</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">服务商上游出口总体容量不足</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">留存多日记录，评估更换更稳妥方案</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">稳定 &lt; 3ms</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">稳定无丢包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内视频也卡顿</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误开全局模式或分流规则漏配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切回规则分流并核对国内域名直连</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">对比测试时请尽量关闭其他设备上的大文件下载、云盘自动备份与测速软件，避免人为制造背景噪声。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">第二道分水岭：国内出口拥塞 vs 境外节点负载饱和</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">切冷门地区节点测试</strong>：把常驻的热门港/日/新节点临时换成同订阅里的台湾、韩国或欧洲中转冷门节点。如果一换就明显好转，说明只是热门单机晚间带宽或 CPU 饱和。</li><li><strong class="font-semibold text-[#2E2A27]">切不同运营商热点对照</strong>：断开家里宽带改连手机 5G 热点测同一个节点。如果热点流畅而宽带惨不忍睹，问题主要在自家宽带运营商的国际出口路由或 QoS 限速。</li><li><strong class="font-semibold text-[#2E2A27]">看 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> 分段耗时里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ttfb</code></strong>：如果 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tcp</code> 和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tls</code> 建连都快，但 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ttfb</code>（首字节时间）暴涨且伴随波动，常见于目标站点晚间自身限流或代理落地机出口拥塞。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">消费级共享网络服务在 20:00 到 23:00 的吞吐回落是行业常态。评估重点不应是「能不能每晚跑满理论千兆」，而是页面首开是否依然利落、常规高清视频是否无频繁缓冲、以及连续丢包率是否控制在可接受范围内。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">协议与目标站侧的隐性拖慢：单线程、HTTP/3 与路由绕路</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">路由器 DNS 与分流规则误伤国内流媒体</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同传输路径在晚高峰的典型表现与应对建议</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见影响因素</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型体感症状</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">快速验证手段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">低成本应对思路</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普通公网直连跨境</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚上丢包明显、单线程吞吐断崖下滑</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比白天与晚间连续 50 次 ping 丢包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改走质量更稳的中转或减少大文件并发</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 流量遭遇晚间 QoS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网页尚可但语音/部分新协议频繁断流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在同一时段切换 TCP 与 UDP 协议节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚间临时切回稳定 TCP 节点承载</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">CDN 节点调度绕路</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">个别站点极慢，其余境外网站流畅</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更换不同国家出口重新请求目标域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">挑选距离目标服务器更近的落地地区</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单节点超载排队</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">延迟数字不高但视频缓冲、网页转圈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">从默认推荐节点切到列表后排冷门节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">错峰大下载，手动锁定低负载备用节点</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">单次多线程峰值测速容易掩盖丢包与高抖动问题，建议结合实际网页打开与稳定度综合判断。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">务实的晚高峰调优清单：先改习惯，再谈换线或升级</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/shadowrocket-ios-beginner-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iPhone 小火箭入门与省电配置</a>、<a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见报错与计费自检问答</a>、<a href="/articles/2026-airport-ladder-dev-research-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">科研与开发工具加速选型指南</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">延迟、抖动与晚高峰评估方法</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么同样是晚上 9 点，用测速工具跑得不算慢，看视频却还是老转圈？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常规测速往往采用多线程并行抓包，擅长把带宽瞬间拉高，却容易掩盖高抖动、偶发丢包以及单一视频服务器本身的路由绕路问题。流媒体播放依赖持续稳定的单连接吞吐，只要每几秒钟丢一小段包就会触发重传和缓冲，因此实际加载体验比单张测速图更接近真实质量。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>晚上只有 20:00 到 23:00 变慢，过 23:30 又恢复正常，需要折腾重装软件吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全不需要重装软件。有如此规律的时间窗口特征，几乎百分百属于晚高峰资源竞争——可能是你所在小区的宽带共享出口、家庭 Wi-Fi 信道，或者代理服务商热门节点的晚间并发压力。按对照表先确认属于哪一层，再用换信道或切冷门节点的方式处理即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>路由器后台把 2.4GHz 和 5GHz 合并成一个 Wi-Fi 名，会影响晚高峰速度吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">双频合一虽然省事，但在晚间干扰变强时，手机和笔记本经常会在你没察觉的情况下默默从 5GHz 跳回穿墙更稳但带宽拥挤的 2.4GHz。建议在排障期间临时把两个频段拆成不同名称，手动把主力电脑和手机固定连在 5GHz 上，这样更容易判断真实瓶颈。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>晚高峰切到冷门地区节点真的会比香港、新加坡更流畅吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在很多共享带宽服务里确实如此。大多数用户都会默认把光标停在列表最靠前的港、台、日、新节点上，结果晚间这几台机器的入口并发和出口流量率先打满。虽然冷门地区的物理延迟可能略高二三十毫秒，但只要丢包率更低、带宽排队更短，网页与视频加载反而更顺滑。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么家里开了千兆宽带，晚上用 Wi-Fi 测代理速度却掉到几十兆？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">千兆指的是光猫到运营商机房这一段的最高理论速率，而晚高峰实际跑出来的速度受限于木桶最矮的那块板：老旧路由器无线规格、隔了两堵墙的信号衰减、宽带运营商国际出口晚间拥塞，以及远端节点自身承载上限。先插网线测一次国内和境外，就能立刻知道短板在哪。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>晚间打外服游戏频繁瞬移或丢包，应该重点看延迟数字还是抖动？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">相比单纯的静态延迟，晚高峰游戏体验更怕的是抖动（jitter）和丢包。稳定 80ms 的连接远比在 30ms 到 180ms 之间反复横跳的连接跟手。排查时可以用连续 ping 观察最大值、最小值和丢包率，若抖动剧烈优先检查无线网络并改用有线连接。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机在家里晚上连 Wi-Fi 很慢，关掉 Wi-Fi 用 5G 反而变快说明什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这说明你使用的代理节点和服务商后端基本能扛住晚高峰，瓶颈大概率落在你的家庭无线环境、光猫 NAT 性能，或者是宽带运营商在晚间对该线路方向的国际出口调度不佳。下一步可以用电脑插网线复测家里宽带，如果网线还是慢，问题就锁定在宽带侧。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么晚高峰开 UDP 协议节点反而没有传统 TCP 节点稳？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">部分地区宽带运营商在晚间出口负载高企时，会对长时间高占用的陌生 UDP 流量执行更严格的限速或丢包整形策略。如果遇到这种情况，不必执着于某一个听起来更新的协议名词，直接在同份订阅里换回 TCP 承载节点做一次对照，往往更能适应当前的宽带策略。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把代理客户端里的「自动选择最快节点」打开，能自动躲开晚高峰拥堵吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">效果有限甚至有时帮倒忙。自动测速通常只依据极小探测包的响应延迟排序，无法准确识别「延迟很低但实际吞吐已经堵死」的节点，还可能在晚间抖动时频繁切换出口 IP，导致你正在登录的网页或视频流反复断线。晚高峰更推荐手动锁定两三个实测稳定的备用节点。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>连续多少天晚高峰卡顿，才值得考虑更换其他服务商或升级线路？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">单晚偶发卡顿可能是上游机房临时维护或光纤割接，不必草率下结论。建议在排除自家 Wi-Fi 和路由器干扰后，连续观察三到五个工作日的晚间 21:00 时段；如果跨节点、跨运营商热点测试都持续出现明显丢包、常规高清视频无法播放或文档拉取频繁中断，再考虑切换更注重晚间质量的方案。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/shadowrocket-ios-beginner-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPhone 小火箭入门与省电配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">手机端晚上切蜂窝或息屏降频引起掉速时，可核对小火箭后台与全局路由设置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见报错与计费自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">涉及套餐限速条款、流量计费方式或常见卡顿误区时，可前往问答页核实。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-airport-ladder-dev-research-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">科研与开发工具加速选型指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要晚间稳定拉取依赖、检索论文的用户，可结合该文挑选更注重抖动控制的架构。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想建立更完整的午间与晚间对比记录，参照站内的延迟、抖动与丢包评估标准。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零开始的订阅与分流教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若发现国内网站也在晚间同步变慢，建议回到新手教程检查分流规则是否误设。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟评估与排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">游戏玩家排查晚间高抖动与丢包问题时，可结合这篇低延迟评估思路。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/system-proxy-left-on-no-network" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">退出代理软件后全电脑断网怎么办：Windows与macOS残留系统代理清理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clock-skew-tls-ss2022-failure" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">电脑时间差两分钟就会全线断连：NTP自动对时修复TLS与SS2022握手失败</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/vpn-software-conflict-matrix" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开了企业VPN、游戏加速器或杀软后代理失效：常见网络软件冲突矩阵</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

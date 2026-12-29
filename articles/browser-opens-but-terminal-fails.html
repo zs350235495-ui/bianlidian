@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>浏览器能上但Git/curl/终端连不上？系统代理与环境变量差异详解</title>
+  <meta name="description" content="桌面网页加载顺畅，切回终端执行拉取代码、下载依赖或调试接口却始终超时？讲透图形界面系统代理与命令行环境变量之间的底层差异，提供多平台快速检查与修复步骤，并分析子系统网络隔离与虚拟网卡模式的取舍策略。" />
+  <meta name="keywords" content="浏览器能上终端不行, 终端代理环境变量, git代理配置, curl走代理, WSL2代理设置" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/browser-opens-but-terminal-fails" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="浏览器能上但Git/curl/终端连不上？系统代理与环境变量差异详解" />
+  <meta property="og:description" content="桌面网页加载顺畅，切回终端执行拉取代码、下载依赖或调试接口却始终超时？讲透图形界面系统代理与命令行环境变量之间的底层差异，提供多平台快速检查与修复步骤，并分析子系统网络隔离与虚拟网卡模式的取舍策略。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/browser-opens-but-terminal-fails" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="浏览器能上但Git/curl/终端连不上？系统代理与环境变量差异详解" />
+  <meta name="twitter:description" content="桌面网页加载顺畅，切回终端执行拉取代码、下载依赖或调试接口却始终超时？讲透图形界面系统代理与命令行环境变量之间的底层差异，提供多平台快速检查与修复步骤，并分析子系统网络隔离与虚拟网卡模式的取舍策略。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/browser-opens-but-terminal-fails#article",
+      "headline": "浏览器能正常访问但Git、curl和终端连不上：系统代理与环境变量差异",
+      "description": "桌面网页加载顺畅，切回终端执行拉取代码、下载依赖或调试接口却始终超时？讲透图形界面系统代理与命令行环境变量之间的底层差异，提供多平台快速检查与修复步骤，并分析子系统网络隔离与虚拟网卡模式的取舍策略。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/browser-opens-but-terminal-fails",
+      "keywords": "浏览器能上终端不行, 终端代理环境变量, git代理配置, curl走代理, WSL2代理设置",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/browser-opens-but-terminal-fails#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "浏览器能正常访问但Git、curl和终端连不上：系统代理与环境变量差异",
+          "item": "https://jichangbianli.org/articles/browser-opens-but-terminal-fails"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/browser-opens-but-terminal-fails#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么我把代理客户端切换成了「全局模式」，终端里的 curl 还是直连超时？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "客户端的「全局/规则」模式只决定「已经进入代理端口的流量」该怎么走，并不负责强制把终端流量抓进端口里。只要你开的是「系统代理」而不是 TUN 网卡，且终端没有设置环境变量，curl 压根不会把请求发给代理内核，切多少次全局模式结果都一样。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "终端里设置 http_proxy 之后，为什么访问本地 127.0.0.1 的开发服务反而报 502？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为你没有配置 no_proxy 排除列表，结果终端连请求自己电脑上的本地后端接口也先绕给了代理软件，代理软件再试着连接时容易出错或循环转发。养成在设定代理时同步写上 no_proxy=localhost,127.0.0.1,::1 的习惯，就能彻底避开本地开发调试翻车。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "socks5:// 和 socks5h:// 只差一个字母，在实际使用里区别有多大？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "区别非常关键。写 socks5:// 时域名解析会在你的本机发起，一旦目标域名遭到本地 DNS 污染或返回不可达地址，连接在抵达代理之前就已经失败了；加上字母 h 写成 socks5h:// 之后，域名会被原样交给远端代理服务器去解析，通常能大幅减少莫名其妙的连接重置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在 macOS 的 .zshrc 里配了 proxy_on，为什么执行完关闭终端再开又没生效？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "把函数写进 ~/.zshrc 只是定义了两个命令，默认并不会自动执行 proxy_on，这是刻意的安全设计，防止你某天没开代理软件时整个终端全部断网。每次需要临时加速时手动敲一下 proxy_on，用完敲 proxy_off 即可；如果希望一直自动生效，才把那几行 export 放到文件顶层。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我已经取消了代理软件，git clone 却还是报错 Failed to connect to 127.0.0.1 port 7890？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是非常典型的历史残留配置问题。以前你可能照着某篇配置教程执行过 git config --global http.proxy，即使后来卸载了代理客户端，这行静态记录依然安静地躺在用户目录的 ~/.gitconfig 文件里，继续把请求硬往空端口送。只需运行 git config --global --unset http.proxy 以及 https.proxy 把残留清理干净，通常立刻就能恢复正常直连。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PowerShell 里用 curl 命令测试代理时，为什么参数报错和网上教程不一样？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在 Windows PowerShell 5.1 环境下，curl 默认其实是内置 Cmdlet Invoke-WebRequest 的别名，它接收的参数语法和我们平时在 Linux、macOS 教程里看到的 GNU curl 并不相同。建议排查时养成显式敲入完整 curl.exe -v 带上 .exe 后缀的习惯，这样才能真正调用系统自带的原生 curl 可执行文件，输出结果也更容易对照。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "WSL2 里面开启代理连接宿主机端口，总报 Connection refused 怎么排查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先确认客户端里是否勾选了「允许局域网连接（Allow LAN）」，因为默认配置只监听 127.0.0.1 不接受跨网卡访问。其次检查 Windows 防火墙是不是挡住了虚拟网卡子网对 7890 端口的入站请求。若使用 Windows 11 新版系统，改用 .wslconfig 镜像网络模式通常是最干净的解法。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "拉取 Docker 镜像超时，为什么在终端 export https_proxy 毫无作用？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Docker 采用客户端/服务端分离架构：你在终端输入的 docker pull 只是向后台运行的 Docker 守护进程下指令，真正去联网拉取镜像层的是后台服务本身，它并不继承你当前 Shell 窗口的临时环境变量。需要在 Docker Desktop 设置页面或 Linux 的 systemd 服务配置里单独填入代理地址并重启守护进程。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开了客户端 TUN 模式以后，终端是不是就不需要再配环境变量了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数情况下确实不需要了，TUN 虚拟网卡会在操作系统网络层直接接管出站 IP 包，对 git、curl、pip、go 等绝大多数工具都是透明无感的。但切记不要在已经配了错误环境变量（比如指向一个不存在的旧端口）的前提下开 TUN，否则程序还是会先撞在失效端口上，排查前记得先清空残留变量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么设置了代理变量后，访问国内 npm 或 pip 镜像源反而变慢或报错？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "许多终端工具并不具备像浏览器规则文件那样精细的 GeoIP 分流能力，只要设了环境变量，它们会把访问国内镜像站的请求也先扔进代理内核。如果代理内核当前是全局模式，流量就会白白绕到海外再回来；确保内核处在规则分流模式，或把常见国内域名和公司私服域名加入 no_proxy 列表即可解决。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">终端代理失效排查</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">浏览器能正常访问但Git、curl和终端连不上：系统代理与环境变量差异</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">开发者和科研用户最常见的困惑之一，就是 Chrome 秒开文档，可切回终端一敲 `git clone` 或 `pip install` 立刻卡死超时。症结不在节点，而在 GUI 系统代理和命令行环境变量本来就是两套互不相通的开关。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 6 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>绝大多数终端工具默认不读取 Windows 或 macOS 的图形界面系统代理，只认环境变量或自身配置文件。</li>
+          <li>排查第一步运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">env | grep -i proxy</code> 或 PowerShell 环境查询，确认大小写变量和端口是否一致。</li>
+          <li>走 SOCKS5 协议时优先用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code> 而非 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code>，把域名解析也交给远端避免本地污染。</li>
+          <li>如果还要兼顾 Docker、Go、Rust 和 WSL2 等多种工具，直接切换为 TUN 虚拟网卡模式往往更省事。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">核心原理：为什么浏览器认识系统代理，终端却视而不见？</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">常见例外与「半生效」陷阱</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">先检查当前会话：一行命令看清终端到底有没有代理变量</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常用命令行工具对代理配置的读取机制对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">工具名称</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否自动读 GUI 系统代理</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">识别的环境变量或专属配置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见坑点提醒</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">wget</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http_proxy</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https_proxy</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">all_proxy</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SOCKS5 需写 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code> 防本地 DNS 污染</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git</code> (HTTPS)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git config</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https_proxy</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅对特定域名生效比全局更不易误伤内网</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git</code> (SSH)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.ssh/config</code> 内 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyCommand</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全忽略 HTTP 代理变量，易误判为失效</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">pip</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm config</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PIP_PROXY</code> / 环境变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换国内镜像源时别忘记关闭旧代理变量</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">docker pull</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅桌面版界面设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Docker Daemon 独立 proxy 配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">终端 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">export</code> 只影响 CLI，不影响后台引擎</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">桌面浏览器（Chrome/Edge/Safari）与部分 Electron 应用会自动读取系统代理，因此常与终端表现不一致。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">分场景修复：Bash/Zsh、Git、包管理器与 SOCKS5h 细节</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">多出来的字母 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">h</code> 代表由远端代理服务器负责 hostname 域名解析。用不带 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">h</code> 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code> 时，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> 会先在本地用运营商 DNS 解析域名，遇到污染记录就会在连上代理之前直接失败。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Git over HTTPS 与 Git over SSH 是两条完全不同的路</h3>
+          <div class="space-y-3">
+</div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">Windows WSL2 与 Docker：最容易踩中的「127.0.0.1 不是宿主机」</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">方案一（推荐）</strong>：新版 Windows 11 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.wslconfig</code> 支持开启 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">networkingMode=mirrored</code> 镜像网络模式，并配合 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">autoProxy=true</code> 让 WSL2 直接共享宿主机回环地址。</li><li><strong class="font-semibold text-[#2E2A27]">方案二（传统兼容）</strong>：在客户端开启「允许局域网连接」，放行防火墙入站规则，再在 WSL2 里动态读取宿主机网关 IP 作为代理地址。</li><li><strong class="font-semibold text-[#2E2A27]">Docker 拉取镜像的盲区</strong>：<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">docker pull</code> 的实际执行者是后台守护进程（daemon），而不是你终端里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">docker</code> CLI。必须给 Docker Desktop 设置界面或 systemd drop-in 文件单独配置代理，敲 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">export https_proxy</code> 对 daemon 无效。</li></ol></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">三大终端代理方案的适用范围与维护成本对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">方案类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">覆盖范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置与排障成本</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型副作用与注意事项</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Shell 临时环境变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅当前窗口内支持变量的 CLI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，一条命令即开即关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新标签页不继承；退出软件前需 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">unset</code></td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">工具专属配置文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅指定工具（如 Git/npm）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，一次写入长期生效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">换端口或停用代理后容易忘记清理引发报错</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WSL2 镜像网络模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">宿主机与 WSL2 全链路互通</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中，需新版系统并改 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.wslconfig</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分旧版防火墙或企业 VPN 需微调策略</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端 TUN 虚拟网卡</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统绝大多数应用与终端进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，无需逐个配环境变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不可与系统代理双开；注意保留内网网段直连</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">遇到旧版内核迁移导致 TUN 异常时，应优先核对配置文件是否遵循 Mihomo 最新字段规范。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">环境变量 vs TUN 虚拟网卡：如何选最不折腾的方案</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/slow-speed-only-at-evening-peak" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">晚高峰网速骤降排查指南</a>、<a href="/articles/mihomo-core-config-migration-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">旧版 Clash 迁移 Mihomo 配置清单</a>、<a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错与安全自检问答</a>。实际部署或排查阶段也可延伸参考 <a href="/articles/2026-airport-ladder-crossborder-ecommerce-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">跨境电商与社媒运营稳连指南</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我把代理客户端切换成了「全局模式」，终端里的 curl 还是直连超时？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">客户端的「全局/规则」模式只决定「已经进入代理端口的流量」该怎么走，并不负责强制把终端流量抓进端口里。只要你开的是「系统代理」而不是 TUN 网卡，且终端没有设置环境变量，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> 压根不会把请求发给代理内核，切多少次全局模式结果都一样。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>终端里设置 http_proxy 之后，为什么访问本地 127.0.0.1 的开发服务反而报 502？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为你没有配置 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">no_proxy</code> 排除列表，结果终端连请求自己电脑上的本地后端接口也先绕给了代理软件，代理软件再试着连接时容易出错或循环转发。养成在设定代理时同步写上 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">no_proxy=localhost,127.0.0.1,::1</code> 的习惯，就能彻底避开本地开发调试翻车。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>socks5:// 和 socks5h:// 只差一个字母，在实际使用里区别有多大？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">区别非常关键。写 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code> 时域名解析会在你的本机发起，一旦目标域名遭到本地 DNS 污染或返回不可达地址，连接在抵达代理之前就已经失败了；加上字母 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">h</code> 写成 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code> 之后，域名会被原样交给远端代理服务器去解析，通常能大幅减少莫名其妙的连接重置。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在 macOS 的 .zshrc 里配了 proxy_on，为什么执行完关闭终端再开又没生效？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">把函数写进 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.zshrc</code> 只是定义了两个命令，默认并不会自动执行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_on</code>，这是刻意的安全设计，防止你某天没开代理软件时整个终端全部断网。每次需要临时加速时手动敲一下 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_on</code>，用完敲 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_off</code> 即可；如果希望一直自动生效，才把那几行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">export</code> 放到文件顶层。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我已经取消了代理软件，git clone 却还是报错 Failed to connect to 127.0.0.1 port 7890？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是非常典型的历史残留配置问题。以前你可能照着某篇配置教程执行过 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git config --global http.proxy</code>，即使后来卸载了代理客户端，这行静态记录依然安静地躺在用户目录的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.gitconfig</code> 文件里，继续把请求硬往空端口送。只需运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git config --global --unset http.proxy</code> 以及 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https.proxy</code> 把残留清理干净，通常立刻就能恢复正常直连。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>PowerShell 里用 curl 命令测试代理时，为什么参数报错和网上教程不一样？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在 Windows PowerShell 5.1 环境下，<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> 默认其实是内置 Cmdlet <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Invoke-WebRequest</code> 的别名，它接收的参数语法和我们平时在 Linux、macOS 教程里看到的 GNU curl 并不相同。建议排查时养成显式敲入完整 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl.exe -v</code> 带上 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.exe</code> 后缀的习惯，这样才能真正调用系统自带的原生 curl 可执行文件，输出结果也更容易对照。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>WSL2 里面开启代理连接宿主机端口，总报 Connection refused 怎么排查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先确认客户端里是否勾选了「允许局域网连接（Allow LAN）」，因为默认配置只监听 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code> 不接受跨网卡访问。其次检查 Windows 防火墙是不是挡住了虚拟网卡子网对 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code> 端口的入站请求。若使用 Windows 11 新版系统，改用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.wslconfig</code> 镜像网络模式通常是最干净的解法。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>拉取 Docker 镜像超时，为什么在终端 export https_proxy 毫无作用？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Docker 采用客户端/服务端分离架构：你在终端输入的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">docker pull</code> 只是向后台运行的 Docker 守护进程下指令，真正去联网拉取镜像层的是后台服务本身，它并不继承你当前 Shell 窗口的临时环境变量。需要在 Docker Desktop 设置页面或 Linux 的 systemd 服务配置里单独填入代理地址并重启守护进程。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开了客户端 TUN 模式以后，终端是不是就不需要再配环境变量了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数情况下确实不需要了，TUN 虚拟网卡会在操作系统网络层直接接管出站 IP 包，对 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">pip</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">go</code> 等绝大多数工具都是透明无感的。但切记不要在已经配了错误环境变量（比如指向一个不存在的旧端口）的前提下开 TUN，否则程序还是会先撞在失效端口上，排查前记得先清空残留变量。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么设置了代理变量后，访问国内 npm 或 pip 镜像源反而变慢或报错？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">许多终端工具并不具备像浏览器规则文件那样精细的 GeoIP 分流能力，只要设了环境变量，它们会把访问国内镜像站的请求也先扔进代理内核。如果代理内核当前是全局模式，流量就会白白绕到海外再回来；确保内核处在规则分流模式，或把常见国内域名和公司私服域名加入 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">no_proxy</code> 列表即可解决。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/slow-speed-only-at-evening-peak" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">晚高峰网速骤降排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">终端连通后若发现白天拉依赖飞快、晚间显著掉速，转入该文定位拥塞环节。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mihomo-core-config-migration-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">旧版 Clash 迁移 Mihomo 配置清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">准备切换到 TUN 模式前，若仍使用旧版核心配置文件，先对照字段变更清单完成迁移。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到更多系统代理残留、账号安全或计费相关疑问时，可查阅常见问答。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-airport-ladder-crossborder-ecommerce-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境电商与社媒运营稳连指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要多工具稳定协同的运营与办公用户，可结合该文了解网络环境隔离原则。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速与晚高峰稳定性评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查完毕后用延迟与抖动多维度验证线路实际可用性。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手订阅导入与起步教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要复习混合端口位置与系统代理开关含义时，回到新手教程核对。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/system-proxy-left-on-no-network" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">退出代理软件后全电脑断网怎么办：Windows与macOS残留系统代理清理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

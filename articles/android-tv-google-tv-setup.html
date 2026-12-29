@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Android TV与Google TV代理侧载与4K解码适配指南</title>
+  <meta name="description" content="系统梳理安卓电视与谷歌电视盒子侧载代理客户端的完整实操流程，涵盖芯片架构核验、桌面快捷方式补全、遥控器焦点操控、分应用代理白名单设置以及高码率解码发热与后台保活排查技巧。" />
+  <meta name="keywords" content="Android TV代理教程, Google TV侧载客户端, 电视盒子分应用代理, 遥控器操作适配, 4K解码与功耗" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/android-tv-google-tv-setup" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Android TV与Google TV代理侧载与4K解码适配指南" />
+  <meta property="og:description" content="系统梳理安卓电视与谷歌电视盒子侧载代理客户端的完整实操流程，涵盖芯片架构核验、桌面快捷方式补全、遥控器焦点操控、分应用代理白名单设置以及高码率解码发热与后台保活排查技巧。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/android-tv-google-tv-setup" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Android TV与Google TV代理侧载与4K解码适配指南" />
+  <meta name="twitter:description" content="系统梳理安卓电视与谷歌电视盒子侧载代理客户端的完整实操流程，涵盖芯片架构核验、桌面快捷方式补全、遥控器焦点操控、分应用代理白名单设置以及高码率解码发热与后台保活排查技巧。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/android-tv-google-tv-setup#article",
+      "headline": "Android TV与Google TV装代理客户端指南：遥控器操作与4K解码适配",
+      "description": "系统梳理安卓电视与谷歌电视盒子侧载代理客户端的完整实操流程，涵盖芯片架构核验、桌面快捷方式补全、遥控器焦点操控、分应用代理白名单设置以及高码率解码发热与后台保活排查技巧。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/android-tv-google-tv-setup",
+      "keywords": "Android TV代理教程, Google TV侧载客户端, 电视盒子分应用代理, 遥控器操作适配, 4K解码与功耗",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/android-tv-google-tv-setup#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Android TV与Google TV装代理客户端指南：遥控器操作与4K解码适配",
+          "item": "https://jichangbianli.org/articles/android-tv-google-tv-setup"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/android-tv-google-tv-setup#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "我的电视盒子装了 APK 后系统提示“解析包时出现问题”，怎么解决？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这个问题最常由两类原因引起：一是安装包在传输途中损坏或不完整，可以核对文件大小后重新拷贝；二是该 APK 的最低 Android 版本要求高于你电视当前的系统版本。较老的 Android TV 7/8 设备往往需要寻找支持老 API 的维护分支，或者干脆改用旁路由。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用手机传 APK 到 Google TV 有哪些不用插 U 盘的靠谱工具？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了电脑端的 ADB 无线命令行外，你也可以在电视商店先装一个支持局域网接收的文件传送应用（确保从正规商店获取），手机和电视连在同一个 Wi-Fi 下即可直接把下载好的安装包推送过去。传完后记得检查剩余存储空间，及时删掉无用安装包。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么电视桌面找不到我刚装好的代理软件，非要去设置里打开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Android TV 桌面默认只展示声明了电视横幅入口的应用，许多手机端 APK 没有适配这个标签，所以被系统归类到了普通应用列表里。你可以安装一个口碑干净的第三方桌面启动器来显示所有图标，或者干脆改用原生针对 Android TV 打造的代理工具。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "分应用代理里勾选了 YouTube，但打开还是转圈怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了主视频应用本身外，Android TV 生态里部分登录鉴权、推送或域名解析会依赖系统的 Google Play Services 等基础组件。先确认节点本身连通正常，再尝试检查 DNS 是否也走了正确通道，必要时把相关基础服务一并纳入分流白名单复测。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "电视棒运存只有 1.5GB 或 2GB，后台代理总是被杀掉怎么处理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在系统设置里找到电池/节能或后台应用限制菜单，将代理客户端设为“不受限制”，同时尽量减少电视常驻的壁纸引擎、悬浮球与多余视频后台。如果系统定制策略过于激进仍频繁回收，说明本机负荷已满，切换至旁路由方案会省心很多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "看 4K 视频时画面正常，但突然出现声音延迟或卡顿，是网络慢了吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定全怪网络。电视棒过热降频、HDMI 线材带宽不足、或者功放回传音频编码协商异常，都会引起音画不同步或短促卡顿。可以先打开播放器的统计信息界面观察丢帧数和缓冲秒数：缓冲充足却丢帧，多半是解码发热问题；缓冲归零才重点查网络。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Android TV 开着代理后，手机投屏到电视还能正常使用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要客户端开启了局域网绕过并把投屏接收应用排除在代理列表外，同 Wi-Fi 下的常规投屏通常不受影响。如果遇到投屏搜不到设备，先检查路由器是否开启了 AP 隔离，再临时关掉代理对比测试，就能迅速定位是代理规则还是路由器设置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "给电视装客户端的时候，能不能顺便把手机上的配置文件直接复制过来？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果两端用的是同内核或兼容格式的客户端，配置原则上可以复用，但电视硬件通常比旗舰手机弱不少，建议适当精简超大型规则集与高频测速组，同时把分应用名单换成电视端真正安装的几个视频应用，这样既省内存也更稳定。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我家里只有电视偶尔看下海外内容，用旁路由划算还是盒子直装划算？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果只是晚上看一两小时、没有多台终端常年需要跨境网络，直接在支持侧载的电视盒子上装好客户端并配合分应用代理是最省钱省心的方案，不用额外添置软路由设备长期通电。只有多房间设备同时使用或盒子实在太老跑不动时，再考虑上旁路由。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "电视上的代理客户端需要像电脑一样经常手动更新内核吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "电视属于典型的“调顺了就少动”的客厅电器，不建议一有新测试版就频繁升级。只要当前客户端能稳定解析订阅、协议未发生不兼容变更且没有高危安全漏洞，保持稳妥运行即可；平时多留意官方发布的安全公告，遇到异常再择机更新。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">安卓电视代理</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Android TV与Google TV装代理客户端指南：遥控器操作与4K解码适配</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">比起封闭的 tvOS，Android TV 和 Google TV 盒子最大的诱惑是能直接侧载 APK 自己装客户端。可真动手时会发现，架构下错装不上、桌面找不到图标、遥控器按不到按钮，都是绕不开的细节坑。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 6 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>侧载前先查清盒子芯片是 32 位 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">armeabi-v7a</code> 还是 64 位 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">arm64-v8a</code>，别盲目下通用大包。</li>
+          <li>优先挑对电视遥控器焦点（Leanback）友好、支持远程导入订阅的客户端，减少外接鼠标的麻烦。</li>
+          <li>强烈建议开启“分应用代理”，只放行海外视频与商店 App，让国内长视频、投屏和 NAS 播放器直连。</li>
+          <li>4K60 HDR 或 AV1 高码率播放时留意盒子发热降频与后台内存回收，避免客户端被系统悄悄杀掉。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">侧载前的第一道坎：认清芯片架构、系统权限与安装包来源</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">Android TV 与 Google TV 的“开发者选项”及未知应用权限位置略有不同。给文件管理器或传输工具授权完成安装后，如果平时不再侧载新软件，建议随手把相关权限关掉，降低电视误装恶意包的概率。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">三种顺手的APK传送方法与桌面图标消失急救</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">用 ADB 无线安装与查看架构的实用命令</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见 Android TV 与 Google TV 设备芯片架构及安装参考</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">架构标识</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见设备类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">安装包选型建议</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">容易踩的坑</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">armeabi-v7a</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多数老款电视、入门棒状盒子及 32 位系统设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">务必下载 32 位 v7a 包或对应 TV 分支</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误装 arm64 包会直接报解析或未安装错误</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">arm64-v8a</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较新的中高端盒子、部分新平台电视主板</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先使用 64 位包，兼容性与性能更佳</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分标称 64 位硬件但系统仍跑 32 位</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">universal（通用包）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不清楚硬件规格、想先试跑的新手</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">体积偏大但自动匹配可用库</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">老旧 8GB 闪存设备安装时易提示空间不足</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">x86_64</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">模拟器或极少数 PC 架构客厅主机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅匹配同架构客户端构建</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普通 ARM 盒子无法运行，切勿混下</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">最准确的做法是通过 ADB 执行 `getprop ro.product.cpu.abi` 查看系统实际运行的 ABI，而非只看芯片宣传页。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">遥控器操作与订阅导入：尽量别让你客厅常备一只鼠标</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">分应用代理配置：让海外视频走隧道，本地应用继续直连</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">配置完成后的三步快速核验</h3>
+          <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先打开一个未勾选代理的国内视频或局域网播放器，确认播放和投屏速度与装客户端前一致。</li><li>再切到勾选了代理的海外流媒体 App，验证首页封面加载、搜索与起播清晰度切换是否正常。</li><li>按下遥控器待机键十分钟后重新唤醒盒子，检查代理图标是否仍在后台存活且无需重新手动点连接。</li></ol></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">电视盒子分应用代理推荐策略对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">应用类别</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议策略</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要目的</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">注意事项</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">海外流媒体视频 App</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加入代理列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保障地区解析与视频 CDN 可达</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">若存在多区账号差异，留意匹配节点</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Google Play 商店与基础框架</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需加入代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">方便应用安装、更新与账号登录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大体积更新包会消耗代理流量</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内长视频与直播软件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保持直连排除</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免绕远路卡顿与白耗流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分投屏组件同样应排除在外</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网 NAS 与本地播放器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保持直连排除</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保障内网高码率原盘顺畅读取</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确认局域网网段已在绕过清单内</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电视系统固件升级服务</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认直连排除</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">防止下载中断导致升级异常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更新前尽量暂停无关后台大流量任务</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同客户端对“绕过选中”与“仅代理选中”的命名略有差异，保存前请看清勾选逻辑以免填反。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">4K解码、发热降频与什么时候该放弃电视本机客户端</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">很多电视棒被塞在紧贴墙面的 HDMI 接口后面，空气不流通本来就容易过热。接一根短 HDMI 延长线把它挪到通风处，再定期清理闲置安装包与缓存，对 4K 稳定播放的帮助往往比盲目换节点更明显。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/shadowrocket-ios-beginner-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iPhone 使用 Shadowrocket 入门指南</a>、<a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜多平台客户端汇总</a>、<a href="/articles/2026-yuefu-zhuanxian-gaoxingjiabi-jichang-zhinan" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高性价比月付与流量包选型</a>。实际部署或排查阶段也可延伸参考 <a href="/guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">新手订阅导入与入门操作</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我的电视盒子装了 APK 后系统提示“解析包时出现问题”，怎么解决？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这个问题最常由两类原因引起：一是安装包在传输途中损坏或不完整，可以核对文件大小后重新拷贝；二是该 APK 的最低 Android 版本要求高于你电视当前的系统版本。较老的 Android TV 7/8 设备往往需要寻找支持老 API 的维护分支，或者干脆改用旁路由。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用手机传 APK 到 Google TV 有哪些不用插 U 盘的靠谱工具？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了电脑端的 ADB 无线命令行外，你也可以在电视商店先装一个支持局域网接收的文件传送应用（确保从正规商店获取），手机和电视连在同一个 Wi-Fi 下即可直接把下载好的安装包推送过去。传完后记得检查剩余存储空间，及时删掉无用安装包。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么电视桌面找不到我刚装好的代理软件，非要去设置里打开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Android TV 桌面默认只展示声明了电视横幅入口的应用，许多手机端 APK 没有适配这个标签，所以被系统归类到了普通应用列表里。你可以安装一个口碑干净的第三方桌面启动器来显示所有图标，或者干脆改用原生针对 Android TV 打造的代理工具。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>分应用代理里勾选了 YouTube，但打开还是转圈怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了主视频应用本身外，Android TV 生态里部分登录鉴权、推送或域名解析会依赖系统的 Google Play Services 等基础组件。先确认节点本身连通正常，再尝试检查 DNS 是否也走了正确通道，必要时把相关基础服务一并纳入分流白名单复测。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>电视棒运存只有 1.5GB 或 2GB，后台代理总是被杀掉怎么处理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在系统设置里找到电池/节能或后台应用限制菜单，将代理客户端设为“不受限制”，同时尽量减少电视常驻的壁纸引擎、悬浮球与多余视频后台。如果系统定制策略过于激进仍频繁回收，说明本机负荷已满，切换至旁路由方案会省心很多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>看 4K 视频时画面正常，但突然出现声音延迟或卡顿，是网络慢了吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定全怪网络。电视棒过热降频、HDMI 线材带宽不足、或者功放回传音频编码协商异常，都会引起音画不同步或短促卡顿。可以先打开播放器的统计信息界面观察丢帧数和缓冲秒数：缓冲充足却丢帧，多半是解码发热问题；缓冲归零才重点查网络。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Android TV 开着代理后，手机投屏到电视还能正常使用吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要客户端开启了局域网绕过并把投屏接收应用排除在代理列表外，同 Wi-Fi 下的常规投屏通常不受影响。如果遇到投屏搜不到设备，先检查路由器是否开启了 AP 隔离，再临时关掉代理对比测试，就能迅速定位是代理规则还是路由器设置。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>给电视装客户端的时候，能不能顺便把手机上的配置文件直接复制过来？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果两端用的是同内核或兼容格式的客户端，配置原则上可以复用，但电视硬件通常比旗舰手机弱不少，建议适当精简超大型规则集与高频测速组，同时把分应用名单换成电视端真正安装的几个视频应用，这样既省内存也更稳定。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我家里只有电视偶尔看下海外内容，用旁路由划算还是盒子直装划算？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果只是晚上看一两小时、没有多台终端常年需要跨境网络，直接在支持侧载的电视盒子上装好客户端并配合分应用代理是最省钱省心的方案，不用额外添置软路由设备长期通电。只有多房间设备同时使用或盒子实在太老跑不动时，再考虑上旁路由。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>电视上的代理客户端需要像电脑一样经常手动更新内核吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">电视属于典型的“调顺了就少动”的客厅电器，不建议一有新测试版就频繁升级。只要当前客户端能稳定解析订阅、协议未发生不兼容变更且没有高危安全漏洞，保持稳妥运行即可；平时多留意官方发布的安全公告，遇到异常再择机更新。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/shadowrocket-ios-beginner-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPhone 使用 Shadowrocket 入门指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在对比移动端与电视端分应用、省电与订阅管理习惯时提供参考。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜多平台客户端汇总</a>
+            <span class="text-xs text-[#6B6560] block mt-1">引导想为手机、电脑和盒子统一配齐客户端的用户查看设备清单。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-yuefu-zhuanxian-gaoxingjiabi-jichang-zhinan" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高性价比月付与流量包选型</a>
+            <span class="text-xs text-[#6B6560] block mt-1">帮助电视端追剧用户按实际流量消耗挑选合适套餐，避免虚高预算。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手订阅导入与入门操作</a>
+            <span class="text-xs text-[#6B6560] block mt-1">照顾初次接触订阅链接导入的电视新手。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">链接至常见报错、安全下载与套餐计费答疑。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ps5-nintendo-switch-xbox-nat-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">PS5、Switch与Xbox联网优化方案：软路由UDP转发与NAT类型提升</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ipad-split-screen-proxy-tips" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPad生产力环境配置：与iPhone共享订阅规则及外接显示器注意事项</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

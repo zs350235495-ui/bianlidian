@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智能家居绕过代理：米家和HomeKit离线直连白名单</title>
+  <meta name="description" content="针对开启全局或旁路由后米家、HomeKit及智能家电频繁离线问题，详解MAC与IP段绕过、域名白名单、mDNS组播与fake-ip排查，附直连配置对照表与自检清单。" />
+  <meta name="keywords" content="智能家居绕过代理, 米家离线排查, HomeKit无响应, IoT直连白名单, 旁路由MAC绕过, fake-ip白名单" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/smart-home-iot-bypass-rules" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="智能家居绕过代理：米家和HomeKit离线直连白名单" />
+  <meta property="og:description" content="针对开启全局或旁路由后米家、HomeKit及智能家电频繁离线问题，详解MAC与IP段绕过、域名白名单、mDNS组播与fake-ip排查，附直连配置对照表与自检清单。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/smart-home-iot-bypass-rules" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="智能家居绕过代理：米家和HomeKit离线直连白名单" />
+  <meta name="twitter:description" content="针对开启全局或旁路由后米家、HomeKit及智能家电频繁离线问题，详解MAC与IP段绕过、域名白名单、mDNS组播与fake-ip排查，附直连配置对照表与自检清单。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/smart-home-iot-bypass-rules#article",
+      "headline": "开了全局/旁路由后米家和HomeKit离线？IoT设备直连白名单配置",
+      "description": "针对开启全局或旁路由后米家、HomeKit及智能家电频繁离线问题，详解MAC与IP段绕过、域名白名单、mDNS组播与fake-ip排查，附直连配置对照表与自检清单。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/smart-home-iot-bypass-rules",
+      "keywords": "智能家居绕过代理, 米家离线排查, HomeKit无响应, IoT直连白名单, 旁路由MAC绕过, fake-ip白名单",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/smart-home-iot-bypass-rules#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "开了全局/旁路由后米家和HomeKit离线？IoT设备直连白名单配置",
+          "item": "https://jichangbianli.org/articles/smart-home-iot-bypass-rules"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/smart-home-iot-bypass-rules#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么我只在手机上开了代理软件，连着家里Wi-Fi控制米家也变慢？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "当手机端开启全局或接管度较高的TUN模式时，不仅外网App，连同手机发往米家云端接口甚至局域网内网关的请求都可能被误送进代理隧道。解决方式是在手机客户端里确认开启了“绕过局域网与大陆地址”，并把米家等控制App加入分应用直连白名单或补充对应域名直连规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "智能家居绕过代理，按MAC地址好还是按固定IP段好？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果家里只有三五台智能设备且懒得调整DHCP表，按MAC地址添加最直观。但如果设备数量达到十几台以上，提前在主路由里把它们集中分配到固定IP区间，并在旁路由规则里按源IP段整段放行会省心得多，而且不用担心以后每买一台新家电都重新抄写冗长的网卡地址。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启fake-ip模式后，哪些关键项必须放进过滤白名单？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最基础的四类包括：局域网本地后缀域名（如常见的.local和.lan）、NTP网络校时域名、系统连通性检测地址，以及你家里常用智能家居生态的核心接入域名。让这些请求返回真实IP而不是保留段的虚假地址，能有效消除大部分配网失败和加密握手异常。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "HomeKit中枢设备（比如HomePod或Apple TV）能接旁路由吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你需要用Apple TV顺便看海外流媒体，接入旁路由本身没问题，但要格外留意局域网发现、内网回包以及HomeKit控制域名的直连放行。如果设备主要是纯HomePod当家居中枢和音箱使用，更推荐直接让它留在主路由直连通道，稳定性远高于塞进复杂分流网关。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "海淘买来的国外智能家居设备，也应该无条件直连吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能一概而论。绝大部分国行设备必须直连才能稳定工作，但极少数锁死海外云服务器的进口硬件如果直连无法激活或延迟极高，就需要单独给它们划出一个独立小分组，只让这几台指定设备走对应地区的稳定代理节点，切忌为了迁就一台进口设备就把全屋代理范围放大。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把米家和HomeKit相关设备设为直连后，会不会影响其他电脑翻阅海外资料？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全不会。源IP或MAC地址绕过只针对被点名的智能家居设备生效，域名白名单也仅覆盖对应的物联网服务接口。你的工作电脑、平板和手机在访问海外文档或视频网站时，依然会正常命中代理策略组，两者在逻辑上是彻底分开的两条轨道。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么主路由和旁路由都正常，扫地机却还是隔几天就失联一次？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果已经确认扫地机彻底绕过了代理，依然隔几天失联，就要把排查视角拉回基础无线网络：检查路由器是否开启了定时重拨、双频合一漫游踢出弱信号设备、信道拥堵干扰，或者设备DHCP租约到期续租时有没有发生地址冲突。必要时固定2.4GHz无线信道观察几天。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "电脑开启TUN虚拟网卡模式后，局域网里的智能音箱或投屏突然搜不到了怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TUN模式接管的网络层级比系统代理更底层，如果规则没有正确排除内网私有网段和组播地址，局域网发现报文也会被误拦截。检查客户端的TUN设置里是否勾选了严格绕过局域网与私网地址，若暂时无需全局接管终端和游戏，也可切回更轻量的系统代理模式对照验证。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "物联网摄像头如果误走了代理节点，除了卡顿还有什么后果？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最直观的损失是监控回放和实时推流会白白烧掉大量代理套餐流量，尤其多路高清摄像头长时间运行，几天就能吃光普通月付额度；其次跨境绕行会导致画面延迟大幅增加，并且部分安防平台会对频繁变动或跨区域的推流地址触发安全提示甚至断开连接。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "给家庭智能家居做“主路由直连隔离”，具体操作复杂吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "一点也不复杂，甚至比折腾旁路由白名单更简单。核心做法就是保持主路由原本的默认网关设置不变，不要为了图省事强行把全屋DHCP都改指向旁路由。让所有家电、插座、门锁和家人手机默认连主路由直连，仅手动把确实需要分流的电脑、电视或平板指向旁路由即可。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">IoT直连白名单</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">开了全局/旁路由后米家和HomeKit离线？IoT设备直连白名单配置</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">家里刚把旁路由或全局分流跑顺，智能插座、扫地机和空调面板却集体亮起离线红灯。问题往往不在硬件坏了，而是智能家居设备不适应虚假解析与绕远出口；做好智能家居绕过代理，才能兼顾外网顺畅与全屋稳定。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 10 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>智能家电频繁掉线的三大主因是：云端心跳被误送境外出口、fake-ip虚假地址干扰本地握手、以及网关切换打断mDNS局域网发现。</li>
+          <li>与其等设备离线后逐个翻域名日志，不如直接给IoT设备划出固定IP段或按MAC地址设为不进代理内核，最稳妥也最少返工。</li>
+          <li>在HomeKit和Matter生态中，控制端手机与中枢网关必须同处干净的局域网组播路径，否则即便云端正常也容易出现“无响应”。</li>
+          <li>使用fake-ip模式时，务必把NTP校时域名、各品牌物联网控制域以及局域网本地域名加入跳过虚假解析的直连白名单。</li>
+          <li>长远来看，把常用智能设备留在主路由原生直连网段，仅让确有需求的终端主动接入分流网关，维护成本远远低于给全屋打补丁。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">为什么一开全局或旁路由，智能家居最先掉线</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>虚假IP导致协议握手失败：某些嵌入式设备会缓存DNS结果或直接对比返回地址段，拿到fake-ip保留地址后会出现连不上云端或证书校验异常。</li><li>UDP与NTP时间同步被拦截：不少灯具、摄像头依赖NTP服务校准系统时间，时间偏差过大就会让后续TLS加密连接全部报错。</li><li>长连接被策略组切换打断：自动测速或节点重启会掐断原有TCP会话，部分老旧固件没有可靠的退避重连机制，掉线后只能靠手动断电重启。</li><li>局域网本地控制绕远：原本手机可以直接通过内网向网关发指令，开启旁路由或不当的TUN规则后数据包被错送去代理隧道，延迟飙升甚至完全失联。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">除少数明确标注需要境外云服务的海淘智能硬件外，绝大多数米家、涂鸦、绿米与HomeKit中枢设备都应该无条件留在直连白名单内。提前划清边界，比每次固件更新后追着查域名轻松得多。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">三种绕过思路怎么选：IP段、MAC地址与域名白名单</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>按MAC地址精准放行：适合家里只有少数几台关键设备（比如电视、空调伴侣或扫地机）且不想改动现有DHCP结构，但要注意部分新手机或平板默认开启随机私有MAC地址，不适合拿MAC长期绑定主力移动终端。</li><li>按源IP网段批量绕过：适合设备较多的全屋智能家庭，在路由表或透明代理来源黑白名单里填入一段CIDR地址即可一次性覆盖，排错时看一眼IP尾号就知道设备归属。</li><li>按域名与fake-ip过滤器绕过：适合手机既要走外网、又要同时控制米家或HomeKit的场景。因为手机本身不能整机绕过代理，必须靠域名白名单保证物联网App和控制接口直连。</li><li>双层叠加更稳妥：IoT终端本体走源地址直连，而负责远程操控的手机与电脑补充App域名直连和内网网段直连，两条链路各司其职互不绊脚。</li></ol>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">米家、HomeKit与常用IoT协议的典型坑点拆解</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>米家生态常见问题：设备本地绑定、OTA固件拉取和云端事件上报大多面向境内接入点。除了将各传感器网关本体设为绕过代理，还应在手机端规则里放行米家相关核心控制域及局域网广播地址，防止在家开灯也要绕道云端再转回来。</li><li>HomeKit无响应排查：苹果家庭生态高度依赖局域网mDNS零配置发现与家庭中枢（如Apple TV或HomePod）的稳定通信。如果中枢设备误走了不稳定代理节点，或者iPhone端开启了强接管TUN虚拟网卡却漏掉内网放行，就会频繁弹出“此配件无响应”。</li><li>海淘与跨区设备例外处理：极少数仅支持海外账号的智能音箱、安防摄像头或照明桥接器，如果确需访问对应境外云服务，不要把它们混进国内直连IoT组，而应单独建一个“指定地区海外IoT”小分组，避免互相拖累。</li><li>智能音箱与流媒体盒子：这类设备往往兼具语音控制和在线影音需求，遇到语音指令听不懂或歌曲版权受限时，优先检查DNS出口是不是被错送到了非本地地区。</li></ul>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">三种智能家居绕过代理配置方式对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">绕过方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">放行颗粒度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对新增设备友好度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置与维护成本</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最适合的家庭场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">MAC地址绕过</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精准锁定单台硬件网卡</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">一般，新设备需手动补录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低，但设备多了清单杂乱</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家里只有几台固定插座、网关或电视</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">静态IP段绕过</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按连续源地址范围批量放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，划分进同一段即自动直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，需前期统一规划DHCP分配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设备较多的全屋智能家庭与长期玩家</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名白名单</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精准控制单个App或云接口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中低，厂商换新域可能需补充</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偏高，需配合日志排查漏网域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主力手机兼顾外网使用与控制国内家电</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">fake-ip过滤列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅绕过虚假地址解析流程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，适合搭配域名规则使用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低，维护通用基础条目即可</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启增强DNS解析但偶发配网失败环境</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主路由直连物理隔离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设备压根不经过代理网关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高，旁路由重启也完全不受影响</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，只要不乱改全屋默认网关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最推荐的稳妥家庭结构与老人同住环境</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">DNS、fake-ip与mDNS组播：局域网发现为什么失效</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>为fake-ip-filter补齐基础项：务必把本地后缀域名、常见NTP授时服务器、连通性探测域名以及主流家电控制域名加入过滤清单，让它们拿到真实IP而非虚假占位地址。</li><li>排查“手机切流量正常、连Wi-Fi反而离线”：这几乎是本地DNS或内网组播失效的铁证，重点核对手机当前拿到的网关与DNS地址是否正确，以及无线路由器是否误开了客户端隔离。</li><li>留意旁路由非对称路由问题：当智能设备网关指向主路由、手机却指向旁路由时，两者之间的本地控制回包可能走歪，必要时在防火墙正确处理转发规则或把IoT设备控制流量统一留回同网段直连。</li><li>关闭过度激进的IPv6劫持或DNS重定向：不少老旧网关对异常IPv6下发非常敏感，出现偶发断联时可以先测试临时关闭对IoT网段的IPv6 DNS接管，观察稳定性变化。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">并非每一次“设备找不到”都是代理背锅。很多低价智能插座仅支持2.4GHz频段，如果路由器开启了强硬的双频引导或访客网络隔离，设备本身就会反复掉线；排障前先确认它和手机连在同一个允许局域网互通的SSID下。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见智能家居离线症状与直连排查对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型离线症状</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">高概率诱因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先检查项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议处理动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">米家设备在家显示离线、切流量正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地控制被误卷或DNS异常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机与设备同网段、fake-ip过滤项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设备源IP直连并放行米家域名与内网段</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HomeKit频繁提示无响应</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">mDNS组播受阻或中枢走代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家庭中枢网关地址、TUN内网放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确保中枢与手机同处二层互通并直连</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">智能灯具或摄像头时间错乱连不上</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">NTP校时流量被拦截或丢包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 123端口转发及NTP域名规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将常见NTP服务域名加入直连与过滤</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">摄像头回放卡顿且代理流量暴涨</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视频穿透或中转流误入代理隧道</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">连接日志中摄像头IP的出站标签</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按源IP彻底绕过并关闭非必要接管</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新买IoT硬件怎么都配网失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">虚假IP干扰或双频/AP隔离限制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">2.4GHz频段连接、DHCP网关分配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">暂时走主路由直连配网后再归入白名单</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">三分钟定位与长期防踩坑的家庭网络边界</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>第一分钟做开关对照：临时把出问题设备所在网关切回主路由直连，或暂停手机客户端接管。如果瞬间恢复在线，基本锁定是代理转发或DNS过滤问题。</li><li>第二分钟看局域网地址：确认设备IP、子网掩码和默认网关是否符合预期，确保家里没有同时存在两台抢着派发地址的DHCP服务器。</li><li>第三分钟查连接与过滤日志：筛选出该设备的源IP或手机访问的物联网域名，看看它有没有被误标进海外出站组，或者是不是反复尝试握手某个NTP/心跳端口失败。</li></ol>
+
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/tablet-stylus-overseas-course-setup" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">海外网课与直播课堂防卡顿：平板端分流与熄屏防断连配置</a>、<a href="/articles/home-multi-device-compat-checklist" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">手机、电脑、电视、主机与NAS全覆盖方案总表：单端装软件还是上软路由</a>、<a href="/articles/tun-mode-vs-system-proxy-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">系统代理与TUN虚拟网卡模式有什么区别：终端、游戏与功耗全对比</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜：Windows/macOS/iOS/Android/路由器客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我只在手机上开了代理软件，连着家里Wi-Fi控制米家也变慢？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">当手机端开启全局或接管度较高的TUN模式时，不仅外网App，连同手机发往米家云端接口甚至局域网内网关的请求都可能被误送进代理隧道。解决方式是在手机客户端里确认开启了“绕过局域网与大陆地址”，并把米家等控制App加入分应用直连白名单或补充对应域名直连规则。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>智能家居绕过代理，按MAC地址好还是按固定IP段好？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果家里只有三五台智能设备且懒得调整DHCP表，按MAC地址添加最直观。但如果设备数量达到十几台以上，提前在主路由里把它们集中分配到固定IP区间，并在旁路由规则里按源IP段整段放行会省心得多，而且不用担心以后每买一台新家电都重新抄写冗长的网卡地址。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启fake-ip模式后，哪些关键项必须放进过滤白名单？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最基础的四类包括：局域网本地后缀域名（如常见的.local和.lan）、NTP网络校时域名、系统连通性检测地址，以及你家里常用智能家居生态的核心接入域名。让这些请求返回真实IP而不是保留段的虚假地址，能有效消除大部分配网失败和加密握手异常。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>HomeKit中枢设备（比如HomePod或Apple TV）能接旁路由吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你需要用Apple TV顺便看海外流媒体，接入旁路由本身没问题，但要格外留意局域网发现、内网回包以及HomeKit控制域名的直连放行。如果设备主要是纯HomePod当家居中枢和音箱使用，更推荐直接让它留在主路由直连通道，稳定性远高于塞进复杂分流网关。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>海淘买来的国外智能家居设备，也应该无条件直连吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能一概而论。绝大部分国行设备必须直连才能稳定工作，但极少数锁死海外云服务器的进口硬件如果直连无法激活或延迟极高，就需要单独给它们划出一个独立小分组，只让这几台指定设备走对应地区的稳定代理节点，切忌为了迁就一台进口设备就把全屋代理范围放大。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把米家和HomeKit相关设备设为直连后，会不会影响其他电脑翻阅海外资料？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全不会。源IP或MAC地址绕过只针对被点名的智能家居设备生效，域名白名单也仅覆盖对应的物联网服务接口。你的工作电脑、平板和手机在访问海外文档或视频网站时，依然会正常命中代理策略组，两者在逻辑上是彻底分开的两条轨道。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么主路由和旁路由都正常，扫地机却还是隔几天就失联一次？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果已经确认扫地机彻底绕过了代理，依然隔几天失联，就要把排查视角拉回基础无线网络：检查路由器是否开启了定时重拨、双频合一漫游踢出弱信号设备、信道拥堵干扰，或者设备DHCP租约到期续租时有没有发生地址冲突。必要时固定2.4GHz无线信道观察几天。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>电脑开启TUN虚拟网卡模式后，局域网里的智能音箱或投屏突然搜不到了怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">TUN模式接管的网络层级比系统代理更底层，如果规则没有正确排除内网私有网段和组播地址，局域网发现报文也会被误拦截。检查客户端的TUN设置里是否勾选了严格绕过局域网与私网地址，若暂时无需全局接管终端和游戏，也可切回更轻量的系统代理模式对照验证。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>物联网摄像头如果误走了代理节点，除了卡顿还有什么后果？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最直观的损失是监控回放和实时推流会白白烧掉大量代理套餐流量，尤其多路高清摄像头长时间运行，几天就能吃光普通月付额度；其次跨境绕行会导致画面延迟大幅增加，并且部分安防平台会对频繁变动或跨区域的推流地址触发安全提示甚至断开连接。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>给家庭智能家居做“主路由直连隔离”，具体操作复杂吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">一点也不复杂，甚至比折腾旁路由白名单更简单。核心做法就是保持主路由原本的默认网关设置不变，不要为了图省事强行把全屋DHCP都改指向旁路由。让所有家电、插座、门锁和家人手机默认连主路由直连，仅手动把确实需要分流的电脑、电视或平板指向旁路由即可。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tablet-stylus-overseas-course-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">海外网课与直播课堂防卡顿：平板端分流与熄屏防断连配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在隔离好智能家居的同时，如家里有平板听海外直播课的需求，可单独优化其分流与熄屏保活。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/home-multi-device-compat-checklist" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">手机、电脑、电视、主机与NAS全覆盖方案总表：单端装软件还是上软路由</a>
+            <span class="text-xs text-[#6B6560] block mt-1">从全局视角规划家中各类终端，决定哪些走单端软件、哪些留直连、哪些接软路由。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tun-mode-vs-system-proxy-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">系统代理与TUN虚拟网卡模式有什么区别：终端、游戏与功耗全对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果电脑端开启TUN后搜不到投屏或局域网音箱，可对照两种模式的流量接管边界排查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜：Windows/macOS/iOS/Android/路由器客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按不同设备平台快速查找对应的绕过局域网与直连白名单设置入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估与排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">隔离出高流量IoT设备后，主机与游戏联机的本地延迟和抖动也会更稳定可控。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零开始的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">从零搭建分流环境时，先建立“局域网与国内直连优先”的基础习惯。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑：高频报错、计费争议与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若仍遇到偶发断连、解析异常或规则冲突，可结合自检问答快速收尾。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

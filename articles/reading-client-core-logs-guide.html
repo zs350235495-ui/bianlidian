@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mihomo与sing-box核心报错日志速查指南</title>
+  <meta name="description" content="三分钟读懂Mihomo与sing-box运行日志的关键坐标，拆解EOF、connection refused、i/o timeout及DNS失败等高频报错的真实含义与定位顺序。" />
+  <meta name="keywords" content="看懂Clash内核日志, Mihomo报错日志, sing-box日志解读, connection refused原因, i/o timeout排查, DNS failed解决" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/reading-client-core-logs-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Mihomo与sing-box核心报错日志速查指南" />
+  <meta property="og:description" content="三分钟读懂Mihomo与sing-box运行日志的关键坐标，拆解EOF、connection refused、i/o timeout及DNS失败等高频报错的真实含义与定位顺序。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/reading-client-core-logs-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Mihomo与sing-box核心报错日志速查指南" />
+  <meta name="twitter:description" content="三分钟读懂Mihomo与sing-box运行日志的关键坐标，拆解EOF、connection refused、i/o timeout及DNS失败等高频报错的真实含义与定位顺序。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/reading-client-core-logs-guide#article",
+      "headline": "遇到报错先看日志：3分钟读懂Mihomo/sing-box日志里的关键错误词",
+      "description": "三分钟读懂Mihomo与sing-box运行日志的关键坐标，拆解EOF、connection refused、i/o timeout及DNS失败等高频报错的真实含义与定位顺序。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/reading-client-core-logs-guide",
+      "keywords": "看懂Clash内核日志, Mihomo报错日志, sing-box日志解读, connection refused原因, i/o timeout排查, DNS failed解决",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/reading-client-core-logs-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "遇到报错先看日志：3分钟读懂Mihomo/sing-box日志里的关键错误词",
+          "item": "https://jichangbianli.org/articles/reading-client-core-logs-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/reading-client-core-logs-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "日志一直刷warning级别的broken pipe，是不是代理要断了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定。若网页、视频和聊天都正常，零星broken pipe多是浏览器加载后主动取消无用连接。只有当你操作的具体页面卡死，并且同一秒内密集刷屏时，才需要把它当作重点线索往下排查。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Mihomo和sing-box报错词不同，底层原理差别大吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不大。两者虽在日志排版、模块标签和会话编号风格上有明显差异，但底层都运行在Go网络栈和标准TCP、UDP与DNS协议之上，EOF、connection refused、i/o timeout这些核心错误词的含义完全相通。真正弄懂一次协议阶段之后，以后换用任何新客户端都能快速看懂报错。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开debug后日志滚动太快，找不到刚才报错那一行怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "debug级别会把每一次常规域名解析、分流匹配与心跳探测全部打印出来，后台标签一多每秒就能刷屏。正确姿势是先清空窗口并暂停无关下载，在过滤栏输入目标域名或error关键字，只复现一次故障操作后立即暂停滚动或导出文本查找最先冒出的那条异常。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "看到x509证书报错，能不能关掉证书校验图省事？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝对不建议。证书校验是防范窃听和篡改的核心防线，关掉它等于在陌生网络里卸下防盗门。碰到此类报错先查系统时间准不准、是不是连了公共认证门户，或联系服务方确认证书是否过期。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "日志显示命中直连但网页超时，该往哪边查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这说明内核根本没走代理，而是把请求交给了本地宽带。直接在无痕窗口或终端测直连，确认是网站本身故障、本地DNS问题，还是该域名本需代理却误写在直连名单里，按结果补回对应规则即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "浏览器正常但git和curl报connection refused，怎么解释？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是典型的代理端口口径不一致现象。浏览器读取的是操作系统代理设置，而命令行工具往往读取自己配置或环境变量里的旧端口号。先打开客户端核对真实的Mixed Port监听数字，再清理终端里残留的失效变量并重启窗口，或根据需要改用规范配置的TUN模式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "全节点刷i/o timeout，如何快速区分本地断网与服务故障？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在日志里找一条国内直连请求即可验证物理网络。直连也报错说明是宽带、路由器或防火墙故障；直连飞快而代理全超时，再检查系统时间、客户端版本、订阅到期以及安全软件是否拦截出站。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "出现很多IPv6的network is unreachable但我不用IPv6怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "许多现代应用和浏览器会同时尝试IPv6与IPv4地址，当你所在的家用或办公宽带并未开通有效IPv6路由时，内核就会如实报出不可达并自动回退。如果不影响正常加载速度通常可以忽略；如果引发明显等待延迟，可在客户端DNS设置里关闭IPv6解析开关直接返回IPv4。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "向客服发日志求助，只截最后一行红字够吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "往往不够。末尾超时经常是连锁反应的结果，真正交代起因的常常是前面几行的解析失败、规则错位或端口拒绝。脱敏后截取同一时刻前后五到十行完整上下文，再附上系统与操作步骤最有效。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "长期开着日志记录会让电脑或手机变卡发热吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常规info或warning级别且自带日志体积轮转限制时，对桌面电脑和手机几乎没有感知。但若长期开着debug全量日志，或者同时开启记录请求体与响应体的详细抓包功能，确实会在移动端额外消耗内存、磁盘写入和电池电量。平时保持轻量等级，仅在排障时短时放开。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">内核日志速读</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">遇到报错先看日志：3分钟读懂Mihomo/sing-box日志里的关键错误词</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">网页转圈、终端报错、软件提示无网络，对着空白窗口猜十分钟不如直接打开运行日志看三行。只要认准时间戳、规则命中和结尾那句英文错误词，Mihomo和sing-box其实早就把故障现场标清楚了。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>标准日志包含五个坐标：时间级别、入站来源、目标地址、命中规则与出站、最终错误词。</li>
+          <li>EOF与reset多指对端断开或参数不符；connection refused提醒目标端口无人监听。</li>
+          <li>i/o timeout与context deadline exceeded说明请求石沉大海，常见于阻断或离线。</li>
+          <li>DNS failed先分清本地解析器不通、加密上游超时，还是引导DNS陷入死锁。</li>
+          <li>向外求助前务必脱敏订阅链接、UUID、密码、真实公网IP及私密域名。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">别再对着空白网页猜原因：一条标准内核日志里藏着五个坐标</h2>
+        <div class="space-y-3">
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>[Mihomo]
+time=14:22:08 level=warning msg=&quot;[TCP] dial 节点A (match DomainSuffix/example.com) 127.0.0.1:54321 -- example.com:443 error: i/o timeout&quot;
+①时间级别 ②协议入站 ③命中规则 ④出站节点 ⑤错误词
+
+[sing-box]
+WARN[0084] [328419] router: exchange failed for example.com. IN A: context deadline exceeded
+①时间级别 ②会话号 ③模块阶段 ④查询目标 ⑤错误词</code></pre>
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>顺着会话编号或源端口把相邻两三行串起来，看清完整走向。</li><li>找一条成功记录对比出站标签，能一眼揪出写歪的规则。</li><li>日常保持info或warning级别，排查时再短开debug避免刷屏。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">最常见的四组红字：EOF、拒绝连接、i/o timeout与解析失败</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">connection refused往往瞬间弹出，因为对方明确回了拒接；i/o timeout通常干等数秒，因为数据包石沉大海。分清有无回包，排查范围立刻砍半。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">高频核心错误词速查与排查方向</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">错误关键词</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">出现阶段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">本质含义</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先检查</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">处理方向</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">EOF</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拨号握手</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对端无响应断开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">时间、协议参数</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">校时核对参数或换节点</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">connection refused</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">入站/拨号</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">端口明确无监听</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">监听端口与变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">统一端口确认进程在线</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">i/o timeout</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">出站读写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">包发出石沉大海</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直连、防火墙、节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先测直连再查节点离线</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS failed</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无法解析为IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地与引导DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">修复上游避免解析死锁</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">context deadline</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS/订阅</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">任务计时耗尽</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">前缀模块名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按模块查DNS或订阅源</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">tls handshake timeout</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加密协商</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">握手交互卡死</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SNI、丢包、MTU</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对域名参数或换线路</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">x509 certificate</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">证书校验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">过期或不可信</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统时间与Wi-Fi</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">校时排查认证门户</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">no route to host</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无可用转发路径</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网卡、TUN、IPv6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关无效IPv6或重启TUN</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">进阶报错解码：TLS握手中断、证书异常、上下文超时与路由不可达</h2>
+        <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>tls handshake timeout：TCP已通但卡在加密握手，多查丢包、MTU、SNI域名或内核兼容性。</li><li>x509 certificate error：证书校验未过，先核对系统时间，再防公共Wi-Fi门户劫持或审计证书。</li><li>context deadline exceeded：Go上下文超时，看前缀模块区分DNS慢、订阅卡还是节点无响应。</li><li>connection reset by peer或broken pipe：连接半途被掐断，零星出现正常，密集刷屏再查并发与协议。</li><li>no route to host或network is unreachable：本机无可用路由，常见于切网瞬间、TUN异常或IPv6未通。</li></ol>
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">从日志反推配置缺陷：把错误定位回规则、入站或DNS分流</h2>
+        <div class="space-y-3"><pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>1. git/curl 秒报 connection refused (127.0.0.1:7890)
+   反推：环境变量还是旧端口7890，实际监听已变7897或核心未开。
+2. 国内正常，境外全报 dns resolve / context deadline exceeded
+   反推：境外DoH/DoT缺少可达引导DNS或误走了直连出口。
+3. 内网NAS打不开，日志显示命中 MATCH → 代理节点
+   反推：规则缺少局域网直连网段，请求被错送出境。</code></pre>
+
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>核对Mixed Port与API Port数字，防止与本地开发服务或另一款代理工具抢占同一端口。</li><li>引导DNS（default-nameserver）应填写稳定可达的常规地址，避免嵌套进尚未连通的加密隧道引发死锁。</li><li>看到大量指向自身监听端口或代理节点IP的循环转发警告时，立即检查TUN模式的进程排除或直连规则。</li><li>升级客户端大版本后若突然全线报协议解析或参数无效错误，先对照新版内核说明核查过时字段并更新订阅配置。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">日志信息维度与对外分享脱敏清单</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">日志维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见字段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">排障价值</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否脱敏</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">提示</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">时间与等级</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">INFO/WARN/ERROR</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对齐故障时刻</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保留</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">平时保持info/warning</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">入站来源</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP/UDP/mixed</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">看清入口类型</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隐藏内网IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对端口是否指错</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则命中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">match/route rule</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">判断是否走对</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">替换私密域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重点看第一条异常命中</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点信息</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点名与地址端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">区分单点或全局</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">必须脱敏</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用节点甲乙替代真实值</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">鉴权密钥</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UUID/密码/Token</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅核对完整性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严禁外发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全局搜token二次检查</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">三分钟排障演练：按信息等级筛日志并脱敏后再求助</h2>
+        <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先清空旧日志，只复现一次故障操作，免得被历史记录误导。</li><li>搜目标域名、error或warn，优先抓第一条报错——它往往才是起因。</li><li>若warning信息太笼统，短开debug十秒抓完即切回info或warning。</li><li>换另一组节点复现对比，若本地模块报同样错词即可排除远端节点。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">发送给客服或群友前，替换掉订阅URL与Token、节点真实IP域名端口、UUID与密码、家庭公网IP以及私密内网地址。保留时间戳、协议、命中动作和脱敏错误词即可。</div>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/troubleshooting-decision-matrix" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">代理故障诊断速查表</a>、<a href="/articles/connected-but-no-internet-checklist" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">连上打不开网页7步清单</a>、<a href="/articles/per-app-split-tunneling-setup" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">三端分应用直连实操</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错与安全问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>日志一直刷warning级别的broken pipe，是不是代理要断了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定。若网页、视频和聊天都正常，零星broken pipe多是浏览器加载后主动取消无用连接。只有当你操作的具体页面卡死，并且同一秒内密集刷屏时，才需要把它当作重点线索往下排查。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Mihomo和sing-box报错词不同，底层原理差别大吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不大。两者虽在日志排版、模块标签和会话编号风格上有明显差异，但底层都运行在Go网络栈和标准TCP、UDP与DNS协议之上，EOF、connection refused、i/o timeout这些核心错误词的含义完全相通。真正弄懂一次协议阶段之后，以后换用任何新客户端都能快速看懂报错。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开debug后日志滚动太快，找不到刚才报错那一行怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">debug级别会把每一次常规域名解析、分流匹配与心跳探测全部打印出来，后台标签一多每秒就能刷屏。正确姿势是先清空窗口并暂停无关下载，在过滤栏输入目标域名或error关键字，只复现一次故障操作后立即暂停滚动或导出文本查找最先冒出的那条异常。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>看到x509证书报错，能不能关掉证书校验图省事？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝对不建议。证书校验是防范窃听和篡改的核心防线，关掉它等于在陌生网络里卸下防盗门。碰到此类报错先查系统时间准不准、是不是连了公共认证门户，或联系服务方确认证书是否过期。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>日志显示命中直连但网页超时，该往哪边查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这说明内核根本没走代理，而是把请求交给了本地宽带。直接在无痕窗口或终端测直连，确认是网站本身故障、本地DNS问题，还是该域名本需代理却误写在直连名单里，按结果补回对应规则即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>浏览器正常但git和curl报connection refused，怎么解释？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是典型的代理端口口径不一致现象。浏览器读取的是操作系统代理设置，而命令行工具往往读取自己配置或环境变量里的旧端口号。先打开客户端核对真实的Mixed Port监听数字，再清理终端里残留的失效变量并重启窗口，或根据需要改用规范配置的TUN模式。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>全节点刷i/o timeout，如何快速区分本地断网与服务故障？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在日志里找一条国内直连请求即可验证物理网络。直连也报错说明是宽带、路由器或防火墙故障；直连飞快而代理全超时，再检查系统时间、客户端版本、订阅到期以及安全软件是否拦截出站。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>出现很多IPv6的network is unreachable但我不用IPv6怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">许多现代应用和浏览器会同时尝试IPv6与IPv4地址，当你所在的家用或办公宽带并未开通有效IPv6路由时，内核就会如实报出不可达并自动回退。如果不影响正常加载速度通常可以忽略；如果引发明显等待延迟，可在客户端DNS设置里关闭IPv6解析开关直接返回IPv4。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>向客服发日志求助，只截最后一行红字够吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">往往不够。末尾超时经常是连锁反应的结果，真正交代起因的常常是前面几行的解析失败、规则错位或端口拒绝。脱敏后截取同一时刻前后五到十行完整上下文，再附上系统与操作步骤最有效。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>长期开着日志记录会让电脑或手机变卡发热吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常规info或warning级别且自带日志体积轮转限制时，对桌面电脑和手机几乎没有感知。但若长期开着debug全量日志，或者同时开启记录请求体与响应体的详细抓包功能，确实会在移动端额外消耗内存、磁盘写入和电池电量。平时保持轻量等级，仅在排障时短时放开。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/troubleshooting-decision-matrix" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">代理故障诊断速查表</a>
+            <span class="text-xs text-[#6B6560] block mt-1">拿到错误词后对照15类现象的验证命令与顺序。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/connected-but-no-internet-checklist" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">连上打不开网页7步清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">日志看不出明显异常时，按7步清单逐项排除。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/per-app-split-tunneling-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">三端分应用直连实操</a>
+            <span class="text-xs text-[#6B6560] block mt-1">发现国内软件误走代理后，干净放回直连通道。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总订阅争议、高频报错与安全自检常见答疑。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">针对UDP丢包、NAT类型与高延迟的排查指南。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/browser-opens-but-terminal-fails" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">浏览器通但终端连不上</a>
+            <span class="text-xs text-[#6B6560] block mt-1">解析系统代理、环境变量与Git/curl报错差异。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">延迟与抖动评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">报错排除后，结合客观指标挑选更稳线路。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

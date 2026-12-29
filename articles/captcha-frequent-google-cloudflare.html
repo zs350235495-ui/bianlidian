@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google与Cloudflare频繁弹验证码缓解思路</title>
+  <meta name="description" content="客观解析使用共享出口IP访问Google与Cloudflare站点频繁弹人机验证的成因，梳理浏览器指纹、时区语言一致性与节点挑选等合法缓解思路。" />
+  <meta name="keywords" content="频繁弹人机验证怎么办, Google验证码, Cloudflare验证循环, 共享IP信誉, 浏览器指纹一致性, 出口IP质量" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/captcha-frequent-google-cloudflare" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Google与Cloudflare频繁弹验证码缓解思路" />
+  <meta property="og:description" content="客观解析使用共享出口IP访问Google与Cloudflare站点频繁弹人机验证的成因，梳理浏览器指纹、时区语言一致性与节点挑选等合法缓解思路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/captcha-frequent-google-cloudflare" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Google与Cloudflare频繁弹验证码缓解思路" />
+  <meta name="twitter:description" content="客观解析使用共享出口IP访问Google与Cloudflare站点频繁弹人机验证的成因，梳理浏览器指纹、时区语言一致性与节点挑选等合法缓解思路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/captcha-frequent-google-cloudflare#article",
+      "headline": "打开Google和Cloudflare站点老是弹验证码：共享IP信誉与实用缓解思路",
+      "description": "客观解析使用共享出口IP访问Google与Cloudflare站点频繁弹人机验证的成因，梳理浏览器指纹、时区语言一致性与节点挑选等合法缓解思路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/captcha-frequent-google-cloudflare",
+      "keywords": "频繁弹人机验证怎么办, Google验证码, Cloudflare验证循环, 共享IP信誉, 浏览器指纹一致性, 出口IP质量",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/captcha-frequent-google-cloudflare#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "打开Google和Cloudflare站点老是弹验证码：共享IP信誉与实用缓解思路",
+          "item": "https://jichangbianli.org/articles/captcha-frequent-google-cloudflare"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/captcha-frequent-google-cloudflare#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "老弹Cloudflare五秒盾或人机验证，是不是说明节点IP被封禁了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不是。彻底封禁通常直接返回拒绝页面而不给验证入口。只要还显示等待校验或勾选框，就说明站点仍允许正常人类访问，只是当前共享出口并发较高或会话信号较弱，需要多做一步常规身份核验。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "点完九宫格验证码后立刻又弹一张新的，可能是什么原因？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见原因有三项：系统时钟偏差使刚签发的凭证立刻过期、浏览器扩展屏蔽了验证脚本或Cookie导致存不下通过状态、以及分流规则把主网页与验证资源送到了不同IP。逐项检查即可打破循环。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "网上流传的自动点击验证码扩展或脚本安全吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "非常不安全也不合规。这类工具试图对抗站点防护机制，既违反平台条款，又极易夹带恶意代码窃取标签页内容与登录凭据。遇到验证老老实实手动点一次确认并改善访问习惯，才是稳妥可靠的选择。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "登录Google账号搜索老弹验证，会导致账号被封吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "单纯因共享出口拥挤偶发常规搜索验证，一般不会直接封号。真正易触发风控的是短时间跨洲频繁切节点、频繁更换陌生设备或异常批量请求。保持固定区域出口并启用双重验证就能大幅安心。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "系统代理和TUN模式对弹出验证码的频率有区别吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "出口IP本身没区别，但影响请求一致性。若部分浏览器组件未继承系统代理，会出现主站与验证IP不一致的割裂；规范配置的TUN模式路由更统一，有时反而能避免规则错位引发的校验失败。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开无痕模式查资料真的更容易反复弹验证吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在共享IP下确实如此。无痕模式隔离并销毁旧Cookie，网站看不到你过往正常访问与通过核验的历史，每次开新窗都当作全新访客盘问。常规查阅公开文档时，使用正常窗口保留必要Cookie顺畅得多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机上比电脑更容易弹验证码，通常是什么原因？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了手机常在Wi-Fi与蜂窝间切换导致连接重置外，部分移动浏览器内置省流或内容拦截器会改动脚本与请求头影响校验。另外若手机端开启了激进自动测速导致出口漂移，验证频率也会明显上升。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "换成冷门小国节点，验证码就会变少吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "未必，有时反而更糟。冷门地区出口资源本来就少，易被抱同想法的人挤满；而且中文界面与东八区时区混入冷门出口分布差异明显，更易引来注意。选主流同区域的非热门备选节点往往更实用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "有自动化批量检索需求，总弹验证码该怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "应当改走官方正规接口，例如搜索引擎或平台开放的API、RSS订阅或授权检索渠道，按配额与频率规范调用。这样既能稳定获取结构化结果，又符合平台使用规范，同时也不会把大量并发压到公共网页出口上连累其他正常浏览用户。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "排除本机问题后偶尔还是弹验证，有必要立刻换服务商吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要不是无限循环阻断阅读，高峰期偶发一两次属于共享代理常态，没必要急着折腾换家。先固定同区域非热门节点观察几天；若全天所有节点都严重妨碍基础办公，再客观评估线路质量也不迟。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">验证码频发</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">打开Google和Cloudflare站点老是弹验证码：共享IP信誉与实用缓解思路</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">刚搜一个技术关键词就跳出红绿灯九宫格，点开技术博客又要等五秒转圈核验，查文档节奏总被打断。这通常是公共出口IP并发请求密集、风控提升怀疑分数的正常现象，调整习惯就能减少打扰。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>人机验证是风控面对高并发共享出口时区分真人和脚本的常规门槛，并非针对个人。</li>
+          <li>绝不要安装自动打码扩展或尝试绕过验证，否则违反条款且易泄露凭据并连累账号。</li>
+          <li>你控制不了同出口其他人的行为，但能控制Cookie保留、时钟校准、扩展白名单与少切线。</li>
+          <li>固定一条并发温和的同区域节点，远比开着自动测速四处乱跳更不容易弹窗。</li>
+          <li>遭遇死循环时先查系统时间、脚本拦截与分流一致性，比狂按刷新有效得多。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">为什么换上代理节点后，搜索和站点总在反复核验是不是真人</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">切忌寻找所谓自动打码插件、跳过验证脚本或破解工具。此类做法破坏站点秩序，且极易窃取Cookie与账号凭据。按提示手动完成验证并优化访问习惯，才是唯一稳妥的做法。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">公共出口的信誉账本：并发密度、AS类型与历史行为</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>排在列表最前的低延迟热门节点，往往挤满自动测速客户端，并发最高。</li><li>双栈出口在IPv4和IPv6间波动时，较新的IPv6段可能信誉偏弱而增加弹窗。</li><li>白天检索和晚间娱乐高峰期，同一线路的验证次数通常会高于凌晨时段。</li><li>IP近期若有垃圾提交或异常撞库记录，往往数小时到数天内维持严格质询。</li></ul>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见人机验证触发因素与可控程度对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">触发因素</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">判定维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">可控程度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">改善思路</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">共享出口并发高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单IP实时请求量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高峰挤在排第一的热门节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切至同区域序号靠后备选节点</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP段属性与历史</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IDC占比及近期行为</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同出口混有异常抓取流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更换线路组，不迷信永久零验证</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无痕与无Cookie</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是否带信任会话</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关窗即清空全部本地记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">很高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常规窗口保留必要站内Cookie</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分流规则割裂</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主站与验证IP是否一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主站走代理而验证走直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">很高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">统一站点与验证资源出站策略</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">扩展拦截或改UA</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">脚本完整性与指纹自洽</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拦截质询脚本或随机伪装UA</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">很高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对验证域放行并减少过度伪装</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">把自己这一侧的“异常信号”先降下来：浏览器、时区与分流习惯</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>校准系统时间与时区：时钟哪怕慢了几分钟，都会导致验证令牌校验失效、不断重来，开启自动校时最省事。</li><li>主力浏览器保留必要Cookie：全程无痕窗口会每次清空已通过的信任凭证，逼自己反复接受初审。</li><li>给隐私扩展和拦截规则放行验证域：过度屏蔽脚本或随机伪造User-Agent会让防护页永远校验失败，可对常用验证域名设白名单。</li><li>避免主站与验证资源分流割裂：确保网页本体和它加载的校验接口走同一出口，两端来源IP对不上必然失败。</li></ol>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">节点挑选与地区一致性：减少跨洲跳转和冷门高并发出口</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先在同区域内切换到序号靠后的非热门节点，避开挤满默认用户的头号出口。</li><li>若整个地区都偏拥挤，再移至相邻区域（如东亚内部），避免跨洲导致会话重验。</li><li>检查本地IPv6是否引发出口漂移，确认常用浏览器实际命中的地址族。</li><li>把大流量下载任务和日常查文档拆开，别全塞在一条高负载线路上。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">把常用检索域名单独指给一条不跑大视频、不随测速乱跳的策略组。只要会话连贯不漂移，哪怕仍是共享IP，弹窗频率也会明显回落。遇到某个节点突然变得特别容易触发质询，只需手动切到同区域另一条备选出口观察即可，切忌开启无限制的跨洲自动切换来碰运气。</div>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同出口类型与访问习惯下的体验取舍</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">出口特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">共享程度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">验证倾向</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适用场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">头部默认热门节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常较高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偏高且波动大</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">短时大文件下载</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常搜索避开默认第一位</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同区非热门固定节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">相对适中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常可控</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查文档与日常办公</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固定策略组减少频繁切线</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">信誉较好常规双ISP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分层较低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常更少</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">长会话合规业务</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仍需保持时钟与浏览器自洽</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">频繁跨洲自动切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">波动剧烈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">容易反复核验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无状态临时浏览</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将故障转移限定在同一地区</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地直连与代理混用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">取决于分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视规则而定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内应用与内网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规范分流避免无谓绕行</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">合法合规的边界：遇到验证怎么办，哪些做法反而越搞越糟</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>狂按F5或反复关开标签页：瞬时暴增的重复请求会延长冷却限制。</li><li>每次弹窗就清空浏览器数据切无痕：等于主动撕毁刚攒下的信任凭证。</li><li>安装来源不明的跳过插件：违背条款且带来凭据被盗与木马隐患。</li><li>挂着公共网页出口跑高频爬虫脚本：应申请官方API按配额合规调用。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/reading-client-core-logs-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">读懂Mihomo/sing-box日志</a>、<a href="/articles/troubleshooting-decision-matrix" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">代理故障诊断速查表</a>、<a href="/articles/tun-mode-vs-system-proxy-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">系统代理与TUN模式对比</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错与安全问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>老弹Cloudflare五秒盾或人机验证，是不是说明节点IP被封禁了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不是。彻底封禁通常直接返回拒绝页面而不给验证入口。只要还显示等待校验或勾选框，就说明站点仍允许正常人类访问，只是当前共享出口并发较高或会话信号较弱，需要多做一步常规身份核验。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>点完九宫格验证码后立刻又弹一张新的，可能是什么原因？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常见原因有三项：系统时钟偏差使刚签发的凭证立刻过期、浏览器扩展屏蔽了验证脚本或Cookie导致存不下通过状态、以及分流规则把主网页与验证资源送到了不同IP。逐项检查即可打破循环。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>网上流传的自动点击验证码扩展或脚本安全吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">非常不安全也不合规。这类工具试图对抗站点防护机制，既违反平台条款，又极易夹带恶意代码窃取标签页内容与登录凭据。遇到验证老老实实手动点一次确认并改善访问习惯，才是稳妥可靠的选择。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>登录Google账号搜索老弹验证，会导致账号被封吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">单纯因共享出口拥挤偶发常规搜索验证，一般不会直接封号。真正易触发风控的是短时间跨洲频繁切节点、频繁更换陌生设备或异常批量请求。保持固定区域出口并启用双重验证就能大幅安心。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>系统代理和TUN模式对弹出验证码的频率有区别吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">出口IP本身没区别，但影响请求一致性。若部分浏览器组件未继承系统代理，会出现主站与验证IP不一致的割裂；规范配置的TUN模式路由更统一，有时反而能避免规则错位引发的校验失败。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开无痕模式查资料真的更容易反复弹验证吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在共享IP下确实如此。无痕模式隔离并销毁旧Cookie，网站看不到你过往正常访问与通过核验的历史，每次开新窗都当作全新访客盘问。常规查阅公开文档时，使用正常窗口保留必要Cookie顺畅得多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机上比电脑更容易弹验证码，通常是什么原因？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了手机常在Wi-Fi与蜂窝间切换导致连接重置外，部分移动浏览器内置省流或内容拦截器会改动脚本与请求头影响校验。另外若手机端开启了激进自动测速导致出口漂移，验证频率也会明显上升。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>换成冷门小国节点，验证码就会变少吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">未必，有时反而更糟。冷门地区出口资源本来就少，易被抱同想法的人挤满；而且中文界面与东八区时区混入冷门出口分布差异明显，更易引来注意。选主流同区域的非热门备选节点往往更实用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>有自动化批量检索需求，总弹验证码该怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">应当改走官方正规接口，例如搜索引擎或平台开放的API、RSS订阅或授权检索渠道，按配额与频率规范调用。这样既能稳定获取结构化结果，又符合平台使用规范，同时也不会把大量并发压到公共网页出口上连累其他正常浏览用户。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>排除本机问题后偶尔还是弹验证，有必要立刻换服务商吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要不是无限循环阻断阅读，高峰期偶发一两次属于共享代理常态，没必要急着折腾换家。先固定同区域非热门节点观察几天；若全天所有节点都严重妨碍基础办公，再客观评估线路质量也不迟。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/reading-client-core-logs-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">读懂Mihomo/sing-box日志</a>
+            <span class="text-xs text-[#6B6560] block mt-1">验证资源加载失败时，看日志可确认是否分流错位。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/troubleshooting-decision-matrix" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">代理故障诊断速查表</a>
+            <span class="text-xs text-[#6B6560] block mt-1">网页彻底打不开而不只是弹窗时，按总表逐层排查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tun-mode-vs-system-proxy-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">系统代理与TUN模式对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解两种模式差异，排查主站与验证组件IP不一致。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">收录隐私边界、账户风险与常见异常问答。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mobile-battery-keepalive-airport-ladder-recommendations-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">移动端省电保活指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">减少手机端断线重连，有助于维持会话连贯。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">晚高峰与延迟评估法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">用客观指标挑选相对平稳的同区域备选节点。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手订阅与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">刚接触规则分流时，先理顺默认分组与基础设置。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>咖啡厅与机场公共Wi-Fi加密及防恶意热点指南</title>
+  <meta name="description" content="详解在咖啡厅、机场与酒店连接公共Wi-Fi时的信息暴露风险与恶意同名热点识别方法，结合HTTPS、加密DNS、代理隧道与强制认证门户操作建立防线。" />
+  <meta name="keywords" content="公共Wi-Fi加密安全, 咖啡厅Wi-Fi安全吗, 恶意热点Evil Twin, 加密DNS防护, Captive Portal认证安全, 出差网络防护" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/dns-and-proxy-security-basics" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="咖啡厅与机场公共Wi-Fi加密及防恶意热点指南" />
+  <meta property="og:description" content="详解在咖啡厅、机场与酒店连接公共Wi-Fi时的信息暴露风险与恶意同名热点识别方法，结合HTTPS、加密DNS、代理隧道与强制认证门户操作建立防线。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/dns-and-proxy-security-basics" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="咖啡厅与机场公共Wi-Fi加密及防恶意热点指南" />
+  <meta name="twitter:description" content="详解在咖啡厅、机场与酒店连接公共Wi-Fi时的信息暴露风险与恶意同名热点识别方法，结合HTTPS、加密DNS、代理隧道与强制认证门户操作建立防线。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/dns-and-proxy-security-basics#article",
+      "headline": "在咖啡厅和机场用公共Wi-Fi安全吗：代理加密与恶意热点防护要点",
+      "description": "详解在咖啡厅、机场与酒店连接公共Wi-Fi时的信息暴露风险与恶意同名热点识别方法，结合HTTPS、加密DNS、代理隧道与强制认证门户操作建立防线。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/dns-and-proxy-security-basics",
+      "keywords": "公共Wi-Fi加密安全, 咖啡厅Wi-Fi安全吗, 恶意热点Evil Twin, 加密DNS防护, Captive Portal认证安全, 出差网络防护",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/dns-and-proxy-security-basics#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "风险识别与防坑手册",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "在咖啡厅和机场用公共Wi-Fi安全吗：代理加密与恶意热点防护要点",
+          "item": "https://jichangbianli.org/articles/dns-and-proxy-security-basics"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/dns-and-proxy-security-basics#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "咖啡厅连Wi-Fi且开着代理，就绝对可以安心登录网银转账吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "仍不建议把开了代理等同零风险。隧道主要挡住本地热点窥探，却挡不住误点假认证页或本机恶意软件。涉及大额转账、证券或修改核心密保时，花十秒切回手机个人蜂窝热点依然稳妥得多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "网站基本全是HTTPS了，公共Wi-Fi下还需额外开加密DNS或代理吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "很有价值。虽然HTTPS保护了网页正文与输入密码，但如果裸跑明文DNS和握手信息，热点管理员依然能看清你访问过哪些域名和连接时长，且更容易遭遇DNS劫持被导向虚假页面。叠加加密DNS或可信代理隧道，可以把本地侧的信息暴露面压得更小。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "机场免费Wi-Fi无密码，连上要填手机号收验证码安全吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "正规机场、车站与商场常用短信验证码实名认证，本身属常规流程。关键是核对热点名与现场公示一致，并确认页面绝不索要锁屏密码、银行卡、社交密码或要求安装描述文件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "连酒店Wi-Fi后开了代理反而彻底没网、认证页也不弹怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为在完成认证之前，酒店网关会拦截所有外部请求并尝试把你重定向到登录页，而已经开启的代理隧道和强制DoH恰好把这次本地拦截当成了超时或异常，两边互相卡死。正确顺序是先临时关闭代理完成门户登录，确认常规网页通畅后再重新拉起加密隧道与DNS。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "系统里的“私有Wi-Fi地址”或“随机硬件地址”有用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "很有用。它虽然不能替代内容传输加密，但能为每一个你连接过的Wi-Fi热点单独生成随机MAC物理地址，防止不同商场、机场或连锁店铺在后台用真实硬件编号串联追踪你的到访频率与移动轨迹。外出连接陌生公共网络时建议保持这一选项开启。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "收到“您的连接不是私密连接”警告，能点继续访问吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "千万不要随便点继续访问。这个警告代表对方返回的加密证书与目标站点对不上号，常见原因包括你还没完成热点的认证门户跳转、设备系统时间严重错误，或者真的遭遇了恶意中间人劫持。先排查前两项，如果排除后依然弹出报错，立刻断开当前Wi-Fi切回手机流量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机给笔记本开个人热点，会比公共Wi-Fi安全得多吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在隔离陌生局域网威胁这件事上确实安全得多。它直接通过你自己运营商的蜂窝基站传输，彻底绕开了咖啡厅里的共享路由器、恶意同名热点和同网段陌生设备扫描。只要给手机热点设置足够复杂的WPA2/WPA3密码并关闭无关共享，就是处理高敏业务的最佳便携网络。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "热点提示“安装安全证书或描述文件才能上网”，能同意吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝对不行。给操作系统安装陌生根证书，等同于交出了一把能拆解所有HTTPS加密通信的万能钥匙，对方可以在后台毫无察觉地记录你的密码、聊天正文与隐私数据。遇到任何强制安装证书或可疑客户端才能联网的热点，应当立刻断开并删除该网络记录。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "公共Wi-Fi下开着代理办公，为何不建议频繁切多国节点？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "差旅本身已属网络环境变化，若短时间内再跨多国切换出口登录工作邮箱或云后台，极易让风控误判账号被盗而触发强制核验或临时锁定。固定一个常用区域出口更安稳。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "离开酒店或咖啡厅前，有必要去列表点“忽略此网络”吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是一个非常值得养成的低成本好习惯。手机和笔记本默认会记住连过的热点名称，日后只要在别的地方遇到取名一模一样的开放热点——哪怕它是别人架设的钓鱼热点——系统就可能悄然自动接入。用完一次性公共网顺手点忽略或关掉自动加入，能堵住一大类隐蔽风险。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>风险识别与防坑手册</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">公共网安全</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-stone-100 text-stone-800 border-stone-300">
+          <span>风险识别与防坑手册</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">在咖啡厅和机场用公共Wi-Fi安全吗：代理加密与恶意热点防护要点</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">候机楼里找个插座连上免费热点回邮件、改代码、处理差旅文档早已是常态。但你并不知道路由器归谁管，也分不清同名热点里有没有钓饵。弄懂哪几层数据真的加了密，才能在外安心办公。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>HTTPS保住了网页正文和密码，但明文DNS查询、SNI与连接时长仍可能被热点看见。</li>
+          <li>连公共Wi-Fi前先关自动加入开放网络，并向店员或立牌核对准确SSID。</li>
+          <li>HTTPS叠加加密DNS与可信代理隧道，能包严本地链路，但不可盲信出口端绝对隐私。</li>
+          <li>遇强制认证门户遵循“先关隧道认证、放行后再开加密”的顺序，拒绝陌生证书。</li>
+          <li>网银转账、核心密保与云后台根密钥操作，直接切回手机个人热点更稳妥。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">咖啡厅和候机厅的免费热点，到底把哪些数据摊在了明处</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>高危疏忽：公共网开着本地文件共享、无鉴权开发端口或访问纯HTTP后台。</li><li>元数据画像：明文域名查询足以勾勒你的作息、办公工具与常用机构。</li><li>钓鱼诱骗：在虚假登录页误输凭据，远比强行破解加密常见得多。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">恶意同名热点（Evil Twin）与劫持套路：识别比事后补救更关键</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">正规场所热点绝不会要求安装陌生描述文件或CA根证书，也不会索要微信、苹果或网银密码。浏览器弹红底证书警告要求继续访问时，立即关页断网。</div>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>抬头核对官方SSID，遇多个高度相似的无密码热点提高警惕。</li><li>留意加密标志，优先选择现场领密码的WPA2/WPA3网络。</li><li>关掉“自动加入开放热点”，防系统日后在异地自动连进同名钓鱼网。</li></ol></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">公共Wi-Fi典型威胁面与基础防护对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-stone-100 text-stone-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">威胁类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">发生位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">暴露内容</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">代理独立覆盖</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">补齐手段</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">明文HTTP窃听</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">热点无线网关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">表单与密码</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分覆盖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">坚持HTTPS不忽视警告</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">明文DNS窥探</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设备到路由器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名查询清单</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配加密DNS可覆</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启DoH/DoT覆盖直连</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Evil Twin钓鱼</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">附近广播域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全流量进假网关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不能防误连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对SSID关自动加入</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">伪造门户假证书</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">认证交互环节</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主账号密码</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不能拦误输入</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拒装描述文件与根证书</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同网段扫描探测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未隔离局域网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">共享与调试端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不能关端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开公共网防火墙关共享</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高敏金融操作</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">综合风险面</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">账号被劫持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">非绝对零风险</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接切手机个人热点</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">搭建三层基础防线：HTTPS、加密DNS与端到端代理隧道怎么配合</h2>
+        <div class="space-y-3">
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>[设备浏览器/App]
+  ↓ 第1层 HTTPS（保护正文与密码）
+[本地加密DNS + 代理隧道]
+  ↓ 第2/3层 封装查询与转发（对咖啡厅隐藏域名）
+[上游节点出口] → HTTPS → [目标网站]</code></pre>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">登录强制认证门户（Captive Portal）时的安全顺序与误操作避坑</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先暂停代理隧道与冲突拦截，让系统顺利拉起官方门户。</li><li>辨认索要内容：仅房号姓氏或短信验证码可接受，索要核心密码立即停手。</li><li>放行并打开常规HTTPS网页确认通畅后，再恢复代理与加密DNS。</li><li>离开前点“忽略此网络”，不给日后同名钓鱼热点留自动接入机会。</li></ol>
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">临时关代理后访问带HSTS的大站会拒绝跳转，改用路由器默认检测地址通常一秒即可逼出门户。完成认证后关掉该标签并立刻恢复代理。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同加密层级在公共热点下的保护范围</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-stone-100 text-stone-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">防护层级</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">加密范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">热点可见</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">出口可见</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">注意事项</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">裸连HTTP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无保护</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网址正文密码</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无节点参与</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公共场所禁用HTTP提交</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅HTTPS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">正文与表单</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS、SNI与时长</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无节点参与</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">警惕假门户跳过证书</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS+加密DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">正文与解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP、SNI与体积</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无节点参与</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">防回落明文53端口</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS+代理隧道</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地至出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点IP与密文包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">目标域非HTTPS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">选可信方案保HTTPS校验</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机个人热点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">脱离公共路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无该场所接触</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视否另开代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高敏转账与改密首选</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">出差移动办公的长期习惯：系统开关、敏感操作与账号风控边界</h2>
+        <div class="space-y-3"><ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>分级用网：查文档写代码可用做好防护的公共网；网银大额转账、改核心密保与云后台根密钥操作直接切手机个人热点。</li><li>收紧近场开关：将AirDrop设为仅联系人或关闭，蓝牙用完留意陌生弹窗。</li><li>开启私有Wi-Fi地址：为每个热点生成随机MAC，防止商家跨店追踪行程。</li><li>固定常用节点：差旅期间别在一天内跨多国切出口登录工作邮箱，减少风控误伤。</li><li>定期清理历史热点：删掉不再去的老商场、老酒店开放网络记录。</li></ul>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/overseas-account-ban-and-risk-control" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">防切地区触发账号风控</a>、<a href="/articles/terms-of-service-redlines-reading" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">下单必看4条条款红线</a>、<a href="/articles/addon-traffic-pack-pricing-logic" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">流量告急重置包比价</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错与安全问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-stone-500">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>咖啡厅连Wi-Fi且开着代理，就绝对可以安心登录网银转账吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">仍不建议把开了代理等同零风险。隧道主要挡住本地热点窥探，却挡不住误点假认证页或本机恶意软件。涉及大额转账、证券或修改核心密保时，花十秒切回手机个人蜂窝热点依然稳妥得多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>网站基本全是HTTPS了，公共Wi-Fi下还需额外开加密DNS或代理吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">很有价值。虽然HTTPS保护了网页正文与输入密码，但如果裸跑明文DNS和握手信息，热点管理员依然能看清你访问过哪些域名和连接时长，且更容易遭遇DNS劫持被导向虚假页面。叠加加密DNS或可信代理隧道，可以把本地侧的信息暴露面压得更小。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>机场免费Wi-Fi无密码，连上要填手机号收验证码安全吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">正规机场、车站与商场常用短信验证码实名认证，本身属常规流程。关键是核对热点名与现场公示一致，并确认页面绝不索要锁屏密码、银行卡、社交密码或要求安装描述文件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>连酒店Wi-Fi后开了代理反而彻底没网、认证页也不弹怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为在完成认证之前，酒店网关会拦截所有外部请求并尝试把你重定向到登录页，而已经开启的代理隧道和强制DoH恰好把这次本地拦截当成了超时或异常，两边互相卡死。正确顺序是先临时关闭代理完成门户登录，确认常规网页通畅后再重新拉起加密隧道与DNS。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>系统里的“私有Wi-Fi地址”或“随机硬件地址”有用吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">很有用。它虽然不能替代内容传输加密，但能为每一个你连接过的Wi-Fi热点单独生成随机MAC物理地址，防止不同商场、机场或连锁店铺在后台用真实硬件编号串联追踪你的到访频率与移动轨迹。外出连接陌生公共网络时建议保持这一选项开启。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>收到“您的连接不是私密连接”警告，能点继续访问吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">千万不要随便点继续访问。这个警告代表对方返回的加密证书与目标站点对不上号，常见原因包括你还没完成热点的认证门户跳转、设备系统时间严重错误，或者真的遭遇了恶意中间人劫持。先排查前两项，如果排除后依然弹出报错，立刻断开当前Wi-Fi切回手机流量。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机给笔记本开个人热点，会比公共Wi-Fi安全得多吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在隔离陌生局域网威胁这件事上确实安全得多。它直接通过你自己运营商的蜂窝基站传输，彻底绕开了咖啡厅里的共享路由器、恶意同名热点和同网段陌生设备扫描。只要给手机热点设置足够复杂的WPA2/WPA3密码并关闭无关共享，就是处理高敏业务的最佳便携网络。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>热点提示“安装安全证书或描述文件才能上网”，能同意吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝对不行。给操作系统安装陌生根证书，等同于交出了一把能拆解所有HTTPS加密通信的万能钥匙，对方可以在后台毫无察觉地记录你的密码、聊天正文与隐私数据。遇到任何强制安装证书或可疑客户端才能联网的热点，应当立刻断开并删除该网络记录。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>公共Wi-Fi下开着代理办公，为何不建议频繁切多国节点？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">差旅本身已属网络环境变化，若短时间内再跨多国切换出口登录工作邮箱或云后台，极易让风控误判账号被盗而触发强制核验或临时锁定。固定一个常用区域出口更安稳。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>离开酒店或咖啡厅前，有必要去列表点“忽略此网络”吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是一个非常值得养成的低成本好习惯。手机和笔记本默认会记住连过的热点名称，日后只要在别的地方遇到取名一模一样的开放热点——哪怕它是别人架设的钓鱼热点——系统就可能悄然自动接入。用完一次性公共网顺手点忽略或关掉自动加入，能堵住一大类隐蔽风险。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/overseas-account-ban-and-risk-control" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">防切地区触发账号风控</a>
+            <span class="text-xs text-[#6B6560] block mt-1">出差切节点时读懂风控逻辑，少踩账号误伤坑。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/terms-of-service-redlines-reading" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">下单必看4条条款红线</a>
+            <span class="text-xs text-[#6B6560] block mt-1">隧道非绝对黑箱，下单前先查审计与退款条款。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/addon-traffic-pack-pricing-logic" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">流量告急重置包比价</a>
+            <span class="text-xs text-[#6B6560] block mt-1">差旅开热点流量告急时，对照多种补量方案比价。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总日常报错、安全自检与计费争议常见解答。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/webrtc-stun-turn-p2p-optimization-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">WebRTC音视频隐私参考</a>
+            <span class="text-xs text-[#6B6560] block mt-1">公共网开跨境会议时排查WebRTC连接与隐私。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/risk-check-scorecard-before-paying" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">付款前10项风险快检表</a>
+            <span class="text-xs text-[#6B6560] block mt-1">选长期差旅备用线路前，用10项快检初筛风险。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志专栏首页</a>
+            <span class="text-xs text-[#6B6560] block mt-1">继续浏览协议原理、精算与排查笔记专栏。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

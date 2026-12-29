@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ubuntu与Fedora桌面系统安装Clash Verge Rev指南：原生包、便携镜像与代理集成教程</title>
+  <meta name="description" content="面向主流开源桌面发行版用户的Clash Verge Rev实战教程，完整覆盖原生安装包与便携镜像取舍、运行库缺失修复、桌面系统代理读写查询、无提权界面下的虚拟网卡服务授权、终端环境变量与本地域名解析冲突排查。" />
+  <meta name="keywords" content="Linux Clash Verge安装, Ubuntu Clash Verge配置, Fedora安装Clash Verge, Linux AppImage FUSE2, Linux TUN权限setcap" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/clash-verge-rev-linux-desktop-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Ubuntu与Fedora桌面系统安装Clash Verge Rev指南：原生包、便携镜像与代理集成教程" />
+  <meta property="og:description" content="面向主流开源桌面发行版用户的Clash Verge Rev实战教程，完整覆盖原生安装包与便携镜像取舍、运行库缺失修复、桌面系统代理读写查询、无提权界面下的虚拟网卡服务授权、终端环境变量与本地域名解析冲突排查。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/clash-verge-rev-linux-desktop-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Ubuntu与Fedora桌面系统安装Clash Verge Rev指南：原生包、便携镜像与代理集成教程" />
+  <meta name="twitter:description" content="面向主流开源桌面发行版用户的Clash Verge Rev实战教程，完整覆盖原生安装包与便携镜像取舍、运行库缺失修复、桌面系统代理读写查询、无提权界面下的虚拟网卡服务授权、终端环境变量与本地域名解析冲突排查。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/clash-verge-rev-linux-desktop-guide#article",
+      "headline": "Ubuntu与Fedora安装Clash Verge Rev指南：AppImage/Deb与系统代理集成",
+      "description": "面向主流开源桌面发行版用户的Clash Verge Rev实战教程，完整覆盖原生安装包与便携镜像取舍、运行库缺失修复、桌面系统代理读写查询、无提权界面下的虚拟网卡服务授权、终端环境变量与本地域名解析冲突排查。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/clash-verge-rev-linux-desktop-guide",
+      "keywords": "Linux Clash Verge安装, Ubuntu Clash Verge配置, Fedora安装Clash Verge, Linux AppImage FUSE2, Linux TUN权限setcap",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/clash-verge-rev-linux-desktop-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Ubuntu与Fedora安装Clash Verge Rev指南：AppImage/Deb与系统代理集成",
+          "item": "https://jichangbianli.org/articles/clash-verge-rev-linux-desktop-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/clash-verge-rev-linux-desktop-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Ubuntu 24.04 双击运行 Clash Verge Rev 的 `.AppImage` 毫无反应，终端提示缺 `libfuse.so.2` 怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是Ubuntu新版默认不再预装旧版FUSE2动态库导致的常见现象。最稳妥的办法是直接改用官方提供的 .deb 原生包并通过 sudo apt install ./文件名.deb 安装，省心且菜单集成完整；如果确实偏爱AppImage，只需先执行 sudo apt install -y libfuse2t64，再给文件加上可执行权限即可正常启动。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在Ubuntu/Fedora里如果强行用 `sudo` 运行 Clash Verge Rev 会有什么后果？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了破坏Linux最小权限安全原则之外，最直接的麻烦是程序会把订阅文件、配置与日志以 root 属主写入你的家目录。下次你从桌面图标普通点击启动时，程序就会因为没有读写权限而无法保存设置、订阅更新失败甚至直接报错闪退。需要TUN权限时，应安装服务模式而非把整套桌面UI抬升到管理员权限。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么不安装后台服务，也能通过 `setcap` 给Mihomo内核赋予TUN网卡创建权限？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "定位到客户端实际调用的内核二进制文件路径（如 verge-mihomo），在终端执行 sudo setcap 'cap_net_admin,cap_net_bind_service,cap_net_raw=+ep' /path/to/verge-mihomo 即可。但要注意每次升级客户端软件覆盖掉旧内核文件后，文件能力位都会被重置，需要重新授予一次，因此长期日常使用还是官方systemd服务模式更省维护精力。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么在GNOME Wayland桌面上最小化Clash Verge Rev后，顶部状态栏里找不到图标？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "上游GNOME桌面默认移除了传统的系统托盘（AppIndicator）显示区域。Ubuntu官方桌面通常会预装支持扩展，但Fedora Workstation默认不带，所以关闭窗口后软件虽在后台运行却看不到图标。只需安装 AppIndicator and KStatusNotifierItem Support 扩展并重新登录桌面会话，右上角托盘图标就会正常显现。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "关闭Clash Verge Rev后忘记关系统代理，导致Linux浏览器全部连不上网怎么一键恢复？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果在GNOME桌面上，直接打开终端执行 gsettings set org.gnome.system.proxy mode 'none'，浏览器通常一秒内就能恢复直连。KDE Plasma用户则可以在“系统设置 → 网络 → 代理”里手动切回“无代理”。这也提醒我们平时卸载软件或重启前最好先拨关代理开关。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Fedora开启服务模式TUN后，`journalctl` 日志没报错但网页依然打不开，重点查哪两处？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "第一处查 firewalld 与路由策略：用 ip route 与 ip rule 确认流量确实导进了 tun/Mihomo 虚拟接口，必要时检查活跃防火墙区域是否丢弃了转发包；第二处查 systemd-resolved DNS：用 resolvectl status 观察DNS是否解析异常或发生本地53端口冲突，同时排查SELinux是否记录了拒绝告警。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Linux开发机已经开着国内软件源镜像，终端设 `proxy_on` 后 `apt`/`pip` 变慢怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是因为全局导出的 http_proxy 与 https_proxy 会把本该直连的国内高校镜像站也硬绕去海外节点，速度变慢还白白消耗订阅流量。解决办法是在 no_proxy 变量里加上常见国内镜像域名（例如 mirrors.tuna.tsinghua.edu.cn、mirrors.aliyun.com 等），或者只在确实拉取海外仓库的那一条命令前临时加前缀调用代理。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用 `git clone git@github.com:...` 走SSH协议时，为什么设置了 `https_proxy` 还是超时？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为 https_proxy 环境变量只对HTTP/HTTPS协议生效，而 git@ 地址走的是底层SSH协议（22端口），它不会理会HTTP代理变量。你可以在 ~/.ssh/config 里为对应主机配置 ProxyCommand nc -X connect -x 127.0.0.1:7897 %h %p（注意系统需安装支持代理参数的netcat），或者更干脆地开启TUN虚拟网卡统一接管。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "双系统（Windows + Ubuntu）在同一台电脑上装Clash Verge Rev，能直接共用一份订阅链接吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "当然可以，它们本来就是两套互不干扰的操作系统，同一时间只会启动其中一个，因此不会互相占用并发设备数。只要两个系统里各自导入同一条订阅URL即可正常拉取更新；不建议强行用软链接跨NTFS分区共用本地配置文件目录，因为Windows与Linux的路径分隔符、权限模型和核心二进制名称并不相同。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在Linux服务器或无图形界面的纯命令行SSH环境里，适合直接装Clash Verge Rev吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不适合。Clash Verge Rev是基于WebView图形界面的桌面客户端，强行塞进没有显示服务器的VPS或无头（headless）Linux机器上不仅依赖臃肿，也无法正常打开。纯CLI服务器场景应该直接部署无界面的 Mihomo 核心二进制，配合 systemd 单元文件和 config.yaml 启动，通过本地接口或Web面板远程管理。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Linux部署指南</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Ubuntu与Fedora安装Clash Verge Rev指南：AppImage/Deb与系统代理集成</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">Linux桌面没有统一的全局代理开关，装完包却打不开界面、开了TUN又提示缺权限、终端里的curl完全无视桌面代理，这三座大山只要按发行版理清就能一次跨过去。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 6 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Ubuntu/Debian优先选用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.deb</code> 原生包，Fedora优先选用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.rpm</code> 包；使用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.AppImage</code> 前留意系统是否缺 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">libfuse2</code> 运行库。</li>
+          <li>不要习惯性用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo</code> 直接拉起整个GUI桌面程序，应通过安装systemd服务模式或授予内核文件 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">cap_net_admin</code> 能力位解决TUN权限。</li>
+          <li>GNOME桌面系统代理底层由 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gsettings</code> 驱动，而终端、Docker与SSH仍需单独配置 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http_proxy</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">no_proxy</code> 或启用TUN虚拟接口。</li>
+          <li>排查Linux代理故障时善用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">/dev/net/tun</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ss -tulpn</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ip route</code> 和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">systemd-resolved</code> 状态检查。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">选对发行版安装包：`.deb`、`.rpm` 与 `.AppImage` 的取舍</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在Linux桌面生态下，Clash Verge Rev提供了三种主流打包形态：Debian/Ubuntu系列的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.deb</code>、Fedora/RHEL系列的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.rpm</code>，以及跨发行版的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.AppImage</code>。选对格式能省下大量处理共享库和桌面菜单项的麻烦。通常情况下，能用原生包管理器安装就不要绕道便携镜像——原生包会自动补齐桌面启动器 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.desktop</code> 文件、图标索引以及依赖校验。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">只有当你运行的是Arch以外的冷门发行版，或者想同时保留两个测试版本时，才更适合使用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.AppImage</code>。需要注意的是，Ubuntu 22.04及24.04默认移除了旧版FUSE2动态库，直接双击运行AppImage常常静默无反应或在终端报错缺 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">libfuse.so.2</code>；此时补装对应库或改用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">--appimage-extract-and-run</code> 参数即可解围。</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># Ubuntu / Debian 安装原生 .deb 包
+sudo apt update &amp;&amp; sudo apt install -y ./Clash.Verge_*_amd64.deb
+
+# Fedora 安装原生 .rpm 包
+sudo dnf install -y ./Clash.Verge-*.x86_64.rpm
+
+# 若执意使用 AppImage 且报错缺少 libfuse.so.2（Ubuntu 24.04 包名为 libfuse2t64）
+sudo apt install -y libfuse2t64 || sudo apt install -y libfuse2
+chmod +x ./Clash.Verge_*.AppImage</code></pre></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">桌面环境系统代理集成：GNOME `gsettings` 与 KDE 差异</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">很多刚从Windows转来的Linux用户会困惑：为什么点了“系统代理”，Chrome和Firefox有的生效、有的不理会，而终端纹丝不动？原因在于Linux没有统一强制的系统代理注册表，Clash Verge Rev在主流GNOME（Ubuntu默认及Fedora Workstation默认）桌面中会调用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gsettings</code> 修改 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">org.gnome.system.proxy</code> 键值，在KDE Plasma环境下则写入对应用户配置。部分Electron应用、Flatpak沙盒应用或Firefox“使用自己代理设置”时，可能会无视桌面环境变量。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你想确认系统代理开关有没有真正落到GNOME数据库里，可以直接在终端读取相关字段，排查时比反复点界面可靠得多：</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 查看 GNOME 系统代理当前模式与端口（none / manual / auto）
+gsettings get org.gnome.system.proxy mode
+gsettings get org.gnome.system.proxy.http host
+gsettings get org.gnome.system.proxy.http port
+gsettings get org.gnome.system.proxy ignore-hosts</code></pre>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6"><span class="font-bold text-[#2E2A27] mr-1">Wayland 托盘图标小提示：</span>在纯GNOME Wayland会话里，系统默认不渲染传统系统托盘图标。如果关闭主窗口后找不到客户端入口，请安装并启用AppIndicator扩展（Ubuntu通常已预置，Fedora可在扩展管理器里补装），否则切节点只能重新从应用抽屉唤起主窗口。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Ubuntu 与 Fedora 下三种 Clash Verge Rev 安装包形态对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">安装包格式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适用发行版</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">依赖与运行前提</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">菜单栏/图标集成度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">后续升级维护成本</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.deb</code> 原生包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Ubuntu、Debian、Linux Mint</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">apt</code> 自动补齐 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">libwebkit2gtk</code> 等依赖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完整自动生成 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.desktop</code> 入口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">下载新包直接覆盖安装，保留用户配置</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.rpm</code> 原生包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Fedora Workstation 及同源发行版</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dnf</code> 自动解析桌面与运行时依赖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完整自动集成到应用抽屉</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dnf upgrade</code> 本地包平滑更新</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.AppImage</code> 便携包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大多数主流x86_64桌面发行版</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需手动 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">chmod +x</code> 且常需 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">libfuse2</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认无系统菜单项，需手动管理或借助工具</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接替换单文件，但服务模式路径易变动</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">解压运行（无 FUSE2 时）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受限或未安装旧版 FUSE2 的精简环境</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">./软件名 --appimage-extract-and-run</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">临时测试可用，不生成常驻桌面图标</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">每次启动需解包，仅作应急或尝鲜验证</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">桌面环境依赖 `webkit2gtk` 渲染界面；若在精简窗口管理器（如i3/Sway）下出现显示异常，可排查显卡驱动与WebKit环境变量。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">拒绝直接 `sudo` 启动界面：服务模式、`/dev/net/tun` 与能力位授权</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">开启TUN模式时，内核需要创建虚拟网卡并改写Linux路由表，普通桌面用户默认没有这项特权。最糟糕的做法是在终端敲 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo clash-verge</code> 把整个图形界面用root权限跑起来——这不仅带来安全风险，还会把 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.local/share/io.github.clash-verge-rev.clash-verge-rev/</code> 下的配置文件属主改成root，导致下次普通点击打不开或无法保存订阅。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">正确的Linux授权姿势只有两条：<strong class="font-semibold text-[#2E2A27]">首选在软件设置中安装官方systemd服务模式（<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">clash-verge-service</code>）</strong>，让轻量级特权守护进程专门负责拉起并托管Mihomo核心；<strong class="font-semibold text-[#2E2A27]">备选方案</strong>是在确认 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">/dev/net/tun</code> 设备存在的前提下，单独为内核二进制赋予最小必要的Linux文件能力位（Capabilities），不必把整个前端UI抬升到超级用户权限。</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 1. 检查内核是否已加载 tun 模块与设备节点
+ls -l /dev/net/tun
+# 若不存在，临时加载模块：
+# sudo modprobe tun
+
+# 2. 若已安装服务模式，查看 systemd 服务状态
+systemctl status clash-verge-service --no-pager
+
+# 3. 核查监听端口与路由接口
+ss -tulpn | grep 7897
+ip addr show | grep -E &quot;tun|Mihomo|Meta&quot;</code></pre>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">使用Fedora的用户还要额外留心 <strong class="font-semibold text-[#2E2A27]">SELinux</strong> 与 <strong class="font-semibold text-[#2E2A27]">firewalld</strong> 策略：如果服务模式能启动但TUN接管后无流量转发，或日志出现权限拒绝，可以先检查 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo journalctl -u clash-verge-service -n 50</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ip rule</code> 输出，确认防火墙区域没有丢弃新建虚拟接口的数据包，再针对性放行而非粗暴永久关闭SELinux。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">让终端、Git、SSH与包管理器乖乖走代理的环境变量技巧</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在Linux开发工作流中，真正重度使用的往往不是浏览器，而是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">apt</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dnf</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">pip</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">docker</code>。即使不想开启TUN虚拟网卡，也可以在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.bashrc</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.zshrc</code> 中定义一组按需启停的环境变量函数，并在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">no_proxy</code> 里把本地回环、内网容器网段与国内镜像域豁免干净。</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 添加到 ~/.bashrc 或 ~/.zshrc，端口号按客户端混合端口调整
+proxy_on() {
+  export http_proxy=&quot;http://127.0.0.1:7897&quot;
+  export https_proxy=&quot;http://127.0.0.1:7897&quot;
+  export all_proxy=&quot;socks5://127.0.0.1:7897&quot;
+  export no_proxy=&quot;localhost,127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16&quot;
+  echo &quot;Shell proxy enabled on 7897&quot;
+}
+proxy_off() {
+  unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY no_proxy
+  echo &quot;Shell proxy cleared&quot;
+}</code></pre>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">特别提醒一个常见陷阱：运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo apt update</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo dnf upgrade</code> 时，普通用户导出的环境变量默认会被 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo</code> 剥离掉，需要加上 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo -E</code>（或单独在包管理器配置里指定代理）；而 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">docker pull</code> 的拉取动作发生在后台 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dockerd</code> 守护进程里，它根本不读你当前终端的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">export</code>，必须通过systemd drop-in配置为docker服务单独声明或直接启用TUN模式。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Linux 常见工具代理生效机制与 `TUN` 替代方案速查</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">工具或场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否读取 GNOME `gsettings`</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否读取 Shell 环境变量</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">无 TUN 时的推荐用法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见坑点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Chromium / Chrome</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是（默认跟随桌面代理）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可由 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">--proxy-server</code> 覆盖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接开桌面系统代理即可</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Flatpak版本可能受沙盒隔离限制</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Firefox</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视设置而定（默认使用系统代理）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅部分场景读取</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确认“使用系统代理设置”已勾选</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Snap/Flatpak封装偶尔导致状态不同步</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">pip</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">npm</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是（注意大小写变量）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">使用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_on</code> 临时导出并设 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">no_proxy</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SSH协议 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git@</code> 需单独配 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyCommand</code></td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo apt</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo dnf</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否（默认被 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo</code> 剥离）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">使用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo -E</code> 或专用源配置文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内镜像源应走直连避免白耗代理流量</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">docker pull</code> 守护进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否（仅读 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">docker.service</code> 环境）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">给systemd配置代理或直接开TUN模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">导出普通终端变量对后台守护进程无效</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">若只是为了更新系统软件包，建议将Ubuntu/Fedora软件源切回国内高校或云厂商镜像站走直连，速度更快且零流量损耗。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">排查 `systemd-resolved` DNS冲突与多发行版维护建议</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在Ubuntu与Fedora上部署TUN模式后，最棘手的隐性故障往往不是连不上服务器，而是本地DNS解析打架。现代发行版大多启用了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">systemd-resolved</code> 监听 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.53:53</code>，如果Mihomo核心同时尝试启用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dns-hijack</code> 或开启自定义53端口监听，就会造成部分本地 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.lan</code> 主机名解析超时或DNS回环。此时建议优先让Mihomo核心保持内置Fake-IP模式搭配常规高端口监听（如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">1053</code>），避免硬抢宿主机的53端口。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">另外记得做好订阅链接与配置更新的备份：Linux桌面客户端的订阅数据与自定义配置文件通常位于 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.local/share/io.github.clash-verge-rev.clash-verge-rev/</code>（部分较老版本位于 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.config/</code>）。在升级发行版大版本或切换桌面环境前先备份该目录，并保持先关代理再退软件的习惯，就能避免下次开机时因为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gsettings</code> 仍停留在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">manual</code> 而误以为宽带断网。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/mihomo-core-config-migration-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">旧版Clash迁移到Mihomo内核兼容清单</a>、<a href="/articles/shadowrocket-ios-beginner-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iPhone使用Shadowrocket小火箭入门</a>、<a href="/articles/subscription-import-failed-fixes" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅导入失败、403与YAML报错排查</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜全平台客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Ubuntu 24.04 双击运行 Clash Verge Rev 的 `.AppImage` 毫无反应，终端提示缺 `libfuse.so.2` 怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是Ubuntu新版默认不再预装旧版FUSE2动态库导致的常见现象。最稳妥的办法是直接改用官方提供的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.deb</code> 原生包并通过 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo apt install ./文件名.deb</code> 安装，省心且菜单集成完整；如果确实偏爱AppImage，只需先执行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo apt install -y libfuse2t64</code>，再给文件加上可执行权限即可正常启动。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在Ubuntu/Fedora里如果强行用 `sudo` 运行 Clash Verge Rev 会有什么后果？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了破坏Linux最小权限安全原则之外，最直接的麻烦是程序会把订阅文件、配置与日志以 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">root</code> 属主写入你的家目录。下次你从桌面图标普通点击启动时，程序就会因为没有读写权限而无法保存设置、订阅更新失败甚至直接报错闪退。需要TUN权限时，应安装服务模式而非把整套桌面UI抬升到管理员权限。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么不安装后台服务，也能通过 `setcap` 给Mihomo内核赋予TUN网卡创建权限？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">定位到客户端实际调用的内核二进制文件路径（如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">verge-mihomo</code>），在终端执行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo setcap 'cap_net_admin,cap_net_bind_service,cap_net_raw=+ep' /path/to/verge-mihomo</code> 即可。但要注意每次升级客户端软件覆盖掉旧内核文件后，文件能力位都会被重置，需要重新授予一次，因此长期日常使用还是官方systemd服务模式更省维护精力。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么在GNOME Wayland桌面上最小化Clash Verge Rev后，顶部状态栏里找不到图标？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">上游GNOME桌面默认移除了传统的系统托盘（AppIndicator）显示区域。Ubuntu官方桌面通常会预装支持扩展，但Fedora Workstation默认不带，所以关闭窗口后软件虽在后台运行却看不到图标。只需安装 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">AppIndicator and KStatusNotifierItem Support</code> 扩展并重新登录桌面会话，右上角托盘图标就会正常显现。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>关闭Clash Verge Rev后忘记关系统代理，导致Linux浏览器全部连不上网怎么一键恢复？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果在GNOME桌面上，直接打开终端执行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gsettings set org.gnome.system.proxy mode 'none'</code>，浏览器通常一秒内就能恢复直连。KDE Plasma用户则可以在“系统设置 → 网络 → 代理”里手动切回“无代理”。这也提醒我们平时卸载软件或重启前最好先拨关代理开关。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Fedora开启服务模式TUN后，`journalctl` 日志没报错但网页依然打不开，重点查哪两处？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">第一处查 <strong class="font-semibold text-[#2E2A27]">firewalld</strong> 与路由策略：用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ip route</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ip rule</code> 确认流量确实导进了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tun</code>/<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Mihomo</code> 虚拟接口，必要时检查活跃防火墙区域是否丢弃了转发包；第二处查 <strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">systemd-resolved</code> DNS</strong>：用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">resolvectl status</code> 观察DNS是否解析异常或发生本地53端口冲突，同时排查SELinux是否记录了拒绝告警。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Linux开发机已经开着国内软件源镜像，终端设 `proxy_on` 后 `apt`/`pip` 变慢怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是因为全局导出的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http_proxy</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https_proxy</code> 会把本该直连的国内高校镜像站也硬绕去海外节点，速度变慢还白白消耗订阅流量。解决办法是在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">no_proxy</code> 变量里加上常见国内镜像域名（例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mirrors.tuna.tsinghua.edu.cn</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mirrors.aliyun.com</code> 等），或者只在确实拉取海外仓库的那一条命令前临时加前缀调用代理。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用 `git clone git@github.com:...` 走SSH协议时，为什么设置了 `https_proxy` 还是超时？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https_proxy</code> 环境变量只对HTTP/HTTPS协议生效，而 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git@</code> 地址走的是底层SSH协议（22端口），它不会理会HTTP代理变量。你可以在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.ssh/config</code> 里为对应主机配置 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyCommand nc -X connect -x 127.0.0.1:7897 %h %p</code>（注意系统需安装支持代理参数的netcat），或者更干脆地开启TUN虚拟网卡统一接管。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>双系统（Windows + Ubuntu）在同一台电脑上装Clash Verge Rev，能直接共用一份订阅链接吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">当然可以，它们本来就是两套互不干扰的操作系统，同一时间只会启动其中一个，因此不会互相占用并发设备数。只要两个系统里各自导入同一条订阅URL即可正常拉取更新；不建议强行用软链接跨NTFS分区共用本地配置文件目录，因为Windows与Linux的路径分隔符、权限模型和核心二进制名称并不相同。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在Linux服务器或无图形界面的纯命令行SSH环境里，适合直接装Clash Verge Rev吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不适合。Clash Verge Rev是基于WebView图形界面的桌面客户端，强行塞进没有显示服务器的VPS或无头（headless）Linux机器上不仅依赖臃肿，也无法正常打开。纯CLI服务器场景应该直接部署无界面的 <strong class="font-semibold text-[#2E2A27]">Mihomo</strong> 核心二进制，配合 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">systemd</code> 单元文件和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">config.yaml</code> 启动，通过本地接口或Web面板远程管理。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mihomo-core-config-migration-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">旧版Clash迁移到Mihomo内核兼容清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">解决旧YAML字段在Linux新版Mihomo内核下的报错与规则迁移。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/shadowrocket-ios-beginner-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPhone使用Shadowrocket小火箭入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">桌面之外配合iPhone移动端的订阅更新与基础分流配置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-import-failed-fixes" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅导入失败、403与YAML报错排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查UA拦截、DNS异常与订阅解析失败的实操修复流程。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜全平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">一站式对比Linux、macOS、Windows与移动端的客户端方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-airport-ladder-crossborder-ecommerce-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境电商与社媒运营稳连指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解多环境开发与跨境业务对稳定出口和会话隔离的要求。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与入门教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">快速完成订阅激活、分流模式启用与日常验证。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑高频报错与安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总桌面与移动客户端高频冲突、计费疑问与安全自检。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

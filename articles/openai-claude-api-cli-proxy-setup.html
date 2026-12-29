@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>本地调用OpenAI与Claude接口代理排查：环境变量与流式超时配置完整指南</title>
+  <meta name="description" content="详述命令行与本地开发环境下调用主流大模型接口频频失败的常见根因，系统拆解HTTP_PROXY、HTTPS_PROXY、ALL_PROXY与NO_PROXY四大环境变量的作用域差异，覆盖curl、Python、Node.js与Claude Code分栈配置示例、超时拆分原则与指数退避防重扣策略，帮开发者快速打通稳定链路。" />
+  <meta name="keywords" content="AI API命令行代理, HTTPS_PROXY配置, Claude Code代理设置, Python Node代理排查, NO_PROXY内网绕过, LLM接口超时重试" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/openai-claude-api-cli-proxy-setup" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="本地调用OpenAI与Claude接口代理排查：环境变量与流式超时配置完整指南" />
+  <meta property="og:description" content="详述命令行与本地开发环境下调用主流大模型接口频频失败的常见根因，系统拆解HTTP_PROXY、HTTPS_PROXY、ALL_PROXY与NO_PROXY四大环境变量的作用域差异，覆盖curl、Python、Node.js与Claude Code分栈配置示例、超时拆分原则与指数退避防重扣策略，帮开发者快速打通稳定链路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/openai-claude-api-cli-proxy-setup" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="本地调用OpenAI与Claude接口代理排查：环境变量与流式超时配置完整指南" />
+  <meta name="twitter:description" content="详述命令行与本地开发环境下调用主流大模型接口频频失败的常见根因，系统拆解HTTP_PROXY、HTTPS_PROXY、ALL_PROXY与NO_PROXY四大环境变量的作用域差异，覆盖curl、Python、Node.js与Claude Code分栈配置示例、超时拆分原则与指数退避防重扣策略，帮开发者快速打通稳定链路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/openai-claude-api-cli-proxy-setup#article",
+      "headline": "本地调用OpenAI、Claude与Gemini API失败排查：HTTPS_PROXY与超时配置",
+      "description": "详述命令行与本地开发环境下调用主流大模型接口频频失败的常见根因，系统拆解HTTP_PROXY、HTTPS_PROXY、ALL_PROXY与NO_PROXY四大环境变量的作用域差异，覆盖curl、Python、Node.js与Claude Code分栈配置示例、超时拆分原则与指数退避防重扣策略，帮开发者快速打通稳定链路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/openai-claude-api-cli-proxy-setup",
+      "keywords": "AI API命令行代理, HTTPS_PROXY配置, Claude Code代理设置, Python Node代理排查, NO_PROXY内网绕过, LLM接口超时重试",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/openai-claude-api-cli-proxy-setup#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "高频应用场景实操",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "本地调用OpenAI、Claude与Gemini API失败排查：HTTPS_PROXY与超时配置",
+          "item": "https://jichangbianli.org/articles/openai-claude-api-cli-proxy-setup"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/openai-claude-api-cli-proxy-setup#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么HTTPS_PROXY后面的地址写的是http://而不是https://？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这里填写的协议头指的是你电脑连接本地代理客户端的方式，而不是最终目标网站的协议。绝大多数桌面代理工具在本地监听的是明文HTTP代理或混合端口，当你访问api.openai.com时，客户端会先用明文向本地发送CONNECT指令，再把端到端TLS加密隧道透明转发出去。误写成https://127.0.0.1:7890反而会因为本地端口不提供TLS证书而直接握手报错。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "socks5://和socks5h://在命令行排查时有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "核心差异在于域名解析发生在哪一端。使用socks5://时，本地电脑会先向系统DNS发起域名查询，拿到IP后再交由代理转发，一旦本地DNS遭到污染或返回不可达地址，后续请求照样失败。而socks5h://中的字母h代表hostname，表示把域名原样封装进代理通道，由远端节点完成解析，在排查API域名解析异常时更不容易踩坑。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "设置好环境变量后，新开的VS Code或终端窗口为什么又失效了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为终端里的export或PowerShell里的$env:赋值仅作用于当前进程及其派生子进程，一旦关闭窗口就会销毁。如果你希望长期保留，可以把它们写进~/.zshrc、~/.bashrc或Windows用户环境变量里；但要注意全局写死可能影响国内镜像源下载速度，更推荐封装一个按需启用的小函数（如proxy_on / proxy_off），只在调用海外接口时手动开启。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Python报Missing dependencies for SOCKS support怎么处理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这个提示说明你的环境变量里写入了socks5://或ALL_PROXY，但当前虚拟环境里的httpx或requests没有安装SOCKS解析依赖。最省事的做法是把环境变量改为本地代理工具的HTTP混合端口（http://127.0.0.1:端口），无需额外装包；如果确实必须走SOCKS通道，则在对应环境执行pip install httpx[socks]或pip install pysocks后重新运行脚本。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "配置了NO_PROXY之后，国内包管理器或本地服务还是走代理怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先检查分隔符是否使用了英文逗号且没有多余空格，部分严格解析器会把带空格的localhost, 127.0.0.1当成字面量匹配失败。其次确认工具本身是否支持CIDR网段语法，许多老旧库不识别192.168.0.0/16，只会匹配精确主机名或.domain.com后缀。排障时可将具体局域网IP单独写入NO_PROXY，或者直接在该命令前加上清空前缀临时直连。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Node.js里已经设置了HTTPS_PROXY，为何原生fetch依然直连超时？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "传统Node.js版本底层使用的undici为了保持行为可预测，默认并不读取操作系统或Shell的代理环境变量，这与curl和Python体验截然不同。解决路径有两条：一是升级到支持NODE_USE_ENV_PROXY=1标志的新版Node.js并核对官方文档；二是在业务代码中显式创建undici的ProxyAgent，通过setGlobalDispatcher或单请求dispatcher参数挂载代理。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "公司电脑开启抓包安全软件后，调用AI接口报SSL证书错误怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这通常说明企业内网网关或终端安全产品注入了自签名根证书来检查HTTPS流量，而Python的certifi或Node.js内置信任库并不包含该根证书。不要图省事关闭verify=False去裸奔传输密钥，正确做法是向IT团队获取合规的根证书PEM文件，然后分别配置SSL_CERT_FILE、REQUESTS_CA_BUNDLE或NODE_EXTRA_CA_CERTS环境变量将其安全纳入信任链。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么调通API后，流式生成长代码经常跑到一半断开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "长流式输出（SSE）在模型深度思考阶段可能出现数十秒没有新字符返回的静默期。如果脚本读超时设置过短、代理核心开启了激进的空闲连接回收，或者节点池正在自动测速切换线路，都会把这条尚未结束的HTTP长连接提前掐断。建议把读超时放宽到120秒以上，为API域名单独绑定不自动乱跳的稳定出口组，并留意客户端是否开启了心跳保活。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在Windows WSL2里调用Windows宿主机的代理端口总是连接被拒绝怎么排查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在默认的NAT网络模式下，WSL2里面的127.0.0.1指向的是Linux子系统自己，而不是Windows宿主机。你需要先在Windows代理软件中开启“允许局域网连接”并留意防火墙放行对应入站端口，再在WSL2中通过读取默认网关IP（如/etc/resolv.conf或ip route）去拼接宿主机代理地址。若系统已支持mirrored镜像网络模式，则可直接共享本机回环地址。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为了省事把所有命令行流量都放进TUN虚拟网卡里，会有哪些副作用？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "开启TUN虽然能让不认环境变量的闭源CLI与gRPC工具开箱即用，但同时也会改变本机路由表与DNS拦截机制。最常见的副作用包括Docker容器构建拉取镜像异常、内网数据库或SSH跳转走错出口、WSL2跨系统访问变慢，以及国内代码托管仓库下载变卡。如果采用TUN方案，务必配齐清晰的直连规则与局域网绕过网段，并保留随时一键切换回纯环境变量调试的能力。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>高频应用场景实操</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">AI API代理</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-teal-50 text-teal-800 border-teal-200">
+          <span>高频应用场景实操</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">本地调用OpenAI、Claude与Gemini API失败排查：HTTPS_PROXY与超时配置</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">浏览器能顺畅打开对话网页，终端里的curl、Python脚本或Claude Code却频频报错超时。本文拆解环境变量作用域、各运行时代理差异与重试退避方案，帮开发者快速定位并稳定打通本地接口链路。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li><strong class="font-semibold text-[#2E2A27]">系统代理不等于终端代理</strong>：图形界面开关通常只作用于浏览器与支持系统回调的桌面软件，CLI与脚本必须显式读取代理环境变量或客户端参数。</li>
+          <li><strong class="font-semibold text-[#2E2A27]">优先使用标准HTTPS_PROXY并隔离本地地址</strong>：将<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost</code>及内网网关写入<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code>，避免本地回调与模型转发服务互相回环死锁。</li>
+          <li><strong class="font-semibold text-[#2E2A27]">Node.js与Python库读取机制各异</strong>：<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">undici</code>、原生<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fetch</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">httpx</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">requests</code>与<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gRPC</code>对SOCKS和大小写变量支持不一，排障时需针对具体栈单独验证。</li>
+          <li><strong class="font-semibold text-[#2E2A27]">流式输出要区分连接超时与读超时</strong>：首字生成慢属于读取等待而非握手失败，盲目调短总超时会导致长回复中断并重复消耗Token费用。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">为什么网页正常却总在终端调用接口时报错</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">先看本地代理软件<strong class="font-semibold text-[#2E2A27]">实际监听端口与协议</strong>，再查当前终端<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">env</code>或<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">$env:HTTPS_PROXY</code>是否带值，最后用<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl -v</code>观察连接是否确实发往<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code>而非目标公网IP。三步能筛掉八成以上的配置乌龙。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">识别连接拒绝、超时与TLS中断的日志信号</h3>
+          <div class="space-y-3"><ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">Connection refused</strong>：多半是代理核心未启动、监听端口号写错，或误把局域网代理地址写成了本机回环地址。</li><li><strong class="font-semibold text-[#2E2A27]">Connection timed out</strong>：请求根本没走代理，直接撞向公网不可达路由；此时需检查脚本是否忽略了环境变量或被防火墙拦截。</li><li><strong class="font-semibold text-[#2E2A27]">UNEXPECTED_EOF_WHILE_READING / TLS reset</strong>：流量已经触达出口或中间网关，但节点稳定性不足、SNI策略异常或企业抓包证书未加入信任链。</li><li><strong class="font-semibold text-[#2E2A27]">403 Unsupported region / 429</strong>：链路本身已经连通，问题转移到出口地区支持清单、账号调用配额或并发速率限制上。</li></ul></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">理清四个核心代理环境变量的优先级与写法</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常用代理环境变量的作用域、协议与排障要点</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">环境变量</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">接管协议范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型生效工具</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见误区与注意点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP_PROXY</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">明文HTTP请求</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">curl、wget、pip、apt</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅设此项对HTTPS API接口通常无效，仍会直连超时。</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加密HTTPS请求（经CONNECT隧道）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">OpenAI/Claude SDK、curl、git</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">URL协议头一般填<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http://</code>即可，表示连往本地HTTP代理端口而非目标站协议。</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ALL_PROXY</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未单独指定时的兜底（常用SOCKS5）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">curl、部分Go/CLI工具</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先用<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code>由远端解析域名，但部分Python库缺少PySocks依赖会报错。</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">命中后强制直连绕过代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多数标准HTTP客户端与IDE</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">必须含<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost,127.0.0.1,::1</code>；不支持复杂正则，CIDR网段支持因库而异。</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">小写变体（如<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https_proxy</code>）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同对应大写变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Linux/macOS终端工具居多</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同时设置大小写且端口不同会引发不可预期覆盖，建议全环境统一。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">以上为客户端通用网络约定；具体环境变量优先级请以所用SDK与代理核心官方文档为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">Python、Node.js、curl与Claude Code分栈配置指南</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Python与Node.js推荐写法示例</h3>
+          <div class="space-y-3">
+</div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Claude Code与Cursor终端常见卡点</h3>
+          <div class="space-y-3"><ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">登录授权回调打不开</strong>：确认<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code>包含<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost,127.0.0.1</code>，防止浏览器跳转本机回调端口被代理截走。</li><li><strong class="font-semibold text-[#2E2A27]">对话流式输出突然腰斩</strong>：排查代理软件的空闲连接回收时间与本地TUN虚拟网卡MTU设置，长思考模型极易因几十秒无首包被中间层断开。</li><li><strong class="font-semibold text-[#2E2A27]">Windows PowerShell变量失效</strong>：PowerShell需使用<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">$env:HTTPS_PROXY=&quot;http://127.0.0.1:7890&quot;</code>，复制Linux的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">export</code>语法不会生效，且只作用于当前窗口。</li></ul></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">超时拆分、指数退避与流式输出防重扣策略</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">避免本地代理与远程超时叠加放大</h3>
+          <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>将代理客户端的规则设为“固定稳定出口组”，关闭基于单次延迟自动漂移切换节点的激进策略，防止会话中途换IP引发风控或断连。</li><li>对高频批处理脚本设置并发上限（如2至4路）与退避抖动，避免瞬间打满单条代理线路连接数。</li><li>记录每次请求的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">request-id</code>、耗时阶段与HTTP状态码，方便区分是本地代理抖动还是上游接口拥堵。</li><li>涉及跨区测试时，用轻量只读接口探测可达性，再切入正式的大模型生成任务。</li></ol></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">主流开发栈调用AI API的代理兼容与超时配置对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">工具或运行时</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">环境变量读取情况</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">SOCKS5支持度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">流式响应超时建议</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型排查命令或参数</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自动读取大小写全部变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生支持<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">--max-time</code>放宽总时长，配合<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">--connect-timeout 8</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl -v -x http://127.0.0.1:7890 ...</code></td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Python <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">httpx</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">trust_env=True</code>自动读取</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需额外安装<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">httpx[socks]</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拆分<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Timeout(connect=10, read=120)</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">httpx.Client(proxy=...)</code>与系统环境变量是否冲突</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Python <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">requests</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认读取大小写变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需额外安装<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PySocks</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">传元组<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">timeout=(10, 120)</code>区分连接与读取</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">打印<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">urllib.request.getproxies()</code>核对生效值</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Node.js <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fetch</code> (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">undici</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旧版默认忽略，需手动挂载或开标志</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生HTTP代理为主，SOCKS需第三方agent</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通过<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">AbortSignal.timeout()</code>与自定义dispatcher控制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">使用<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyAgent</code>并排查<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NODE_EXTRA_CA_CERTS</code></td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Claude Code / CLI助手</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖启动终端继承的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先推荐HTTP混合端口避免兼容性异常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保持低抖动稳定节点，避免长会话中途切换IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在导出变量后的同一Shell内直接启动并查看诊断日志</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">软件版本迭代可能改变默认代理行为（如Node.js新版本已逐步引入环境变量代理开关），部署前请核对本地运行时版本号。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">何时该用环境变量，何时考虑TUN或软路由透明代理</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">代理配置只能解决网络可达性与传输稳定性，无法替代平台服务条款对地区、实名与付款方式的要求。切勿把真实API密钥直接提交到公共仓库或硬编码在可公开访问的代理脚本中，也不要使用来源不明的公共免费转发端点，以防密钥泄露与数据被截留。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/youtube-4k-netflix-disney-streaming-rules" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">YouTube 4K与流媒体分流规则</a>、<a href="/articles/spotify-apple-music-region-tips" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Spotify与海外Apple Music访问优化</a>、<a href="/articles/openwrt-passwall-vs-openclash" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">OpenClash、PassWall与HomeProxy对比</a>。实际部署或排查阶段也可延伸参考 <a href="/blog" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">便利店日志专栏</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-teal-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么HTTPS_PROXY后面的地址写的是http://而不是https://？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这里填写的协议头指的是你电脑连接本地代理客户端的方式，而不是最终目标网站的协议。绝大多数桌面代理工具在本地监听的是明文HTTP代理或混合端口，当你访问<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">api.openai.com</code>时，客户端会先用明文向本地发送<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">CONNECT</code>指令，再把端到端TLS加密隧道透明转发出去。误写成<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https://127.0.0.1:7890</code>反而会因为本地端口不提供TLS证书而直接握手报错。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>socks5://和socks5h://在命令行排查时有什么区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">核心差异在于域名解析发生在哪一端。使用<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code>时，本地电脑会先向系统DNS发起域名查询，拿到IP后再交由代理转发，一旦本地DNS遭到污染或返回不可达地址，后续请求照样失败。而<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5h://</code>中的字母<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">h</code>代表hostname，表示把域名原样封装进代理通道，由远端节点完成解析，在排查API域名解析异常时更不容易踩坑。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>设置好环境变量后，新开的VS Code或终端窗口为什么又失效了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为终端里的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">export</code>或PowerShell里的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">$env:</code>赋值仅作用于当前进程及其派生子进程，一旦关闭窗口就会销毁。如果你希望长期保留，可以把它们写进<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.zshrc</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.bashrc</code>或Windows用户环境变量里；但要注意全局写死可能影响国内镜像源下载速度，更推荐封装一个按需启用的小函数（如<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_on</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy_off</code>），只在调用海外接口时手动开启。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Python报Missing dependencies for SOCKS support怎么处理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这个提示说明你的环境变量里写入了<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">socks5://</code>或<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ALL_PROXY</code>，但当前虚拟环境里的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">httpx</code>或<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">requests</code>没有安装SOCKS解析依赖。最省事的做法是把环境变量改为本地代理工具的HTTP混合端口（<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http://127.0.0.1:端口</code>），无需额外装包；如果确实必须走SOCKS通道，则在对应环境执行<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">pip install httpx[socks]</code>或<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">pip install pysocks</code>后重新运行脚本。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>配置了NO_PROXY之后，国内包管理器或本地服务还是走代理怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先检查分隔符是否使用了英文逗号且没有多余空格，部分严格解析器会把带空格的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost, 127.0.0.1</code>当成字面量匹配失败。其次确认工具本身是否支持<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">CIDR</code>网段语法，许多老旧库不识别<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.0.0/16</code>，只会匹配精确主机名或<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.domain.com</code>后缀。排障时可将具体局域网IP单独写入<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NO_PROXY</code>，或者直接在该命令前加上清空前缀临时直连。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Node.js里已经设置了HTTPS_PROXY，为何原生fetch依然直连超时？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">传统Node.js版本底层使用的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">undici</code>为了保持行为可预测，默认并不读取操作系统或Shell的代理环境变量，这与<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code>和Python体验截然不同。解决路径有两条：一是升级到支持<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NODE_USE_ENV_PROXY=1</code>标志的新版Node.js并核对官方文档；二是在业务代码中显式创建<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">undici</code>的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ProxyAgent</code>，通过<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">setGlobalDispatcher</code>或单请求<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dispatcher</code>参数挂载代理。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>公司电脑开启抓包安全软件后，调用AI接口报SSL证书错误怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这通常说明企业内网网关或终端安全产品注入了自签名根证书来检查HTTPS流量，而Python的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">certifi</code>或Node.js内置信任库并不包含该根证书。不要图省事关闭<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">verify=False</code>去裸奔传输密钥，正确做法是向IT团队获取合规的根证书PEM文件，然后分别配置<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">SSL_CERT_FILE</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">REQUESTS_CA_BUNDLE</code>或<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NODE_EXTRA_CA_CERTS</code>环境变量将其安全纳入信任链。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么调通API后，流式生成长代码经常跑到一半断开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">长流式输出（SSE）在模型深度思考阶段可能出现数十秒没有新字符返回的静默期。如果脚本读超时设置过短、代理核心开启了激进的空闲连接回收，或者节点池正在自动测速切换线路，都会把这条尚未结束的HTTP长连接提前掐断。建议把读超时放宽到120秒以上，为API域名单独绑定不自动乱跳的稳定出口组，并留意客户端是否开启了心跳保活。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在Windows WSL2里调用Windows宿主机的代理端口总是连接被拒绝怎么排查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在默认的NAT网络模式下，WSL2里面的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code>指向的是Linux子系统自己，而不是Windows宿主机。你需要先在Windows代理软件中开启“允许局域网连接”并留意防火墙放行对应入站端口，再在WSL2中通过读取默认网关IP（如<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">/etc/resolv.conf</code>或<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ip route</code>）去拼接宿主机代理地址。若系统已支持mirrored镜像网络模式，则可直接共享本机回环地址。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为了省事把所有命令行流量都放进TUN虚拟网卡里，会有哪些副作用？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">开启TUN虽然能让不认环境变量的闭源CLI与gRPC工具开箱即用，但同时也会改变本机路由表与DNS拦截机制。最常见的副作用包括Docker容器构建拉取镜像异常、内网数据库或SSH跳转走错出口、WSL2跨系统访问变慢，以及国内代码托管仓库下载变卡。如果采用TUN方案，务必配齐清晰的直连规则与局域网绕过网段，并保留随时一键切换回纯环境变量调试的能力。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/youtube-4k-netflix-disney-streaming-rules" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">YouTube 4K与流媒体分流规则</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果想同步梳理影音域名与CDN分流规则，避免高码率流量挤占日常开发线路，可参考这篇配置思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/spotify-apple-music-region-tips" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Spotify与海外Apple Music访问优化</a>
+            <span class="text-xs text-[#6B6560] block mt-1">编程时常开海外音频流媒体的读者，可了解低流量音频策略与登录地区校验细节。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/openwrt-passwall-vs-openclash" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">OpenClash、PassWall与HomeProxy对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当本地多台开发机与测试终端希望统一由网关接管分流时，这篇软路由插件对比能帮你选对底座。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">更多协议原理、流量精算与真实排障笔记统一收录在便利店日志中，方便按场景检索。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要横向评估不同线路类型、协议兼容性与长期稳定性时，可结合这篇深度横评参考。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查API偶发超时前，建议先按这里的方法区分平均延迟、晚高峰抖动与丢包率。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">核对Windows、macOS、Linux及移动端客户端安装入口与基础设置，可直达设备专柜。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

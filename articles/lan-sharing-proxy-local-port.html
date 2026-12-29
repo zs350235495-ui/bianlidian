@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>电脑局域网共享代理端口教程：Allow LAN与防火墙设置</title>
+  <meta name="description" content="详解如何用电脑把代理端口安全共享给同一 Wi-Fi 下的手机、平板或游戏主机，涵盖 Allow LAN 原理、Windows/macOS 防火墙仅限私网放行与常见断网排查。" />
+  <meta name="keywords" content="局域网共享代理端口, Allow LAN设置, Windows防火墙放行代理, 主机HTTP代理共享, 局域网代理安全" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/lan-sharing-proxy-local-port" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="电脑局域网共享代理端口教程：Allow LAN与防火墙设置" />
+  <meta property="og:description" content="详解如何用电脑把代理端口安全共享给同一 Wi-Fi 下的手机、平板或游戏主机，涵盖 Allow LAN 原理、Windows/macOS 防火墙仅限私网放行与常见断网排查。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/lan-sharing-proxy-local-port" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="电脑局域网共享代理端口教程：Allow LAN与防火墙设置" />
+  <meta name="twitter:description" content="详解如何用电脑把代理端口安全共享给同一 Wi-Fi 下的手机、平板或游戏主机，涵盖 Allow LAN 原理、Windows/macOS 防火墙仅限私网放行与常见断网排查。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/lan-sharing-proxy-local-port#article",
+      "headline": "用电脑给同一Wi-Fi下的手机或主机共享代理：Allow LAN设置与防火墙",
+      "description": "详解如何用电脑把代理端口安全共享给同一 Wi-Fi 下的手机、平板或游戏主机，涵盖 Allow LAN 原理、Windows/macOS 防火墙仅限私网放行与常见断网排查。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/lan-sharing-proxy-local-port",
+      "keywords": "局域网共享代理端口, Allow LAN设置, Windows防火墙放行代理, 主机HTTP代理共享, 局域网代理安全",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/lan-sharing-proxy-local-port#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "用电脑给同一Wi-Fi下的手机或主机共享代理：Allow LAN设置与防火墙",
+          "item": "https://jichangbianli.org/articles/lan-sharing-proxy-local-port"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/lan-sharing-proxy-local-port#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "手机连了电脑共享的局域网代理，为什么还要不要填 DNS？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数情况下不需要单独改动手机的 DNS。因为当手机走 HTTP/Mixed 代理访问域名时，它会把目标域名直接发给电脑端代理客户端，由电脑端按照自己的分流与 DNS 策略完成解析和转发。如果手机原本填了失效的手动 DNS 导致某些本地域名异常，改回路由器自动获取通常更稳妥。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启 Allow LAN 以后，手机和电脑消耗的是谁的流量，算不算两台设备？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "消耗的是你当前机场订阅账户的套餐流量。至于设备并发数怎么算，不同机场的判定方式不一样：由于出口连接由电脑端代理内核统一发起，多数按客户端来源 IP 计数时通常表现为一台电脑出口，但部分服务商也会结合连接特征评估，因此不要在公共场合乱分享以免触发超连接或盗用风控。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么电脑明明开了 Allow LAN，我用手机填 127.0.0.1 还是连不上？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为 127.0.0.1 永远只代表“设备自己”。你在手机上填 127.0.0.1，手机就会去找它自己身上运行的代理端口，当然什么也找不到。正确填法是在手机的服务器一栏填写“电脑在家庭路由器里分配到的局域网 IPv4 地址”，例如 192.168.1.18 这样的内网地址。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Switch 或 PS5 填了电脑局域网代理后，为什么下载变快了但联机游戏还是高延迟？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "原因在于协议机制差异。主流游戏主机设置里的“代理服务器”栏位通常只支持 HTTP/HTTPS 协议，非常适合系统更新、eshop/PSN 商店页面浏览和游戏补丁下载；但实时对战和语音聊天大量走 UDP 协议，这些数据包不会进入 HTTP 代理端口，所以联机感受往往需要配合其他网络方案解决。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为了防止局域网里其他舍友蹭我的代理端口，能不能加密码？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。主流桌面端内核（如 Mihomo/Clash 系与 Xray 系）一般都支持为局域网入站端口设置认证用户名与密钥，开启后其他设备必须输入正确的账号信息才能使用。不过在宿舍或多人共享 Wi-Fi 下，更建议直接限制 Windows 防火墙允许的远程 IP 为你自己手机的固定 IP，安全性更高。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows 防火墙弹窗询问是否允许访问网络时，我应该勾“专用”还是“公用”？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只勾选“专用网络（Private）”，不要勾选“公用网络（Public）”。这样一来，当你带着笔记本回家连上自己信任的专用 Wi-Fi 时，局域网共享规则可以正常工作；而一旦你把电脑带去咖啡厅、图书馆或机场连上陌生 Wi-Fi（系统会识别为公用网络），防火墙会自动帮你把入站端口挡住，降低被扫描蹭用的风险。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机代理改成电脑 IP 后，电脑关机了手机还能正常刷国内网页吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。一旦你在手机 Wi-Fi 设置里开启了手动代理，手机所有符合条件的请求都会先发往那台电脑；只要电脑关机、休眠、断网或退出代理软件，手机就会显示无网络连接。所以每次用完临时共享后，务必顺手把手机或主机的 Wi-Fi 代理切回“关闭”，以免出门或第二天误以为家里宽带坏了。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果电脑同时开着 TUN 虚拟网卡模式，还能不能给手机开局域网共享？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常可以，因为 TUN 接管的是电脑本机发出的系统流量，而 Allow LAN 监听的是局域网入站端口，两者在大多数主流客户端上可以共存。不过如果出现手机连上来后被电脑自身的路由规则反复绕回或丢包，可以先把电脑的 TUN 模式暂时关掉、仅保留基础规则模式来对比验证，定位起来会清楚很多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "家里一台电脑连着网线，手机连着同一路由器的 Wi-Fi，这算不算同一局域网？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在家用一体式路由器下通常算同一局域网，只要网线口和 Wi-Fi 属于同一个网段（比如都是 192.168.1.x）而且路由器没有开启有线无线隔离或访客隔离，手机就可以通过电脑的有线网卡 IPv4 访问到代理端口。反过来说，如果路由器下级又串联了一台二级路由，跨网段时一般就无法直接访问。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "电脑上的 Clash 和 v2rayN 都显示端口 7890 被占用导致局域网共享开不起来怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "说明你后台可能同时开着两款代理软件、残留了未退出的内核进程，或者其他开发工具占用了 7890 端口。先在任务管理器或终端检查并彻底退出不需要的代理程序，再重启当前主力客户端即可；如果确实有其他程序固定要用 7890，就在客户端设置里把 Mixed 端口改成另一个不冲突的数字，同步更新手机端端口号就行。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">局域网共享代理</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">用电脑给同一Wi-Fi下的手机或主机共享代理：Allow LAN设置与防火墙</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">家里有一台手机、平板或游戏主机不便安装客户端时，临时打开电脑上的 Allow LAN 局域网共享很方便。但一旦把代理端口暴露到错误网络，就会带来流量被蹭甚至安全风险。本文讲清设置、防火墙精简放行与用后收尾全流程。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Allow LAN 只适合在可信的家庭私有 Wi-Fi 下临时开启，切勿在咖啡厅、酒店、机场或未隔离的公共网络使用。</li>
+          <li>开启监听后电脑防火墙必须仅针对“专用网络（Private）”和本地子网放行端口，不要直接关掉整个系统防火墙。</li>
+          <li>手机和平板填好电脑的局域网 IPv4 地址和端口即可接管多数 HTTP/HTTPS 请求；主机联机 UDP 流量通常无法仅靠 HTTP 代理加速。</li>
+          <li>用完共享记得立即关闭 Allow LAN 或清理放行规则，防止他人扫描蹭流以及笔记本带出门后误暴露端口。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">先判断你的场景适不适合用局域网共享代理</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">局域网共享代理端口的原理很直观：电脑上的代理客户端正常连上节点后，原本只在本机 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code> 接收请求的端口，改由电脑在家庭局域网内开放一个入口（常见如 Mixed 混合端口 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code> 或 HTTP/SOCKS 端口）。同一路由器下的手机、平板或主机只要把 Wi-Fi 的手动代理指向“电脑局域网 IP + 端口”，就能借电脑的通道联网。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">这个办法最适合临时应急场景，例如刚拿到一台还没装工具的测试手机、想给 Switch 或 PS5 加速下载更新补丁和浏览商店，或者帮家人的平板快速查一次海外资料。但它的边界也很清楚：主机实时联机游戏大量依赖 UDP 协议，而绝大多数主机的 Wi-Fi 系统代理设置只接管 HTTP/HTTPS 流量，所以<strong class="font-semibold text-[#2E2A27]">下载提速有效，联机降延迟往往无效</strong>；更不要把公司内网办公机当成局域网共享网关，以免触发企业安全审计。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">核心安全前提：分清 127.0.0.1 与 0.0.0.0 的风险</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">默认情况下，正规代理客户端都会把端口绑定在回环地址 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code>，意思是“只有我这台电脑自己的程序能访问”，局域网里的其他设备根本连不进来。当你勾上 <strong class="font-semibold text-[#2E2A27]">Allow LAN（允许局域网连接）</strong> 时，客户端通常会将监听地址切到 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">0.0.0.0</code> 或指定局域网网卡 IP，意味着同一网段内的任何设备只要猜到或扫到端口，都能通过你的电脑往外发请求。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">第一，只在自己可控的家庭路由器 Wi-Fi 下开启，绝不在酒店、咖啡厅、高铁站或未开启隔离的公共 Wi-Fi 上勾选 Allow LAN；第二，绝对不要在路由器里做端口映射到公网 WAN 口，否则很快会被全网扫描器盗刷套餐流量；第三，如果必须较长时间共享，请优先在客户端里配置局域网认证用户名与密钥，并保持系统防火墙开启。</div>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你打算长期给多台家庭设备稳定分流，比电脑常驻共享更省心的方式通常是在各自设备上安装对应客户端，或者在合适的月付/多端不限设备方案中统一管理，具体可以参考设备专柜的多端指引与高性价比月付选型思路。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">局域网共享代理端口在不同场景下的适用性与风险表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">使用场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否推荐</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心限制或风险</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">更稳妥的替代建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家庭私有 Wi-Fi 给手机/平板临时用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">推荐（临时）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电脑休眠即断网，IP 变动需重填</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">长期使用建议手机直接装独立客户端</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Switch / PS5 / Xbox 商店与更新下载</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">推荐</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常仅对 HTTP/HTTPS 下载有效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用完记得把主机代理改回关闭</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主机或 PC 外服实时联机（UDP）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不推荐</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统 HTTP 代理普遍不转发游戏 UDP 流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改用支持透明代理/TUN 的路由或专业方案</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公司办公网 / 高校校园网共享</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不推荐</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多有 AP 隔离、认证网关及安全审计限制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先单机使用并遵守所在网络管理规范</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">咖啡厅 / 酒店 / 机场公共 Wi-Fi</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严禁开启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同网段陌生设备可直接探测并蹭用端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭 Allow LAN，仅限本机回环地址使用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">任何情况下都不要将本地代理端口通过路由器 DMZ 或端口转发直接暴露到公网。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">电脑端设置：开启 Allow LAN 与防火墙精准放行</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">很多教程一遇到手机连不上电脑端口，就直接教用户“把 Windows 防火墙整个关掉”。这种做法既偷懒又危险，正确做法是先查准电脑真正的局域网 IPv4，再只给“专用网络”放行这一个端口号。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Windows 11 / 10 配置与 PowerShell 放行示例</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">先打开你的代理客户端设置页（常见如 Clash Verge Rev、Mihomo Party 或 v2rayN），确认本地混合端口（Mixed Port）或 HTTP 端口数字（下文以 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code> 为例），然后打开 <strong class="font-semibold text-[#2E2A27]">Allow LAN（允许局域网连接）</strong>。同时检查 Windows 的当前 Wi-Fi 网络配置文件是不是“专用网络（Private）”，如果是“公用网络（Public）”，先只在家里可信 Wi-Fi 下切换为专用。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">接着以管理员身份打开 PowerShell，查出无线网卡真正的 IPv4 地址（通常是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.x.x</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">10.x.x.x</code>，注意别误选 VMware、WSL 或虚拟网卡的地址），并添加一条仅允许本地子网访问 TCP <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code> 端口的入站规则：</p>
+</div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">macOS 防火墙与地址确认要点</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">macOS 上同样先在代理客户端里开启 Allow LAN 并记下端口号，然后打开“系统设置 → 网络 → Wi-Fi → 详细信息”，记下当前分配到的 IPv4 地址（例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.1.25</code>）。如果 macOS 开启了系统防火墙（系统设置 → 网络 → 防火墙），进入“选项”确认对应的代理客户端或内核程序允许接收传入连接；若之前点过“阻止”，改为允许并点击完成。同时注意尽量不要勾选“允许所有传入连接”这种过于宽泛的开关。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">手机、平板与游戏主机端连接步骤</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">电脑端准备妥当后，确认需要借用代理的设备<strong class="font-semibold text-[#2E2A27]">连的是同一个路由器频段或同一局域网网段</strong>（例如不要一台连主 Wi-Fi、另一台连访客 Wi-Fi），再按下面步骤填入手动代理：</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">iOS / iPadOS 设备</strong>：打开“设置 → 无线局域网”，点开当前 Wi-Fi 右侧的圆圈 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">i</code> 图标，拉到底部进入“配置代理”，选“手动”。服务器填电脑的局域网 IPv4，端口填刚才查到的端口号（如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code>）；若电脑端开了认证，则打开认证开关填入对应信息，保存即可。</li><li><strong class="font-semibold text-[#2E2A27]">Android 设备</strong>：长按或点开当前连接的 Wi-Fi 详情，找到“修改网络 → 高级选项 → 代理”，选择“手动”。主机名填电脑局域网 IP，端口填对应数字。注意部分国产 ROM 可能会提示保存后需要断重连一次 Wi-Fi 才生效。</li><li><strong class="font-semibold text-[#2E2A27]">Nintendo Switch / PS5 / Xbox 主机</strong>：在主机的互联网连接设置里选择当前 Wi-Fi 的“更改设置”，将“代理服务器”改为“使用”，填入电脑 IP 与端口。再次提醒，主机侧通常只对系统商店、更新下载和浏览器等 HTTP/HTTPS 流量走代理，联机匹配和游戏语音可能仍走直连。</li><li><strong class="font-semibold text-[#2E2A27]">验证连通性与分流</strong>：先在手机浏览器打开一个日常海外测试页和一个国内常用站点，确认都能正常访问。因为分流规则由电脑端统一接管，手机这边只要处于电脑规则模式下，同样会享受国内直连。</li></ol>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你发现主机或者手机在改完之后经常连不上，而电脑本机也突然全部节点异常，可以先按站内的全节点超时排查流程确认是不是电脑自身网络或订阅已经失效；若希望电脑端切换订阅时保留你的自定义端口与规则设置，可以搭配覆写脚本来持久化管理。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">局域网共享代理高频故障定位表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">故障现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最常见原因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">快速自查方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">修复动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机填完后所有网页瞬间报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">防火墙拦截或填错虚拟网卡 IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比电脑 WLAN 的真实 IPv4 与放行端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改填真实 IP 并添加 Private 放行规则</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能 ping 通但代理端口连不上</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未开 Allow LAN 或填成纯 SOCKS 端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看客户端监听地址与端口类型</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">打开 Allow LAN 并确认使用 Mixed/HTTP 端口</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同一 Wi-Fi 下完全无法互访</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">连了访客网络或开了 AP 隔离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">看两台设备 IP 是否在同一网段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">均切回家庭主 Wi-Fi 并关闭 AP 隔离</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能刷网页但部分手机 App 报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">某些 App 不走系统 HTTP 代理或校验证书</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先用浏览器测试海外站是否正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需要全流量接管时改用手机端客户端或 TUN</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">昨天能用今天突然彻底没网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电脑 DHCP 换了新 IP 或未关手机旧代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重新核查电脑当前的 IPv4 地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更新手机填的 IP 或在路由器绑定静态 IP</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电脑合盖或锁屏后手机立刻断流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统电源策略挂起了代理进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">唤醒电脑看手机是否马上恢复</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">临时调长接电睡眠时间，用完再恢复</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">排查期间若对系统代理或客户端行为有疑问，可随时对照站内常见避坑问答自检。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">连得上却没网？6 个高频排查点与用完收尾</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">局域网共享代理失败，八成卡在下面六个细节上，按顺序逐一核对通常三分钟就能定位：</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">路由器开启了 AP 隔离（客户隔离）</strong>：常见于访客网络或酒店/宿舍路由，两台连着同一 Wi-Fi 的设备互相看不见，需要在自家路由器后台关闭 AP 隔离或改连主 Wi-Fi。</li><li><strong class="font-semibold text-[#2E2A27]">选错了电脑 IP 地址</strong>：Windows 装过虚拟机、Docker、VPN 或 WSL 后会多出好几张虚拟网卡，填成 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">172.x.x.x</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.56.x</code> 手机肯定连不上，务必核对物理无线/有线网卡的 IPv4。</li><li><strong class="font-semibold text-[#2E2A27]">电脑自动休眠或锁屏断网</strong>：笔记本合盖或电源策略进入睡眠后，代理进程会被挂起，手机立马断网。临时共享时可把接电睡眠时间调长。</li><li><strong class="font-semibold text-[#2E2A27]">路由器 DHCP 重启后换了电脑 IP</strong>：隔天再连失灵，往往是因为电脑重启或重新连网拿到了新 IP。如需经常使用，建议在路由器后台给电脑做一次 MAC 静态 IP 绑定。</li><li><strong class="font-semibold text-[#2E2A27]">端口类型不匹配</strong>：确认手机填的是支持 HTTP 的端口（或 Mixed 混合端口）。如果填成了纯 SOCKS5 端口，iOS/Android 的系统 Wi-Fi 代理框是无法直接使用的。</li><li><strong class="font-semibold text-[#2E2A27]">客户端规则库或自身代理故障</strong>：如果电脑端自身分流错乱导致手机国外直连或国内绕路，可以先排查 GeoIP/GeoSite 规则更新是否卡住。</li></ul>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">最后养成一个好习惯：临时共享用完后，先在手机或主机把 Wi-Fi 代理改回“关闭/不使用”，否则电脑一关机手机就会彻底没网；再回到电脑关掉 <strong class="font-semibold text-[#2E2A27]">Allow LAN</strong> 并执行前面脚本里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Remove-NetFirewallRule</code> 删掉临时放行规则，干净利落不留安全尾巴。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/client-geoip-geosite-update-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">GeoIP/GeoSite 规则更新</a>、<a href="/articles/client-config-override-script-basics" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">覆写脚本</a>、<a href="/articles/all-nodes-timeout-diagnosis" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全节点超时排查</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜的多端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机连了电脑共享的局域网代理，为什么还要不要填 DNS？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数情况下不需要单独改动手机的 DNS。因为当手机走 HTTP/Mixed 代理访问域名时，它会把目标域名直接发给电脑端代理客户端，由电脑端按照自己的分流与 DNS 策略完成解析和转发。如果手机原本填了失效的手动 DNS 导致某些本地域名异常，改回路由器自动获取通常更稳妥。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启 Allow LAN 以后，手机和电脑消耗的是谁的流量，算不算两台设备？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">消耗的是你当前机场订阅账户的套餐流量。至于设备并发数怎么算，不同机场的判定方式不一样：由于出口连接由电脑端代理内核统一发起，多数按客户端来源 IP 计数时通常表现为一台电脑出口，但部分服务商也会结合连接特征评估，因此不要在公共场合乱分享以免触发超连接或盗用风控。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么电脑明明开了 Allow LAN，我用手机填 127.0.0.1 还是连不上？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code> 永远只代表“设备自己”。你在手机上填 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code>，手机就会去找它自己身上运行的代理端口，当然什么也找不到。正确填法是在手机的服务器一栏填写“电脑在家庭路由器里分配到的局域网 IPv4 地址”，例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.1.18</code> 这样的内网地址。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Switch 或 PS5 填了电脑局域网代理后，为什么下载变快了但联机游戏还是高延迟？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">原因在于协议机制差异。主流游戏主机设置里的“代理服务器”栏位通常只支持 HTTP/HTTPS 协议，非常适合系统更新、eshop/PSN 商店页面浏览和游戏补丁下载；但实时对战和语音聊天大量走 UDP 协议，这些数据包不会进入 HTTP 代理端口，所以联机感受往往需要配合其他网络方案解决。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为了防止局域网里其他舍友蹭我的代理端口，能不能加密码？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">可以。主流桌面端内核（如 Mihomo/Clash 系与 Xray 系）一般都支持为局域网入站端口设置认证用户名与密钥，开启后其他设备必须输入正确的账号信息才能使用。不过在宿舍或多人共享 Wi-Fi 下，更建议直接限制 Windows 防火墙允许的远程 IP 为你自己手机的固定 IP，安全性更高。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows 防火墙弹窗询问是否允许访问网络时，我应该勾“专用”还是“公用”？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只勾选“专用网络（Private）”，不要勾选“公用网络（Public）”。这样一来，当你带着笔记本回家连上自己信任的专用 Wi-Fi 时，局域网共享规则可以正常工作；而一旦你把电脑带去咖啡厅、图书馆或机场连上陌生 Wi-Fi（系统会识别为公用网络），防火墙会自动帮你把入站端口挡住，降低被扫描蹭用的风险。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机代理改成电脑 IP 后，电脑关机了手机还能正常刷国内网页吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能。一旦你在手机 Wi-Fi 设置里开启了手动代理，手机所有符合条件的请求都会先发往那台电脑；只要电脑关机、休眠、断网或退出代理软件，手机就会显示无网络连接。所以每次用完临时共享后，务必顺手把手机或主机的 Wi-Fi 代理切回“关闭”，以免出门或第二天误以为家里宽带坏了。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果电脑同时开着 TUN 虚拟网卡模式，还能不能给手机开局域网共享？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常可以，因为 TUN 接管的是电脑本机发出的系统流量，而 Allow LAN 监听的是局域网入站端口，两者在大多数主流客户端上可以共存。不过如果出现手机连上来后被电脑自身的路由规则反复绕回或丢包，可以先把电脑的 TUN 模式暂时关掉、仅保留基础规则模式来对比验证，定位起来会清楚很多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>家里一台电脑连着网线，手机连着同一路由器的 Wi-Fi，这算不算同一局域网？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在家用一体式路由器下通常算同一局域网，只要网线口和 Wi-Fi 属于同一个网段（比如都是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.1.x</code>）而且路由器没有开启有线无线隔离或访客隔离，手机就可以通过电脑的有线网卡 IPv4 访问到代理端口。反过来说，如果路由器下级又串联了一台二级路由，跨网段时一般就无法直接访问。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>电脑上的 Clash 和 v2rayN 都显示端口 7890 被占用导致局域网共享开不起来怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">说明你后台可能同时开着两款代理软件、残留了未退出的内核进程，或者其他开发工具占用了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code> 端口。先在任务管理器或终端检查并彻底退出不需要的代理程序，再重启当前主力客户端即可；如果确实有其他程序固定要用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code>，就在客户端设置里把 Mixed 端口改成另一个不冲突的数字，同步更新手机端端口号就行。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-geoip-geosite-update-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">GeoIP/GeoSite 规则更新</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果电脑端本身因地理规则库过期导致国内绕路，共享给手机后同样会受影响。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-config-override-script-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">覆写脚本</a>
+            <span class="text-xs text-[#6B6560] block mt-1">订阅更新时容易重置自定义监听端口与规则，建议用 Merge/Script 持久化保存。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/all-nodes-timeout-diagnosis" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全节点超时排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当电脑与借用共享的手机同时断网时，优先排除本地网络与节点故障。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜的多端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">长期多设备使用建议直接在各端部署对应客户端，比电脑常驻共享更省电也更安全。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-yuefu-zhuanxian-gaoxingjiabi-jichang-zhinan" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高性价比月付选型思路</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若家里设备较多，可结合流量包与并发限制挑选更适配的月付主力方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当入门教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">初次配置代理端口或分流模式时，先看基础教程更容易理解各选项含义。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总了端口冲突、代理残留与安全设置方面的高频疑问，遇到异常可快速检索。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多浏览器隔离代理：多Profile端口隔离与防串号</title>
+  <meta name="description" content="详解如何用多浏览器隔离代理方案拆分工作与生活环境，通过独立Profile、不同本地代理端口与分流规则彻底避免Cookie串号、账号风控和历史记录混淆，并附排查清单。" />
+  <meta name="keywords" content="多浏览器隔离代理, 浏览器Profile隔离, 代理端口分流, Cookie防串号, 多账号环境隔离, WebRTC防泄漏" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/multiple-browsers-isolated-profiles" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="多浏览器隔离代理：多Profile端口隔离与防串号" />
+  <meta property="og:description" content="详解如何用多浏览器隔离代理方案拆分工作与生活环境，通过独立Profile、不同本地代理端口与分流规则彻底避免Cookie串号、账号风控和历史记录混淆，并附排查清单。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/multiple-browsers-isolated-profiles" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="多浏览器隔离代理：多Profile端口隔离与防串号" />
+  <meta name="twitter:description" content="详解如何用多浏览器隔离代理方案拆分工作与生活环境，通过独立Profile、不同本地代理端口与分流规则彻底避免Cookie串号、账号风控和历史记录混淆，并附排查清单。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/multiple-browsers-isolated-profiles#article",
+      "headline": "工作与生活浏览器分开走代理：多Profile端口隔离与Cookie防串号",
+      "description": "详解如何用多浏览器隔离代理方案拆分工作与生活环境，通过独立Profile、不同本地代理端口与分流规则彻底避免Cookie串号、账号风控和历史记录混淆，并附排查清单。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/multiple-browsers-isolated-profiles",
+      "keywords": "多浏览器隔离代理, 浏览器Profile隔离, 代理端口分流, Cookie防串号, 多账号环境隔离, WebRTC防泄漏",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/multiple-browsers-isolated-profiles#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "工作与生活浏览器分开走代理：多Profile端口隔离与Cookie防串号",
+          "item": "https://jichangbianli.org/articles/multiple-browsers-isolated-profiles"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/multiple-browsers-isolated-profiles#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "多浏览器隔离代理一定要同时安装Chrome、Edge和Firefox吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定。如果你更喜欢统一的快捷键与操作手感，完全可以用同一款浏览器的多Profile配合独立数据目录参数实现隔离。不过把Edge留给日常办公、Chrome留给海外检索、Firefox留给特定端口测试也有个额外好处，就是图标和渲染习惯截然不同，能从视觉上进一步降低误操作串号的概率。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "只开无痕模式窗口，能不能代替独立的浏览器Profile？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。无痕模式只负责在窗口关闭后丢弃本地Cookie与浏览记录，它在打开期间依然默认共享同一个浏览器的代理出口，多个无痕窗口之间还会共享临时会话空间。对于需要长期保持登录状态、并且要求工作与生活走不同出口IP的场景，独立Profile加专属端口才是可靠方案。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "设置了独立的SOCKS5端口后，为什么网站还是识别出本地DNS或国内地址？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的原因是只指定了代理端口，却忘了勾选或配置“通过代理转发DNS请求”。另外如果浏览器开启了WebRTC的UDP直连探测，某些站点也能借此读取到局域网或宽带公网信息。核查时应同时检查代理端实时连接日志里的入站标签、DNS解析方式以及浏览器WebRTC策略。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "一个代理客户端能同时监听好几个不同的本地端口吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数主流现代代理核心都支持多入站配置。你可以保留原有默认监听端口不动，再额外声明几个高位端口，并给它们分别打上不同入站标签。然后在路由规则里按入站标签优先级分流，就可以在不启动多个代理客户端的前提下，让不同浏览器窗口互不干扰地走各自策略组。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我双击工作浏览器快捷方式，却打开到了原来的生活窗口？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这通常说明快捷方式里的数据目录参数格式有误，比如文件夹路径包含空格却没有用引号括起来，或者系统已经把另一个参数冲突的窗口当作主进程接收了新标签。检查快捷方式目标栏的拼写，确认目录路径真实存在且有写入权限，并在测试前完全退出旧进程重新启动。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "工作Profile应该选自动测速策略组还是手动固定节点？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果办公平台对登录IP变化比较敏感，建议优先使用固定地区的手动节点或仅在同一地区内切换的故障转移组，避免自动测速在延迟波动时频繁把你的会话从新加坡跳到日本再跳到美国。生活浏览和临时下载则更适合自动测速组，兼顾体验与省心。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "代理订阅自动更新会不会把我辛苦配置好的多端口规则冲掉？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你直接修改了订阅下载后生成的源文件，下次刷新确实很可能被覆盖。正确的做法是把多入站端口和对应路由规则放进客户端的“覆写”“脚本”或独立扩展配置文件里，这样无论远端订阅如何同步新节点，你自定义的工作端口绑定规则都能稳定保留下来。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "打开三个独立Profile同时挂着网页，会不会把电脑拖得很卡？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "每个独立Profile确实会有自己的常驻进程和内存缓存，但对配备16GB及以上内存的常规办公电脑来说，开两到三个日常窗口通常压力不大。如果机器内存较紧，可以在不活跃的Profile里关闭后台继续运行扩展选项，并启用标签页睡眠功能来显著降低闲置内存占用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以直接把配置好的Profile文件夹复制粘贴到新电脑继续用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不建议直接整包复制登录态文件。一方面现代浏览器经常把敏感Cookie和保存密码与当前操作系统账户密钥绑定，跨设备复制后往往直接失效；另一方面原样克隆还可能把缓存垃圾和设备识别标识一起带过去。稳妥做法是只导出书签和插件清单，在新电脑创建干净的新目录后重新登录。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果家里还有软路由或旁路由，还需要本机做多浏览器端口隔离吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "取决于你的分流颗粒度要求。软路由更擅长按设备IP或目标域名做全局与分流，但它不容易分辨同一台电脑上哪个浏览器窗口属于办公、哪个属于娱乐。因此即使家里部署了旁路由，在主力电脑上给不同用途的浏览器保留独立Profile和必要端口规则依然很有价值。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">多浏览器隔离</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">工作与生活浏览器分开走代理：多Profile端口隔离与Cookie防串号</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">日常在同一窗口里频繁切换办公账号、个人邮箱与测试站点，不仅容易触发Cookie串号和异地登录提醒，还会让出口IP来回跳变。通过独立Profile搭配多端口的隔离思路，可以把工作与生活彻底拆成两条互不干扰的浏览通道。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 11 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>无痕窗口只能临时丢弃会话记录，无法单独绑定代理端口，也不能彻底隔开硬件指纹、已授权权限和扩展插件。</li>
+          <li>真正稳妥的多浏览器隔离代理架构，核心是“独立用户数据目录 + 独立本地监听端口 + 独立出口策略组”三层一一对应。</li>
+          <li>只要代理客户端开启多入口或支持按入站端口分流，就能让工作配置固定走专属稳定节点，生活娱乐走常规线路。</li>
+          <li>除了Cookie与本地存储，还必须核查WebRTC真实地址探测、DNS解析归属以及浏览器默认同步账号是否悄悄串联两边。</li>
+          <li>日常排查时按“监听端口是否存在、浏览器启动参数是否生效、实际出口与时区语言是否匹配”三步逐层验证最省时间。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">为什么同一个浏览器混用工作与生活环境容易串号</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>Cookie与LocalStorage混存：同一域名下只能保存一组默认登录态，一旦切换个人号和工作号，就会把正在进行的表单或草稿强行踢下线。</li><li>扩展插件越界读取：某些比价、翻译、脚本管理器插件拥有全部站点读写权限，安装在生活环境里却会在办公后台页面悄悄注入脚本。</li><li>自动填充与密码库误填：表单记住的邮箱、手机号和二次验证辅助信息一旦交叉联想，极易在提交工单或外部后台时填错身份。</li><li>出口IP频繁跳跃：为了看流媒体或测速度临时把全局节点切换到另一个国家，结果后台常驻标签页自动保活心跳暴露出异常漫游轨迹。</li><li>浏览器云同步串联：如果在两个本想分开的窗口登录了同一个浏览器同步账号，书签、扩展甚至部分设置会被自动合并回来。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">数据层隔离解决的是Cookie、缓存与扩展互不污染；网络层隔离解决的是不同用途走不同本地端口与出口IP；系统层隔离则是借助不同浏览器内核或独立操作系统用户账户，避免剪贴板与证书库互相渗透。个人和轻量办公场景做好前两层就能解决九成以上痛点。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">多Profile与多监听端口的隔离架构怎么搭</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>规划端口编号：约定清晰的本地端口映射表，全部监听在回环地址127.0.0.1上，避免局域网其他设备误连。</li><li>拆分用户数据目录：在电脑本地单独建立清晰命名的文件夹，例如work-profile与life-profile，让两个窗口拥有各自独立的Cookie库与扩展目录。</li><li>关闭系统全局代理接管：避免浏览器不知情地顺着系统代理变量绕过专用端口，改由启动参数或浏览器内代理插件精准指定。</li><li>绑定路由策略组：在代理核心中为办公端口设定固定地区的稳定节点或故障转移组，并开启域名分流让内网和国内办公系统依然直连。</li><li>建立独立桌面快捷方式：为每个Profile设置不同图标或窗口主题色，肉眼一眼就能分清当前操作处于哪种身份环境。</li></ol>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见多环境隔离方式对比：隔离深度、维护成本与适用人群</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">隔离方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Cookie与扩展隔离</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">独立代理端口支持</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">硬件资源开销</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型适用场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无痕/隐私窗口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅临时隔离会话，关闭即清且不隔扩展</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不支持单独绑定端口，默认跟随原出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，与常规标签页接近</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">临时查看单次网页、避免留下历史记录</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同一浏览器多Profile</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全独立Cookie、历史、书签与扩展目录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合启动参数或Firefox内置代理可独立绑定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低，按常驻窗口数线性增加内存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主力推荐：拆分工作、个人日常与轻度测试</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不同内核浏览器分用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">存储路径与扩展生态天然物理分离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">各自独立设置代理端口，最不易误混淆</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，需维护两套浏览器更新与习惯</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常办公与海外检索长期双线并行的用户</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">独立系统账户切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">连同证书库、本地缓存与桌面文件全隔开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">每个账户可运行独立的代理配置实例</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偏高，频繁切换账户打断即时协作</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高度敏感的财务、管理与公私严格分离设备</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">轻量虚拟机或容器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统级环境完全隔离，易做快照回滚</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可分配独立网桥或专属代理入口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，占用较多内存、磁盘与电池续航</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开发联调、运行不可信测试页面或复杂脚本</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">三大主流浏览器独立启动与代理绑定实操要点</h2>
+        <div class="space-y-3">
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># Chromium系浏览器独立目录与端口启动示例（按实际路径替换）
+chrome.exe --user-data-dir=D:\BrowserProfiles\work --proxy-server=socks5://127.0.0.1:10812 --host-resolver-rules=&quot;MAP * ~NOTFOUND , EXCLUDE 127.0.0.1&quot;</code></pre>
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>Chrome与Edge双开技巧：可以在同一款浏览器里使用独立数据目录，也可以更省心地让Edge专门负责国内与日常办公，让Chrome专门负责海外资料检索与测试，连任务栏图标都天然区分。</li><li>Firefox多配置管理：Firefox原生内置配置文件管理器，在每个配置文件里独立设置手动代理地址与“使用SOCKS v5时代理DNS”勾选项，不必依赖额外启动脚本即可稳固锁定端口。</li><li>善用代理切换扩展的边界：像支持场景模式的扩展确实方便在单配置文件内做域名分流，但它无法帮你隔离扩展权限与本地存储，因此推荐“硬参数锁端口为主、扩展仅做微调提醒”。</li><li>快捷方式防串启动：如果已经打开了默认浏览器窗口，再双击普通图标往往会合并到同一个进程；务必通过带独立目录参数的快捷方式启动，并提前给窗口换上醒目配色。</li><li>避免交叉拖拽链接：从即时通讯软件点击外部链接时，系统会交给默认浏览器打开；因此建议把默认浏览器设为生活或中性环境，办公链接坚持复制进工作窗口打开。</li></ul>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">Cookie、缓存、扩展与WebRTC的防泄漏核查</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>检查WebRTC公网探测：部分音视频网页会绕过HTTP代理探测局域网或真实公网地址，可以在工作Profile里把WebRTC策略限制为禁用非代理UDP，或仅在确需开会的窗口临时放行。</li><li>核对DNS解析路径：打开浏览器独立网络检测页或代理核心实时日志，确认目标域名解析由预期出站组完成，而不是先在国内运营商DNS暴露完整访问清单。</li><li>审查浏览器默认登录状态：工作Profile最好不要登录私人同步账号，生活Profile也别绑定企业邮箱，避免扩展名单、浏览记录和密码库在后台悄悄同步。</li><li>控制扩展数量与权限：办公环境遵循最小安装原则，只留密码管理和必要的行业插件；视频去广告、脚本合集和实验性工具全部留在生活或测试Profile里。</li><li>留意时区与系统语言一致性：如果某个后台对地域环境敏感，除了稳定出口IP外，也要避免浏览器语言清单和实际访问区域出现过于明显的矛盾。</li><li>定期清理过期站点权限：长期使用的测试Profile最容易残留摄像头、通知推送和剪贴板读取授权，每隔一段时间巡检清理一次能顺便释放磁盘缓存。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">多浏览器隔离代理能解决的是误操作串号、出口IP乱跳与Cookie交叉污染，它并不能让异常高频行为或违规账号操作变得合规。保持同一账号固定在熟悉的Profile和稳定线路上登录，比频繁折腾各种伪装脚本更有效。</div>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">工作与生活多Profile端口分配与策略规划示例</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Profile名称</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">本地监听端口</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">绑定策略组</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">DNS与WebRTC策略</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">扩展与账号原则</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常办公（Work）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">127.0.0.1:10812</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固定地区稳定组（内网直连优先）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">远端解析域名，限制非代理UDP探测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅装办公必需插件，不登个人同步账号</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">个人生活（Life）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">127.0.0.1:10808</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常规分流组（国内直连，海外按需）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按分流规则解析，保留正常音视频能力</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常用效率与娱乐扩展，绑定个人常用书签</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开发测试（Lab）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">127.0.0.1:10815</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需手动切换节点或指定测试地区</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭缓存自动填充，定期清空站点权限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">允许安装抓包与调试工具，不登正式账号</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯粹直连（Direct）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不挂代理端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全走本地运营商宽带直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">使用本地默认解析，适合网银与政务</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精简插件与脚本，降低兼容性报错概率</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">常见误区、团队协作边界与日常排障流程</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>打不开任何网页但生活窗口正常：先检查代理客户端是否真正开启了工作专用端口，再确认防火墙或安全软件有没有拦截本地回环端口监听。</li><li>启动参数写了但实际还是走默认节点：可能是后台残留了同一数据目录的旧浏览器进程，完全退出后重新用快捷方式启动，并检查参数里是否有中文空格未加引号。</li><li>办公内网域名反而打不开：检查分流规则里是否把内网网段与公司私有域名放在了办公入站强制定向代理之前，必要时为专属端口补充内网直连例外。</li><li>登录态隔天莫名失效：优先排查是不是开启了“退出时清理Cookie”，以及代理节点的自动测速策略组有没有频繁切换导致出口IP跨地区变动。</li><li>订阅更新后端口配置丢失：部分客户端会在订阅覆盖更新时重置自定义入站端口，应当把多端口规则写在独立的覆写模块里，并合理设置订阅自动更新周期。</li><li>内存占用飙升风扇狂转：每多开一个独立浏览器实例都会增加一套常驻渲染进程，常规用户维持2到3个核心Profile即可，不用的临时测试目录用完就关。</li></ol>
+
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/raspberry-pi-low-power-gateway" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">树莓派做轻量旁路由实测指南：吞吐上限、散热与TF卡寿命保护</a>、<a href="/articles/smart-home-iot-bypass-rules" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">开了全局/旁路由后米家和HomeKit离线？IoT设备直连白名单配置</a>、<a href="/articles/subscription-auto-update-best-practice" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅更新间隔设多久最合理：避免频繁拉取限流与及时同步节点</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜：Windows/macOS/iOS/Android/路由器客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>多浏览器隔离代理一定要同时安装Chrome、Edge和Firefox吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定。如果你更喜欢统一的快捷键与操作手感，完全可以用同一款浏览器的多Profile配合独立数据目录参数实现隔离。不过把Edge留给日常办公、Chrome留给海外检索、Firefox留给特定端口测试也有个额外好处，就是图标和渲染习惯截然不同，能从视觉上进一步降低误操作串号的概率。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>只开无痕模式窗口，能不能代替独立的浏览器Profile？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能。无痕模式只负责在窗口关闭后丢弃本地Cookie与浏览记录，它在打开期间依然默认共享同一个浏览器的代理出口，多个无痕窗口之间还会共享临时会话空间。对于需要长期保持登录状态、并且要求工作与生活走不同出口IP的场景，独立Profile加专属端口才是可靠方案。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>设置了独立的SOCKS5端口后，为什么网站还是识别出本地DNS或国内地址？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的原因是只指定了代理端口，却忘了勾选或配置“通过代理转发DNS请求”。另外如果浏览器开启了WebRTC的UDP直连探测，某些站点也能借此读取到局域网或宽带公网信息。核查时应同时检查代理端实时连接日志里的入站标签、DNS解析方式以及浏览器WebRTC策略。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>一个代理客户端能同时监听好几个不同的本地端口吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数主流现代代理核心都支持多入站配置。你可以保留原有默认监听端口不动，再额外声明几个高位端口，并给它们分别打上不同入站标签。然后在路由规则里按入站标签优先级分流，就可以在不启动多个代理客户端的前提下，让不同浏览器窗口互不干扰地走各自策略组。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我双击工作浏览器快捷方式，却打开到了原来的生活窗口？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这通常说明快捷方式里的数据目录参数格式有误，比如文件夹路径包含空格却没有用引号括起来，或者系统已经把另一个参数冲突的窗口当作主进程接收了新标签。检查快捷方式目标栏的拼写，确认目录路径真实存在且有写入权限，并在测试前完全退出旧进程重新启动。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>工作Profile应该选自动测速策略组还是手动固定节点？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果办公平台对登录IP变化比较敏感，建议优先使用固定地区的手动节点或仅在同一地区内切换的故障转移组，避免自动测速在延迟波动时频繁把你的会话从新加坡跳到日本再跳到美国。生活浏览和临时下载则更适合自动测速组，兼顾体验与省心。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>代理订阅自动更新会不会把我辛苦配置好的多端口规则冲掉？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你直接修改了订阅下载后生成的源文件，下次刷新确实很可能被覆盖。正确的做法是把多入站端口和对应路由规则放进客户端的“覆写”“脚本”或独立扩展配置文件里，这样无论远端订阅如何同步新节点，你自定义的工作端口绑定规则都能稳定保留下来。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>打开三个独立Profile同时挂着网页，会不会把电脑拖得很卡？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">每个独立Profile确实会有自己的常驻进程和内存缓存，但对配备16GB及以上内存的常规办公电脑来说，开两到三个日常窗口通常压力不大。如果机器内存较紧，可以在不活跃的Profile里关闭后台继续运行扩展选项，并启用标签页睡眠功能来显著降低闲置内存占用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>可以直接把配置好的Profile文件夹复制粘贴到新电脑继续用吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不建议直接整包复制登录态文件。一方面现代浏览器经常把敏感Cookie和保存密码与当前操作系统账户密钥绑定，跨设备复制后往往直接失效；另一方面原样克隆还可能把缓存垃圾和设备识别标识一起带过去。稳妥做法是只导出书签和插件清单，在新电脑创建干净的新目录后重新登录。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果家里还有软路由或旁路由，还需要本机做多浏览器端口隔离吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">取决于你的分流颗粒度要求。软路由更擅长按设备IP或目标域名做全局与分流，但它不容易分辨同一台电脑上哪个浏览器窗口属于办公、哪个属于娱乐。因此即使家里部署了旁路由，在主力电脑上给不同用途的浏览器保留独立Profile和必要端口规则依然很有价值。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/raspberry-pi-low-power-gateway" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">树莓派做轻量旁路由实测指南：吞吐上限、散热与TF卡寿命保护</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当你想从单机多端口延伸到家庭级轻量网关时，可参考旁路由实测上限与稳定性建议。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/smart-home-iot-bypass-rules" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开了全局/旁路由后米家和HomeKit离线？IoT设备直连白名单配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">从多浏览器隔离扩展到家庭局域网时，记得把智能家居设备排除在代理出口之外。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-auto-update-best-practice" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅更新间隔设多久最合理：避免频繁拉取限流与及时同步节点</a>
+            <span class="text-xs text-[#6B6560] block mt-1">合理设定更新频率并搭配覆写规则，防止订阅刷新时打断自定义的本地监听端口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜：Windows/macOS/iOS/Android/路由器客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查阅Windows、macOS及各类桌面客户端对多入站端口与分流规则的支持入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2027-crossborder-network-architecture-selection-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">面向 2027 的跨境代理网络架构选型指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">从整体网络分层视角理解本机多环境分流与上游线路策略的协同关系。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零开始的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">首次配置代理客户端前，可先按上手教程跑通基础订阅与单端口分流。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑：高频报错、计费争议与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到端口冲突、规则不生效或异常提示时，可对照常见问题清单快速自检。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

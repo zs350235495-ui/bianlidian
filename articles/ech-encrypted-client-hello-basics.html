@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECH加密握手科普：域名保护原理、安全记录依赖与当前落地现实限制</title>
+  <meta name="description" content="用通俗语言拆解加密Client Hello如何借助安全解析记录与混合公钥加密保护真实域名，说明内外双层问候包流程、与早期草案的本质差别，以及其在代理分流、域名嗅探、企业合规网关及兼容性方面的现实边界与实用排障思路。" />
+  <meta name="keywords" content="ECH加密Client Hello, SNI加密原理, DNS HTTPS记录, ESNI与ECH区别, TLS 1.3隐私扩展" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/ech-encrypted-client-hello-basics" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="ECH加密握手科普：域名保护原理、安全记录依赖与当前落地现实限制" />
+  <meta property="og:description" content="用通俗语言拆解加密Client Hello如何借助安全解析记录与混合公钥加密保护真实域名，说明内外双层问候包流程、与早期草案的本质差别，以及其在代理分流、域名嗅探、企业合规网关及兼容性方面的现实边界与实用排障思路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/ech-encrypted-client-hello-basics" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ECH加密握手科普：域名保护原理、安全记录依赖与当前落地现实限制" />
+  <meta name="twitter:description" content="用通俗语言拆解加密Client Hello如何借助安全解析记录与混合公钥加密保护真实域名，说明内外双层问候包流程、与早期草案的本质差别，以及其在代理分流、域名嗅探、企业合规网关及兼容性方面的现实边界与实用排障思路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/ech-encrypted-client-hello-basics#article",
+      "headline": "ECH（Encrypted Client Hello）科普：SNI加密原理与当前落地限制",
+      "description": "用通俗语言拆解加密Client Hello如何借助安全解析记录与混合公钥加密保护真实域名，说明内外双层问候包流程、与早期草案的本质差别，以及其在代理分流、域名嗅探、企业合规网关及兼容性方面的现实边界与实用排障思路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/ech-encrypted-client-hello-basics",
+      "keywords": "ECH加密Client Hello, SNI加密原理, DNS HTTPS记录, ESNI与ECH区别, TLS 1.3隐私扩展",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/ech-encrypted-client-hello-basics#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "ECH（Encrypted Client Hello）科普：SNI加密原理与当前落地限制",
+          "item": "https://jichangbianli.org/articles/ech-encrypted-client-hello-basics"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/ech-encrypted-client-hello-basics#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "普通用户在浏览器里怎么检查自己当前有没有用上ECH？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最直观的方法是访问大型CDN厂商或TLS研究机构提供的检测页面，页面通常会明确告诉你本次TLS握手是否协商成功了ECH扩展。同时可以在Chrome或Edge的开发者工具网络面板里查看目标站点的连接协议与安全详情。需要留意的是，只有当目标网站本身接入了支持ECH的CDN，且你的浏览器启用了加密DNS，检测结果才会显示为已启用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启ECH之后，宽带运营商是不是就完全不知道我访问了哪些网站？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "并不能做到完全隐身。运营商虽然在握手消息里看不到真实的Inner SNI域名，但仍然能够看到你的连接目的IP、每次通信的数据包大小与时间规律，以及外层Outer公共名称。如果你访问的是托管在大型共享CDN上的大众服务，识别难度确实显著提高；但如果目标是拥有独立公网IP的站点，结合IP归属同样很容易推断出访问对象。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我打开了加密DNS，却发现部分网站加载比以前多出一次延迟？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见原因在于ECH依赖的DNS HTTPS记录缓存过期或遭到链路丢弃。如果浏览器拿到的公钥已经轮换失效，就必须先完成一次外层握手再借助retry_configs拉取新公钥重新建连，多出一个往返周期。此外，部分中间设备对包含ECH扩展的Client Hello处理不够友好，触发超时重试后也会让首屏等待显得偏慢。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "代理核心开启域名嗅探（Sniffer）后，遇到ECH流量会直接断网吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常不会直接断网，但容易发生“认错门牌号”。因为嗅探器读到的SNI不再是真实业务域名，而是CDN共用的Outer名称，若你的规则集里针对那个公共名称做了特殊处理，或者你指望嗅探去修正某条纯IP规则的路由走向，它就会把流量交给错误的策略组。合理使用Fake-IP记录原始域名能从根本上绕开这个盲区。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "DNS HTTPS记录（Type 65）被本地路由或防火墙拦掉会发生什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "当客户端查询不到HTTPS记录中的ECH参数时，通常不会一直死等。按照规范，大多数浏览器会直接放弃封装内层密文，退回到传统的明文SNI方式完成TLS 1.3握手（部分支持GREASE的客户端会附带伪造扩展）。也就是说网页往往依然能打开，只是悄悄失去了SNI加密保护；极少数严苛测试配置下才可能出现连接失败。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我自己在VPS上搭了一个博客或代理节点，有必要折腾开启ECH吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你的服务器只托管自己一两个站点并且拥有独立公网IP，开启ECH的实际隐私收益微乎其微，因为IP本身就已经把站点身份暴露得一清二楚，反而增加了维护HTTPS记录、HPKE密钥轮换以及老客户端兼容排障的负担。对于个人站长，确保TLS 1.3、OCSP与常规证书配置稳妥往往更有实用价值。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么有时候关掉浏览器里的ECH功能，某个原本报错的网站就能打开了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在一些网络环境中，某些大型CDN共用的Outer SNI（例如常见的ech测试或公共前缀域名）容易受到额外链路审查或旧版防火墙误伤，导致连接被重置。关掉ECH后浏览器不再向外发送那个显眼的公共Outer名称，而是直接走普通域名TLS握手，恰好避开了针对Outer字段的拦截规则。排查偶发握手重置时，这是一项值得验证的对照动作。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ECH和WireGuard、Trojan这类协议是不是可以相互替代？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全不是一回事。ECH是应用层TLS握手里的隐私扩展，只管隐藏同一共享前端后面的目标主机名，不提供异地出口IP，也不负责复杂网络环境下的路由转发。WireGuard属于三层内核态VPN隧道，Trojan等属于代理传输协议，二者都能封装完整的端到端流量。你需要先分清自己解决的是明文域名泄露，还是跨境路径优化与多节点分流。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "iOS和Android手机上的Safari、Chrome默认支持ECH了吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "主流现代版本已在逐步支持并结合各自系统的安全DNS策略启用，不过不同操作系统和区域版本策略存在差异。尤其在手机端使用代理软件的VPN扩展接管时，如果你遇到某App内的网页组件打不开而系统浏览器正常，往往是因为App内置WebView与系统浏览器在DNS Type 65解析或ECH回退行为上不一致，需要单独对照日志检查。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果目标网站使用了Cloudflare等CDN并启用了ECH，会影响晚高峰访问速度吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ECH本身只增加极小的非对称加解密计算开销，在现代手机和电脑处理器上耗时通常可以忽略不计，真正决定晚高峰体验的仍是跨境链路拥塞度、运营商国际出口路由质量以及CDN接入节点的负载状态。如果你明显感到晚间卡顿或丢包，优先应从节点路由架构与抖动指标入手排查，而非把原因归咎于TLS握手加密。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">ECH与SNI加密</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">ECH（Encrypted Client Hello）科普：SNI加密原理与当前落地限制</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">HTTPS虽然早已锁住了网页正文与表单密码，但每次握手开场白里那句明文域名前缀（SNI）依然敞开着。ECH正是为了补上这最后一道缝隙而生的TLS 1.3扩展，不过它的真实效果和边界比传言复杂得多。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>ECH通过DNS HTTPS（Type 65）记录提前获取服务端公钥配置，把真正想访问的域名放进加密的Inner Client Hello，外部观察者只能看到共用的Outer公共名称。</li>
+          <li>相比早年因独立TXT记录脆弱且容易产生匿名集合过小问题而退场的ESNI，ECH把整个握手扩展封装加密，并借助云平台共享前端掩护真实目标。</li>
+          <li>开启ECH并不会隐藏目标IP与流量时序特征，也不是绕过所有网络限制的万能钥匙；一旦DNS记录被过滤或中间盒阻断HTTPS记录，客户端往往会触发回退或握手重试。</li>
+          <li>对代理分流与网络安全审计而言，ECH会削弱基于明文SNI的域名嗅探准确性，配置客户端时应配合Fake-IP或明确的DNS策略避免规则失效。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">HTTPS加密了正文，为什么SNI依然是明文</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">DNS HTTPS记录与双层Client Hello怎样配合</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>Outer Client Hello（外层公开信封）：写着一个由CDN或前端网关统一托管的公共域名（例如cloudflare-ech.com），供中间网络设备转发和路由，不包含用户真正想打开的子站名字。</li><li>Inner Client Hello（内层真实信件）：装有用户真实的SNI、ALPN应用层协议偏好与关键隐私扩展，随后使用DNS里取得的公钥通过HPKE算法整体加密，塞进Outer扩展字段内。</li><li>前端网关解密与GREASE兼容：接入服务器收到连接后用私钥拆开内层信件，拿到真实目标域名并返回对应证书；哪怕服务端暂时未启用ECH，浏览器也可能发送伪造的“GREASE”外层扩展，防止中间设备只因为看到扩展头存在就直接丢包。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">由于DNS记录存在缓存TTL，服务器定期轮换私钥时，客户端手里的公钥可能已经失效。ECH为此设计了retry_configs回复机制：网关无法解密时仍会用外层公共名称的合法证书完成一次安全握手，同时在加密通道里悄悄递回最新公钥，让浏览器无缝重连，避免直接报错断网。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么必须把DNS加密作为前提条件</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">明文SNI、ESNI旧草案与ECH标准方案对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">技术演进阶段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">握手可见字段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">公钥分发方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要局限或现状</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">传统明文SNI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完整真实目标域名可见</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无需额外公钥分发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隐私暴露最明显，广泛兼容</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">早期ESNI草案</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅加密SNI，其他扩展仍明文</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">独立DNS TXT记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">易产生指纹关联，已被主流浏览器废弃</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ECH（TLS 1.3扩展）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅暴露共享Outer公共域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS HTTPS（Type 65）记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖DoH及共享CDN前端，逐步推广中</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理加密隧道转发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名被包裹在隧道内传输</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖客户端预先配置节点凭证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可隐藏访问目标并变更出口，但需选好线路</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">ESNI已成为历史过渡方案，当前桌面与移动端浏览器仅跟进标准化后的ECH实现。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">为什么说ECH必须依赖大型共享前端才能发挥意义</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">当前落地的现实限制与兼容痛点</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>中间网络干扰：严格环境下DNS Type 65记录可能被过滤，共用Outer域名也可能遭限速或重置。</li><li>企业审计冲突：依赖检查SNI放行的合规网关无法辨认内层目标，部分单位会直接禁用ECH。</li><li>跨层指纹仍在：目标IP、ASN与流量时序依旧可见，无法替代完整加密隧道。</li><li>生态推进不均：目前仍集中在少数大型CDN，中小云与老旧反代维护成本偏高。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">ECH保护的是直连或中转TLS握手中“你访问了哪个域名”这一字段，它本身不改变你的源IP地址，也无法改善跨境路由绕路或晚高峰拥堵。面对需要真实海外出口或复杂分流管理的场景，仍需依托稳定的传输层架构与合理的代理协议协同。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">ECH与VLESS REALITY等代理方案有什么关系</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同网络场景下开启ECH的实际影响</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">所处场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对隐私与连接的影响</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见异常表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议处理思路</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公共Wi-Fi直连支持CDN的站点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隐藏真实子域名，降低嗅探暴露</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">少数老旧认证网关拦截HTTPS记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合浏览器安全DNS使用，异常时回退</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">个人单站点独立IP部署</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP与证书特征仍指向单一站点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置维护与私钥轮换复杂度上升</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅适合实验验证，勿高估匿名效果</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">企业办公与校园审计网络</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内层域名对合规网关不可见</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网页被策略拦截或提示安全策略阻止</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按单位合规要求调整浏览器或走豁免通道</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理软件纯IP嗅探分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内核只能看到Outer公共名称</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分域名误入默认策略或走错节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先依托Fake-IP及前置域名规则分流</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">ECH在不同运营商和区域网络下的可达性存在差异，排查握手慢时建议做开关对照测试。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">使用代理客户端和软路由时的注意事项</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/bgp-anycast-and-peering-explained" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">BGP多线入口与Peering互联原理</a>、<a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱：延迟、抖动与晚高峰评估</a>、<a href="/top3-airports-2026" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026机场推荐深度横评</a>。实际部署或排查阶段也可延伸参考 <a href="/blog" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">便利店日志协议与工程专栏</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>普通用户在浏览器里怎么检查自己当前有没有用上ECH？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最直观的方法是访问大型CDN厂商或TLS研究机构提供的检测页面，页面通常会明确告诉你本次TLS握手是否协商成功了ECH扩展。同时可以在Chrome或Edge的开发者工具网络面板里查看目标站点的连接协议与安全详情。需要留意的是，只有当目标网站本身接入了支持ECH的CDN，且你的浏览器启用了加密DNS，检测结果才会显示为已启用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启ECH之后，宽带运营商是不是就完全不知道我访问了哪些网站？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">并不能做到完全隐身。运营商虽然在握手消息里看不到真实的Inner SNI域名，但仍然能够看到你的连接目的IP、每次通信的数据包大小与时间规律，以及外层Outer公共名称。如果你访问的是托管在大型共享CDN上的大众服务，识别难度确实显著提高；但如果目标是拥有独立公网IP的站点，结合IP归属同样很容易推断出访问对象。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我打开了加密DNS，却发现部分网站加载比以前多出一次延迟？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常见原因在于ECH依赖的DNS HTTPS记录缓存过期或遭到链路丢弃。如果浏览器拿到的公钥已经轮换失效，就必须先完成一次外层握手再借助retry_configs拉取新公钥重新建连，多出一个往返周期。此外，部分中间设备对包含ECH扩展的Client Hello处理不够友好，触发超时重试后也会让首屏等待显得偏慢。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>代理核心开启域名嗅探（Sniffer）后，遇到ECH流量会直接断网吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常不会直接断网，但容易发生“认错门牌号”。因为嗅探器读到的SNI不再是真实业务域名，而是CDN共用的Outer名称，若你的规则集里针对那个公共名称做了特殊处理，或者你指望嗅探去修正某条纯IP规则的路由走向，它就会把流量交给错误的策略组。合理使用Fake-IP记录原始域名能从根本上绕开这个盲区。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>DNS HTTPS记录（Type 65）被本地路由或防火墙拦掉会发生什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">当客户端查询不到HTTPS记录中的ECH参数时，通常不会一直死等。按照规范，大多数浏览器会直接放弃封装内层密文，退回到传统的明文SNI方式完成TLS 1.3握手（部分支持GREASE的客户端会附带伪造扩展）。也就是说网页往往依然能打开，只是悄悄失去了SNI加密保护；极少数严苛测试配置下才可能出现连接失败。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我自己在VPS上搭了一个博客或代理节点，有必要折腾开启ECH吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你的服务器只托管自己一两个站点并且拥有独立公网IP，开启ECH的实际隐私收益微乎其微，因为IP本身就已经把站点身份暴露得一清二楚，反而增加了维护HTTPS记录、HPKE密钥轮换以及老客户端兼容排障的负担。对于个人站长，确保TLS 1.3、OCSP与常规证书配置稳妥往往更有实用价值。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么有时候关掉浏览器里的ECH功能，某个原本报错的网站就能打开了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在一些网络环境中，某些大型CDN共用的Outer SNI（例如常见的ech测试或公共前缀域名）容易受到额外链路审查或旧版防火墙误伤，导致连接被重置。关掉ECH后浏览器不再向外发送那个显眼的公共Outer名称，而是直接走普通域名TLS握手，恰好避开了针对Outer字段的拦截规则。排查偶发握手重置时，这是一项值得验证的对照动作。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>ECH和WireGuard、Trojan这类协议是不是可以相互替代？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全不是一回事。ECH是应用层TLS握手里的隐私扩展，只管隐藏同一共享前端后面的目标主机名，不提供异地出口IP，也不负责复杂网络环境下的路由转发。WireGuard属于三层内核态VPN隧道，Trojan等属于代理传输协议，二者都能封装完整的端到端流量。你需要先分清自己解决的是明文域名泄露，还是跨境路径优化与多节点分流。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>iOS和Android手机上的Safari、Chrome默认支持ECH了吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">主流现代版本已在逐步支持并结合各自系统的安全DNS策略启用，不过不同操作系统和区域版本策略存在差异。尤其在手机端使用代理软件的VPN扩展接管时，如果你遇到某App内的网页组件打不开而系统浏览器正常，往往是因为App内置WebView与系统浏览器在DNS Type 65解析或ECH回退行为上不一致，需要单独对照日志检查。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果目标网站使用了Cloudflare等CDN并启用了ECH，会影响晚高峰访问速度吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">ECH本身只增加极小的非对称加解密计算开销，在现代手机和电脑处理器上耗时通常可以忽略不计，真正决定晚高峰体验的仍是跨境链路拥塞度、运营商国际出口路由质量以及CDN接入节点的负载状态。如果你明显感到晚间卡顿或丢包，优先应从节点路由架构与抖动指标入手排查，而非把原因归咎于TLS握手加密。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/bgp-anycast-and-peering-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">BGP多线入口与Peering互联原理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当握手开销不是瓶颈时，进一步理解CDN泛播、入口互联与跨境延迟差距的根源。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照检查晚高峰延迟、抖动与丢包情况，避免把线路波动误判为协议问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若需稳定跨境出口与多地区节点选择，可参考客观横评与场景适配建议。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志协议与工程专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查看更多TLS演进、DNS分流及网络工程排障系列文章。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">零基础读者可先完成客户端安装、订阅导入与基础规则配置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/trojan-protocol-strengths-and-limits" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Trojan协议特征与TLS开销分析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">横向对比传统TLS伪装代理协议的握手开销与现实适用边界。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/vless-reality-protocol-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">VLESS与REALITY协议通俗解析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解proxy层借用真实TLS特征的机制与ECH应用层加密的本质区别。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/wireguard-vs-proxy-protocols" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">WireGuard与常规代理协议差异</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理清三层内核态VPN隧道与常规代理协议在识别特征和分流上的不同定位。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/iplc-iepl-physical-path-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">IPLC与IEPL二层/三层专线技术科普：为什么宣传常见但真伪难辨</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/domestic-sites-slow-with-proxy-on" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开着代理国内网站和微信反而卡顿：规则误命中与DNS回源绕路排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

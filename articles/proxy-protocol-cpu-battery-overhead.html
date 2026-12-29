@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>代理加密协议CPU与耗电：ChaCha20与AES-GCM原理</title>
+  <meta name="description" content="从芯片硬件指令集、AEAD运算结构、QUIC用户态UDP收发与动态调频能耗角度，拆解AES-GCM、ChaCha20-Poly1305与QUIC在不同设备上的CPU开销与选型逻辑。" />
+  <meta name="keywords" content="协议加密对续航影响" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/proxy-protocol-cpu-battery-overhead" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="代理加密协议CPU与耗电：ChaCha20与AES-GCM原理" />
+  <meta property="og:description" content="从芯片硬件指令集、AEAD运算结构、QUIC用户态UDP收发与动态调频能耗角度，拆解AES-GCM、ChaCha20-Poly1305与QUIC在不同设备上的CPU开销与选型逻辑。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/proxy-protocol-cpu-battery-overhead" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="代理加密协议CPU与耗电：ChaCha20与AES-GCM原理" />
+  <meta name="twitter:description" content="从芯片硬件指令集、AEAD运算结构、QUIC用户态UDP收发与动态调频能耗角度，拆解AES-GCM、ChaCha20-Poly1305与QUIC在不同设备上的CPU开销与选型逻辑。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/proxy-protocol-cpu-battery-overhead#article",
+      "headline": "不同加密协议的CPU与耗电对比：Chacha20、AES-GCM与QUIC实测原理",
+      "description": "从芯片硬件指令集、AEAD运算结构、QUIC用户态UDP收发与动态调频能耗角度，拆解AES-GCM、ChaCha20-Poly1305与QUIC在不同设备上的CPU开销与选型逻辑。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/proxy-protocol-cpu-battery-overhead",
+      "keywords": "协议加密对续航影响",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/proxy-protocol-cpu-battery-overhead#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "不同加密协议的CPU与耗电对比：Chacha20、AES-GCM与QUIC实测原理",
+          "item": "https://jichangbianli.org/articles/proxy-protocol-cpu-battery-overhead"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/proxy-protocol-cpu-battery-overhead#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "AES-128-GCM和AES-256-GCM在CPU开销和安全性上差距大吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "AES-128执行10轮变换，AES-256执行14轮变换，因此在纯加密轮数上AES-128-GCM确实更轻量一些；但在具备AES-NI或ARMv8 Crypto硬件加速的现代芯片上，由于两者共享GHASH认证开销与数据包框架开销，实际体感和吞吐差距往往并不悬殊。安全性上两者目前均被广泛视为可靠标准，常规网络传输选AES-128-GCM兼顾效率与安全已经足够。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么很多老旧路由器一跑高速代理CPU就飙满？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "老旧家用硬路由多采用低主频MIPS或早期无加密扩展的ARM芯片，缺少AES硬件指令集和足够的内存带宽。如果在这种设备上硬跑纯软件AES-GCM、复杂正则规则或高频用户态QUIC转发，处理每个数据包都要耗费大量通用指令周期，很快就触及单核上限。切换为ChaCha20-Poly1305并精简规则集通常会明显缓解。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "现代手机都有AES硬件指令集了吗？怎么判断自己的芯片支持与否？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "近些年推出的绝大多数中高端智能手机SoC（基于ARMv8及以上架构且包含Cryptography Extensions的处理器，以及苹果近年全系A/M芯片）都已经集成了AES与PMULL硬件加速指令。但极少数入门级定位芯片或定制物联网核心仍可能裁剪该扩展。在Linux或Termux等环境里检查cpuinfo标志位，或对照芯片核心代号规格表即可确认。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么说QUIC的耗电和CPU占用有时比AES vs ChaCha20的差别还明显？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为在具备硬件加速的现代设备上，单包加密数学运算已经非常便宜，真正的重头戏转移到了操作系统层面的包处理路径上。TCP经过多年内核优化和网卡分段卸载，批处理效率很高；而运行在UDP之上的用户态QUIC需要更频繁的系统调用、内存拷贝、头部封装解析与定时器调度，在高带宽持续下载时很容易比优化成熟的内核TCP吃掉更多CPU周期。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Shadowsocks 2022相比旧版SS在CPU和加密套件上有什么变化？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Shadowsocks 2022基于BLAKE3进行更现代的密钥派生，收紧了算法集合（移除老旧弱加密），并强制引入更严谨的时间戳与重放防护机制，整体工程规范性更强。在算力层面，它依然提供AES-GCM与ChaCha20分支供不同芯片亲和性选择；不过由于新增了严格的防重放窗口检查，终端与服务端系统时钟需要保持准确同步。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果节点支持WireGuard，它和用户态TCP代理相比哪个更省算力？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果操作系统运行的是原生内核态WireGuard实现，它在高吞吐场景下通常具备很强的算力与能效优势。虽然它固定采用ChaCha20-Poly1305而不用AES-GCM，但内核态转发直接省去了频繁的用户态/内核态来回拷贝开销，报文路径极为精简。不过它的协议特征和适用场景与通用应用层代理不同，不能仅凭单一维度直接替代。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "TUN虚拟网卡模式会比单纯HTTP/SOCKS代理更耗CPU吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常会略高一些。HTTP/SOCKS代理属于应用层直连socket通信，内核协议栈可直接交接字节流；而TUN模式需要在内核网络栈与用户态代理核心之间虚拟出一张网卡，额外经历IP包封装、路由查找、协议栈重组（如gVisor或system栈）以及可能存在的SNI嗅探流程。虽然常规网页浏览差异轻微，但在千兆持续压测时就能看出处理器占用差。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "既然有硬件加速，是不是所有场景闭眼选AES-GCM就绝对更好？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "前提是你确实确认通信两端都在硬件加速平台上。如果你的手机端支持ARMv8 Crypto，但家庭中转软路由或远端低端小鸡没有AES指令集，那么端到端链路里性能最弱的那一端反而会成为木桶短板。此外，还需确认使用的代理软件没有禁用汇编加速路径，否则理论优势无法兑现。因此按短板设备选型更务实。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用openssl speed测出来的加密速度能直接等于我的代理实际网速吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能画等号。openssl speed是在内存中循环加密固定块数据的纯计算测试，完全不包含真实网络中的延迟、丢包、拥塞控制、DNS解析、规则匹配、TUN虚拟网卡拷贝和远端VPS出口带宽限制。它真正有价值的用途是做同机相对对照——帮助你快速验证本机芯片在AES-GCM与ChaCha20-Poly1305之间的硬件加速差距。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "日常上网感觉设备发烫或流量速度上不去，该怎么按顺序排查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "建议分三步定位：第一步观察系统任务管理器或路由监控，确认代理核心CPU是否逼近单核满载或机身出现明显热降频；第二步核对设备指令集与所选加密协议是否错配，以及是否开启了多层重复隧道封装或高频QUIC压测；第三步如果CPU很闲却依然卡顿或报错，说明瓶颈在外部网络链路、MTU或节点故障，应转向路径追踪与节点连通性排查。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">协议CPU与功耗</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">不同加密协议的CPU与耗电对比：Chacha20、AES-GCM与QUIC实测原理</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">同样是跑满一条高速宽带，为什么有的老旧路由器CPU瞬间飙红掉速，有的现代手机却只是微微温热？差距往往不在网速表上，而藏在芯片是否自带AES硬件指令集、认证标签如何运算，以及QUIC/UDP用户态包处理带来的每字节能耗里。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>同样是跑满一条高速宽带，为什么有的老旧路由器CPU瞬间飙红掉速，有的现代手机却只是微微温热？差距往往不在网速表上，而藏在芯片是否自带AES硬件指令集、认证标签如何运算，以及QUIC/UDP用户态包处理带来的每字节能耗里。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">流量加密到底在算什么：AEAD套件的两步开销拆解</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">AES-GCM还是ChaCha20-Poly1305：硬件指令集是分水岭</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见代理加密与传输组合的运算特征及硬件亲和性对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">协议/套件组合</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心运算模块</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">无AES硬件加速芯片</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">有AES-NI/ARM Crypto芯片</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要关注点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">AES-128/256-GCM</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">AES分组加密 + GHASH认证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯软件偏慢且发热明显，吞吐易触顶</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">指令级卸载，每字节周期极低且高效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强烈依赖硬件指令集与GCM优化实现</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ChaCha20-Poly1305</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ARX流加密 + Poly1305认证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通用指令表现优异，常量时间抗侧信道</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">性能依然出色，但高码率能效通常略逊AES</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无硬件AES的老旧路由器与IoT设备首选</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Shadowsocks 2022（AEAD）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">BLAKE3派生 + AES-GCM或ChaCha20</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">建议选用ChaCha20分支降低运算压力</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">AES-GCM分支在高吞吐下更省算力</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新增重放防护与时间戳校验，需校准时钟</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">QUIC / HTTP/3（TLS 1.3）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">AEAD加密 + 用户态拥塞/包处理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加密叠加UDP协议栈，CPU压力双重放大</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加密成本很低，瓶颈转向UDP收发与系统调用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖GSO/GRO批处理减轻逐包中断开销</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WireGuard（内核态）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ChaCha20-Poly1305 + 内核转发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无AES硬件亦能凭借内核少拷贝跑出高速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高效且延迟抖动小，免用户态频繁切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加密套件固定，优势在极简内核数据路径</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">别把锅全甩给算法：QUIC、UDP收发与用户态协议栈的系统开销</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">在低端无AES指令集的路由器上，加解密算法本身通常是第一瓶颈；而在拥有AES-NI或ARMv8 Crypto的现代手机与桌面端上，用户态UDP/QUIC的逐包系统调用、内存拷贝和TUN虚拟网卡切换，往往比挑AES还是ChaCha20更能左右CPU占用。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">功耗的物理账本：每字节能耗、CPU频率爬升与软路由散热约束</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>能效核亲和性：效率优先的核心运行低周期加密指令时，热密度与每瓦吞吐通常远优于盲目拉满大核频率。</li><li>批处理减少唤醒：启用GSO/GRO与合适的缓冲区尺寸，可以一次处理多包后成批歇息，降低高频调度损耗。</li><li>避免无意义的双重加密：在已经具备强AEAD的隧道外面再套一层重复高强度加密，不仅不提升实用安全性，还白白翻倍每字节能耗。</li><li>关注单核上限：部分单线程事件循环实现的代理核心，哪怕多核CPU总占用不高，只要单核跑满同样会触发吞吐天花板与热降频。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">按芯片能力做选型：老旧路由器、现代手机与桌面端各自怎么配</h2>
+        <div class="space-y-3">
+
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>拿到任何新路由器或软路由，先查看/proc/cpuinfo确认是否支持aes与pclmul/pmull指令。</li><li>无硬件AES时坚定选择ChaCha20-Poly1305；有完备硬件AES时优先选择AES-GCM（AES-128-GCM在轮数上通常更轻量，且安全余量充足）。</li><li>不要在日常科研检索、文档协作和普通视频场景里盲目叠加多层隧道封装，减少无谓的逐包内存拷贝与二次认证运算。</li><li>若你的协议在千兆大文件下载时伴随明显发热掉速，优先检查客户端是否支持UDP/GSO批处理及是否将无谓流量误走代理。</li></ol>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同终端芯片平台的加密加速能力与推荐协议倾向对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型终端平台</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见加密指令集情况</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">协议与套件推荐倾向</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">工程配置侧重点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">老旧MIPS/低端ARM硬路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普遍缺乏AES硬件加速电路</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先ChaCha20-Poly1305</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免高并发用户态QUIC，减少无谓规则复杂度</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">入门级ARM/N系列软路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多数含ARMv8 Crypto或x86 AES-NI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先AES-128/256-GCM</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启网卡卸载与系统UDP缓冲调优，留意散热</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">现代智能手机/平板SoC</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主流中高端均集成ARMv8/v9 Crypto</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先AES-GCM，弱网按需评估QUIC</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免双重加密套娃，关注高频吞吐时的温控降频</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">桌面PC/Mac/服务器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普遍具备完备AES-NI或Apple Crypto</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">AES-GCM或高性能内核态隧道</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">算力富余时更应关注路径质量与队列调度效率</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/geosite-srs-rule-engine-performance" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">SRS规则集内存与匹配性能演进</a>、<a href="/articles/traceroute-mtr-path-diagnosis-basics" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">看懂Traceroute与MTR路径诊断</a>、<a href="/articles/all-nodes-timeout-diagnosis" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">所有节点Timeout快速排查指南</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱的延迟与晚高峰评估方法</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>AES-128-GCM和AES-256-GCM在CPU开销和安全性上差距大吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">AES-128执行10轮变换，AES-256执行14轮变换，因此在纯加密轮数上AES-128-GCM确实更轻量一些；但在具备AES-NI或ARMv8 Crypto硬件加速的现代芯片上，由于两者共享GHASH认证开销与数据包框架开销，实际体感和吞吐差距往往并不悬殊。安全性上两者目前均被广泛视为可靠标准，常规网络传输选AES-128-GCM兼顾效率与安全已经足够。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么很多老旧路由器一跑高速代理CPU就飙满？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">老旧家用硬路由多采用低主频MIPS或早期无加密扩展的ARM芯片，缺少AES硬件指令集和足够的内存带宽。如果在这种设备上硬跑纯软件AES-GCM、复杂正则规则或高频用户态QUIC转发，处理每个数据包都要耗费大量通用指令周期，很快就触及单核上限。切换为ChaCha20-Poly1305并精简规则集通常会明显缓解。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>现代手机都有AES硬件指令集了吗？怎么判断自己的芯片支持与否？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">近些年推出的绝大多数中高端智能手机SoC（基于ARMv8及以上架构且包含Cryptography Extensions的处理器，以及苹果近年全系A/M芯片）都已经集成了AES与PMULL硬件加速指令。但极少数入门级定位芯片或定制物联网核心仍可能裁剪该扩展。在Linux或Termux等环境里检查cpuinfo标志位，或对照芯片核心代号规格表即可确认。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么说QUIC的耗电和CPU占用有时比AES vs ChaCha20的差别还明显？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为在具备硬件加速的现代设备上，单包加密数学运算已经非常便宜，真正的重头戏转移到了操作系统层面的包处理路径上。TCP经过多年内核优化和网卡分段卸载，批处理效率很高；而运行在UDP之上的用户态QUIC需要更频繁的系统调用、内存拷贝、头部封装解析与定时器调度，在高带宽持续下载时很容易比优化成熟的内核TCP吃掉更多CPU周期。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Shadowsocks 2022相比旧版SS在CPU和加密套件上有什么变化？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Shadowsocks 2022基于BLAKE3进行更现代的密钥派生，收紧了算法集合（移除老旧弱加密），并强制引入更严谨的时间戳与重放防护机制，整体工程规范性更强。在算力层面，它依然提供AES-GCM与ChaCha20分支供不同芯片亲和性选择；不过由于新增了严格的防重放窗口检查，终端与服务端系统时钟需要保持准确同步。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果节点支持WireGuard，它和用户态TCP代理相比哪个更省算力？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果操作系统运行的是原生内核态WireGuard实现，它在高吞吐场景下通常具备很强的算力与能效优势。虽然它固定采用ChaCha20-Poly1305而不用AES-GCM，但内核态转发直接省去了频繁的用户态/内核态来回拷贝开销，报文路径极为精简。不过它的协议特征和适用场景与通用应用层代理不同，不能仅凭单一维度直接替代。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>TUN虚拟网卡模式会比单纯HTTP/SOCKS代理更耗CPU吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常会略高一些。HTTP/SOCKS代理属于应用层直连socket通信，内核协议栈可直接交接字节流；而TUN模式需要在内核网络栈与用户态代理核心之间虚拟出一张网卡，额外经历IP包封装、路由查找、协议栈重组（如gVisor或system栈）以及可能存在的SNI嗅探流程。虽然常规网页浏览差异轻微，但在千兆持续压测时就能看出处理器占用差。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>既然有硬件加速，是不是所有场景闭眼选AES-GCM就绝对更好？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">前提是你确实确认通信两端都在硬件加速平台上。如果你的手机端支持ARMv8 Crypto，但家庭中转软路由或远端低端小鸡没有AES指令集，那么端到端链路里性能最弱的那一端反而会成为木桶短板。此外，还需确认使用的代理软件没有禁用汇编加速路径，否则理论优势无法兑现。因此按短板设备选型更务实。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用openssl speed测出来的加密速度能直接等于我的代理实际网速吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能画等号。openssl speed是在内存中循环加密固定块数据的纯计算测试，完全不包含真实网络中的延迟、丢包、拥塞控制、DNS解析、规则匹配、TUN虚拟网卡拷贝和远端VPS出口带宽限制。它真正有价值的用途是做同机相对对照——帮助你快速验证本机芯片在AES-GCM与ChaCha20-Poly1305之间的硬件加速差距。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>日常上网感觉设备发烫或流量速度上不去，该怎么按顺序排查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">建议分三步定位：第一步观察系统任务管理器或路由监控，确认代理核心CPU是否逼近单核满载或机身出现明显热降频；第二步核对设备指令集与所选加密协议是否错配，以及是否开启了多层重复隧道封装或高频QUIC压测；第三步如果CPU很闲却依然卡顿或报错，说明瓶颈在外部网络链路、MTU或节点故障，应转向路径追踪与节点连通性排查。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/geosite-srs-rule-engine-performance" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">SRS规则集内存与匹配性能演进</a>
+            <span class="text-xs text-[#6B6560] block mt-1">除了加解密运算外，精简规则引擎同样能显著减轻低算力设备的内存与CPU负担。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/traceroute-mtr-path-diagnosis-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">看懂Traceroute与MTR路径诊断</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当CPU负载正常却仍感卡顿丢包时，用路径追踪工具区分网络跳点问题与本地性能瓶颈。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/all-nodes-timeout-diagnosis" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">所有节点Timeout快速排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到全节点超时时先排除本地断网、订阅过期与上游故障，避免误调加密参数。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱的延迟与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照实际晚高峰表现评估协议调整是否带来稳定收益。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-airport-ladder-dev-research-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">科研文献检索与开发工具加速指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">面向开发者与科研场景，结合持续拉取代码与高并发接口需求选择合适的协议组合。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/shadowsocks-2022-vs-legacy-ss" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Shadowsocks 2022与旧版SS核心差异</a>
+            <span class="text-xs text-[#6B6560] block mt-1">深入了解SS 2022在AEAD套件收敛、BLAKE3派生与重放防护上的具体设计。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">返回专栏阅读更多协议原理与设备性能分析。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -280,11 +280,11 @@ for (const f of allHtmlFiles) {
   }
 }
 
-// 7. Check sitemap.xml (20 Clean URLs, zero .html)
+// 7. Check sitemap.xml (220 Clean URLs, zero .html)
 const sitemap = fs.readFileSync('sitemap.xml', 'utf8');
 const locs = [...sitemap.matchAll(/<loc>https:\/\/jichangbianli\.org\/([^<]*)<\/loc>/g)].map(m => m[1]);
-if (locs.length !== 20) {
-  console.error(`❌ [sitemap.xml] Expected 20 URLs, got ${locs.length}`);
+if (locs.length !== 220) {
+  console.error(`❌ [sitemap.xml] Expected 220 URLs, got ${locs.length}`);
   failed = true;
 }
 locs.forEach(loc => {

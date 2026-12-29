@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三大游戏主机联网优化方案：软路由透明转发与联机类型提升指南</title>
+  <meta name="description" content="针对PS5、Nintendo Switch与Xbox游戏机无法直接安装代理客户端的痛点，横向对比电脑热点共享、专用加速盒与软路由透明代理三种部署路线，深入解析Full Cone NAT、TProxy UDP转发、fake-ip-filter与MTU参数如何解决联机失败、语音掉线与NAT类型偏严问题。" />
+  <meta name="keywords" content="PS5 Switch主机代理, Xbox NAT类型严格, 软路由UDP转发TProxy, Full Cone NAT设置, 主机透明代理方案" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/ps5-nintendo-switch-xbox-nat-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="三大游戏主机联网优化方案：软路由透明转发与联机类型提升指南" />
+  <meta property="og:description" content="针对PS5、Nintendo Switch与Xbox游戏机无法直接安装代理客户端的痛点，横向对比电脑热点共享、专用加速盒与软路由透明代理三种部署路线，深入解析Full Cone NAT、TProxy UDP转发、fake-ip-filter与MTU参数如何解决联机失败、语音掉线与NAT类型偏严问题。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/ps5-nintendo-switch-xbox-nat-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="三大游戏主机联网优化方案：软路由透明转发与联机类型提升指南" />
+  <meta name="twitter:description" content="针对PS5、Nintendo Switch与Xbox游戏机无法直接安装代理客户端的痛点，横向对比电脑热点共享、专用加速盒与软路由透明代理三种部署路线，深入解析Full Cone NAT、TProxy UDP转发、fake-ip-filter与MTU参数如何解决联机失败、语音掉线与NAT类型偏严问题。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/ps5-nintendo-switch-xbox-nat-guide#article",
+      "headline": "PS5、Switch与Xbox联网优化方案：软路由UDP转发与NAT类型提升",
+      "description": "针对PS5、Nintendo Switch与Xbox游戏机无法直接安装代理客户端的痛点，横向对比电脑热点共享、专用加速盒与软路由透明代理三种部署路线，深入解析Full Cone NAT、TProxy UDP转发、fake-ip-filter与MTU参数如何解决联机失败、语音掉线与NAT类型偏严问题。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/ps5-nintendo-switch-xbox-nat-guide",
+      "keywords": "PS5 Switch主机代理, Xbox NAT类型严格, 软路由UDP转发TProxy, Full Cone NAT设置, 主机透明代理方案",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/ps5-nintendo-switch-xbox-nat-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "PS5、Switch与Xbox联网优化方案：软路由UDP转发与NAT类型提升",
+          "item": "https://jichangbianli.org/articles/ps5-nintendo-switch-xbox-nat-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/ps5-nintendo-switch-xbox-nat-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "我在Switch里填了电脑的HTTP代理端口，为什么测网速能通但无法联机？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为游戏主机自带的手动代理输入框只对HTTP/HTTPS等基于TCP的网页与下载请求生效，游戏对局中的实时位置同步、语音通话以及NAT类型探测全都是走UDP协议发送的。一旦走手动HTTP代理，UDP流量要么直接走回本地宽带遇到高丢包，要么直接被拒绝连接，所以必须改用网关共享、加速盒或软路由透明接管。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PS5显示NAT Type 2是不是代表网络没优化好，一定要折腾出Type 1吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全不必强求Type 1。在PS5的定义里，Type 1只意味着主机直接通过网线拨号拿到了公网IP，中间没有任何路由器隔离；只要你家里还有一台路由器给手机和电脑发Wi-Fi，主机正常就应该显示Type 2。Type 2已经完全具备稳定加入多人房间和语音派对的能力，真正需要动手排查的是变成Type 3的情况。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "软路由开启旁路由模式后，为什么主机联机经常突然掉线？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "旁路由最典型的隐患是“不对称路由”：主机去程数据包经由旁路由转发出去，回程数据包有时却直接从主路由发回主机，导致旁路由或主路由的防火墙连接追踪表无法正确维护UDP会话状态，数十秒后便强制断开。排查时应核对旁路由的防火墙动态伪装选项，或将主路由中指向旁路由的接口配置规范化，必要时改用主路由统一接管。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Switch游戏下载只有几百KB，是不是应该把所有域名都走代理加速？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定，盲目把下载和联机混在一个节点上经常两头不讨好。大型游戏补丁包动辄几十GB，既容易瞬间吃满共享节点带宽触发限速，也会把你的月度流量消耗殆尽。正确做法是在规则里单独识别并测速下载分发CDN，能直连跑满的保持直连，确实被限速的才切换到大带宽下载专用分组，并始终与低延迟联机节点分开。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我的宽带是运营商分配的100.64开头大内网IP，还能把NAT提升到B或开放吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "运营商CGNAT确实会让你在纯直连状态下难以获得理想NAT，尤其在Xbox与Switch联机上容易出现严格或中等受限。在合规前提下，你可以先联系运营商核实是否支持改桥接或申请公网IPv4；若确实无法获取公网地址，借助支持Full Cone UDP转发的稳定中转线路或专用加速网关，通常仍能显著改善联机可达性与房间匹配成功率。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "TProxy和TUN两种透明代理模式，给游戏主机用哪一个更好？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在Linux软路由环境下，TProxy直接依托内核iptables或nftables拦截转发TCP和UDP流量，省去了虚拟网卡来回拷贝用户态数据包的开销，CPU占用更低且UDP性能表现更扎实，是长期挂机玩主机的优选。TUN模式则部署直观、跨平台兼容性强，在桌面电脑共享网关或某些不支持完整TProxy内核模块的设备上依然非常实用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么主机联机时能正常进大厅匹配，一进入正式对局画面就卡住断线？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这种“大厅正常、对局必掉”的现象常见于两类原因：第一是匹配大厅走TCP协议，而进入正式对战后切换到UDP端口，你的节点或防火墙恰好拦掉了UDP转发；第二是MTU分片问题，隧道封装后的大型UDP报文超过路径允许上限被静默丢弃。建议先验证节点UDP连通性，再把主机网络MTU逐步调低至1472或1450做对照。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "客厅电视接的PS5，平时不玩联机只是看商店或下载，需要走软路由吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果只是浏览数字商店、更新系统补丁或下载已购游戏，多数地区宽带直连已经基本可用，偶尔出现封面加载慢时切换一下DNS优化往往就能改善。只有当你经常参与外服多人对战、语音开黑或者发现特定地区服务连通极不稳定时，才有必要为主机单独启用透明代理与低抖动UDP策略，避免给日常简单需求增加维护负担。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "多台游戏主机同时在家里联机（比如PS5和Switch一起玩）会抢端口冲突吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在正常开启UPnP或规范Full Cone NAT转发的路由器下，路由器会为不同内网IP的主机动态分配各自独立的外网映射端口，一般不会相互冲突。只有当你手动把某个固定端口写死转发给了PS5，同时另一台PS5也抢着请求同一个端口时，才可能出现一方开放另一方严格的情况。多主机家庭建议优先依赖动态映射并避免手工写死冲突规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用Windows电脑给Switch开代理时，关闭代理后主机无法上网怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是因为你在主机网络设置里手动填写了电脑IP作为默认网关和DNS。一旦电脑关机、休眠或停止了转发服务，主机发出的所有数据包都会送到一台无人响应的地址上。平时临时使用完毕后，记得把主机IP设置从“手动”切回“自动获取（DHCP）”，或者单独配置一份备用Wi-Fi网络档案，需要时直接切换即可恢复正常上网。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">主机联机与NAT优化</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">PS5、Switch与Xbox联网优化方案：软路由UDP转发与NAT类型提升</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">与电脑和手机不同，游戏主机既不允许安装第三方分流软件，也对UDP打洞和NAT类型极为挑剔。想让联机顺畅、商店更新不转圈、组队语音不失联，关键在于选对局域网接管方式并把UDP转发链路理顺。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>电脑或Mac充当局域网网关/热点适合临时救急或租房单人游玩，但开机依赖强且多一层系统转发容易抬高NAT严格程度。</li>
+          <li>专用加速盒主打即插即用与省心维护，适合不愿折腾命令行和防火墙规则的客厅玩家，代价是硬件额外投入及自定义分流弹性有限。</li>
+          <li>软路由透明代理（配合TProxy或TUN）可同时服务全家主机与多终端，兼顾下载直连跑满带宽与联机UDP低抖动转发，但对Full Cone NAT与过滤规则要求较高。</li>
+          <li>提升NAT等级的本质是减少双层路由嵌套并确保STUN探测与游戏UDP流量原样穿透，而非盲目把所有主机流量塞进TCP代理节点。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">为什么游戏机配了HTTP代理还是连不上多人房间</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">PS5的Type 1为公网直连，Type 2为正常路由转发（可稳定联机），Type 3则属于受限严格；Switch按字母A/B/C/D/F划分，通常至少需要B级才能正常匹配大多数房间；Xbox则直接标注为开放（Open）、中等（Moderate）和严格（Strict）。家用路由环境下最现实的目标是PS5 Type 2、Switch B或A、Xbox 开放，而非盲目强求拨号直连。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">三种主流主机联网方案怎么选才不折腾</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>电脑共享热点或网关：开启TUN与局域网连接并把主机网关指向电脑。零硬件成本，适合临时游玩；缺点是电脑须常开，且系统防火墙易让UDP变严格。</li><li>专用硬件加速盒：插入主路由LAN口用手机App绑定即用。省心维护成本低，但固件封闭、扩展弹性有限。</li><li>软路由透明代理：在x86小主机或OpenWrt上集中分流，兼顾下载直连与联机UDP低抖动，适合多主机家庭；前期配置门槛略高。</li></ul>
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">主路由直接透明代理与旁路由模式的取舍</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">三种主机联网优化方案综合对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">方案类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">硬件与部署成本</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">UDP与NAT可控度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最适合的玩家画像</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电脑/Mac热点或网关共享</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无需额外购买硬件，开机即用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，易受系统防火墙与休眠影响</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">租房党、宿舍或偶尔联机的单人玩家</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">专用硬件加速盒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需购入独立盒子并按需订阅服务</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，内置规则对新手较友好</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">怕折腾命令行、只想插线即玩的客厅用户</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">软路由透明代理（TProxy/TUN）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">利用闲置主机或选购低功耗路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高，支持分流下载与定制UDP策略</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多主机家庭、同时有全屋设备联网需求用户</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机热点或随身Wi-Fi直连（对照）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">零额外硬件，消耗蜂窝流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受限于运营商大内网，常呈严格NAT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外出排查宽带问题时的快速对照方案</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">无论采用哪一种方案，确保主机优先使用网线接入都能有效降低局域网侧的无线抖动。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">软路由透明代理的关键：UDP转发、TProxy与Full Cone</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果运营商光猫自己拨号充当第一层路由，你又在光猫下面串接了一台开启DHCP的路由器，主机就处在“双层NAT”嵌套之中。哪怕软路由里的规则写得再漂亮，外层光猫的严格防火墙依然会把主动连入的联机包挡在门外。联系宽带客服将光猫改为桥接、由主路由统一PPPoE拨号，往往比折腾任何节点参数都立竿见影。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">分流、fake-ip-filter与MTU参数调优实践</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">UPnP与端口转发还需不需要开启</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">三大主机NAT等级含义与排查侧重点</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主机平台</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">理想目标等级</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">受限警示等级</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见触发原因与对策</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">PlayStation 5</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Type 2（正常路由）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Type 3（严格受限）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双层NAT或节点不支持UDP；排查光猫桥接与TProxy</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Nintendo Switch</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">NAT A 或 B</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">NAT C、D 或 F</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对称NAT或STUN被Fake-IP污染；启用Full Cone与过滤</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Xbox Series X|S</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开放（Open）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格（Strict）或双重NAT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UPnP冲突、Teredo/UDP被拦；统一DHCP并检查防火墙</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">跨平台语音派对</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全链路稳定UDP透传</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">只听到对方或频繁掉麦</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理UDP超时时间过短或节点丢包；更换低抖动UDP节点</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">部分运营商采用CGNAT大内网IPv4分配时，直连环境下难以拿到Type 1或开放NAT，属正常网络条件限制。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">联机报错与高延迟的五步定位清单</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>优先插网线：隔墙Wi-Fi易抖动微丢包，有线连接对联机提升最直接。</li><li>确认节点支持UDP：只放行TCP或限速UDP的节点会导致NAT失败与语音无声。</li><li>查STUN过滤表：确保主机探测域名没被误返回198.18虚拟地址。</li><li>排查双层NAT：核查WAN口是否私网段，避免多余DHCP与不对称回程。</li><li>拆分下载与对战：大补丁走直连，免得吃满上行或软路由CPU拉高延迟。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/ipad-split-screen-proxy-tips" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iPad多设备分流与订阅共享技巧</a>、<a href="/articles/windows11-wsl2-docker-proxy-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Windows 11 WSL2与Docker代理设置</a>、<a href="/articles/shadowrocket-module-and-rules-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Shadowrocket分流规则与模块管理</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜：各平台客户端与路由器指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我在Switch里填了电脑的HTTP代理端口，为什么测网速能通但无法联机？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为游戏主机自带的手动代理输入框只对HTTP/HTTPS等基于TCP的网页与下载请求生效，游戏对局中的实时位置同步、语音通话以及NAT类型探测全都是走UDP协议发送的。一旦走手动HTTP代理，UDP流量要么直接走回本地宽带遇到高丢包，要么直接被拒绝连接，所以必须改用网关共享、加速盒或软路由透明接管。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>PS5显示NAT Type 2是不是代表网络没优化好，一定要折腾出Type 1吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全不必强求Type 1。在PS5的定义里，Type 1只意味着主机直接通过网线拨号拿到了公网IP，中间没有任何路由器隔离；只要你家里还有一台路由器给手机和电脑发Wi-Fi，主机正常就应该显示Type 2。Type 2已经完全具备稳定加入多人房间和语音派对的能力，真正需要动手排查的是变成Type 3的情况。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>软路由开启旁路由模式后，为什么主机联机经常突然掉线？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">旁路由最典型的隐患是“不对称路由”：主机去程数据包经由旁路由转发出去，回程数据包有时却直接从主路由发回主机，导致旁路由或主路由的防火墙连接追踪表无法正确维护UDP会话状态，数十秒后便强制断开。排查时应核对旁路由的防火墙动态伪装选项，或将主路由中指向旁路由的接口配置规范化，必要时改用主路由统一接管。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Switch游戏下载只有几百KB，是不是应该把所有域名都走代理加速？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定，盲目把下载和联机混在一个节点上经常两头不讨好。大型游戏补丁包动辄几十GB，既容易瞬间吃满共享节点带宽触发限速，也会把你的月度流量消耗殆尽。正确做法是在规则里单独识别并测速下载分发CDN，能直连跑满的保持直连，确实被限速的才切换到大带宽下载专用分组，并始终与低延迟联机节点分开。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我的宽带是运营商分配的100.64开头大内网IP，还能把NAT提升到B或开放吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">运营商CGNAT确实会让你在纯直连状态下难以获得理想NAT，尤其在Xbox与Switch联机上容易出现严格或中等受限。在合规前提下，你可以先联系运营商核实是否支持改桥接或申请公网IPv4；若确实无法获取公网地址，借助支持Full Cone UDP转发的稳定中转线路或专用加速网关，通常仍能显著改善联机可达性与房间匹配成功率。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>TProxy和TUN两种透明代理模式，给游戏主机用哪一个更好？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在Linux软路由环境下，TProxy直接依托内核iptables或nftables拦截转发TCP和UDP流量，省去了虚拟网卡来回拷贝用户态数据包的开销，CPU占用更低且UDP性能表现更扎实，是长期挂机玩主机的优选。TUN模式则部署直观、跨平台兼容性强，在桌面电脑共享网关或某些不支持完整TProxy内核模块的设备上依然非常实用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么主机联机时能正常进大厅匹配，一进入正式对局画面就卡住断线？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这种“大厅正常、对局必掉”的现象常见于两类原因：第一是匹配大厅走TCP协议，而进入正式对战后切换到UDP端口，你的节点或防火墙恰好拦掉了UDP转发；第二是MTU分片问题，隧道封装后的大型UDP报文超过路径允许上限被静默丢弃。建议先验证节点UDP连通性，再把主机网络MTU逐步调低至1472或1450做对照。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>客厅电视接的PS5，平时不玩联机只是看商店或下载，需要走软路由吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果只是浏览数字商店、更新系统补丁或下载已购游戏，多数地区宽带直连已经基本可用，偶尔出现封面加载慢时切换一下DNS优化往往就能改善。只有当你经常参与外服多人对战、语音开黑或者发现特定地区服务连通极不稳定时，才有必要为主机单独启用透明代理与低抖动UDP策略，避免给日常简单需求增加维护负担。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>多台游戏主机同时在家里联机（比如PS5和Switch一起玩）会抢端口冲突吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在正常开启UPnP或规范Full Cone NAT转发的路由器下，路由器会为不同内网IP的主机动态分配各自独立的外网映射端口，一般不会相互冲突。只有当你手动把某个固定端口写死转发给了PS5，同时另一台PS5也抢着请求同一个端口时，才可能出现一方开放另一方严格的情况。多主机家庭建议优先依赖动态映射并避免手工写死冲突规则。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用Windows电脑给Switch开代理时，关闭代理后主机无法上网怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是因为你在主机网络设置里手动填写了电脑IP作为默认网关和DNS。一旦电脑关机、休眠或停止了转发服务，主机发出的所有数据包都会送到一台无人响应的地址上。平时临时使用完毕后，记得把主机IP设置从“手动”切回“自动获取（DHCP）”，或者单独配置一份备用Wi-Fi网络档案，需要时直接切换即可恢复正常上网。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ipad-split-screen-proxy-tips" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPad多设备分流与订阅共享技巧</a>
+            <span class="text-xs text-[#6B6560] block mt-1">家里同时有主机与平板办公时，参考跨设备共享订阅与规则隔离思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/windows11-wsl2-docker-proxy-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows 11 WSL2与Docker代理设置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">使用Windows电脑当临时主机网关之余，也理清本机虚拟网络与TUN接管细节。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/shadowrocket-module-and-rules-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Shadowrocket分流规则与模块管理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">借鉴移动端成熟的分流写法，把主机下载直连与外服规则拆分得更清晰。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜：各平台客户端与路由器指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按Windows、macOS、路由器等不同平台快速找到适配的客户端部署入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">主机联机高度依赖节点UDP支持与晚高峰低抖动，选型前可查看深度横评。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零开始的订阅导入教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">尚未完成客户端与订阅基础导入的读者，可按新手步骤快速上手。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑：高频报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到其他常见报错、计费争议或节点稳定性疑问时，可对照自检清单排查。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

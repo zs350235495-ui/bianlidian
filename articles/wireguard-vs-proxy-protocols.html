@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WireGuard和代理协议有什么不同：内核态性能、分流与识别特征</title>
+  <meta name="description" content="从网络分层工程视角系统对比 WireGuard 虚拟专网与常规跨境代理协议的本质区别：剖析内核态转发性能、按网段与按域名分流的精度差异、公网数据包识别特征、常见拥塞问题，并给出异地组网与跨境办公场景的务实选型建议。" />
+  <meta name="keywords" content="WireGuard和代理协议区别, 内核态VPN, 流量识别特征, 分流精度, 网络协议分层" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/wireguard-vs-proxy-protocols" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="WireGuard和代理协议有什么不同：内核态性能、分流与识别特征" />
+  <meta property="og:description" content="从网络分层工程视角系统对比 WireGuard 虚拟专网与常规跨境代理协议的本质区别：剖析内核态转发性能、按网段与按域名分流的精度差异、公网数据包识别特征、常见拥塞问题，并给出异地组网与跨境办公场景的务实选型建议。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/wireguard-vs-proxy-protocols" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="WireGuard和代理协议有什么不同：内核态性能、分流与识别特征" />
+  <meta name="twitter:description" content="从网络分层工程视角系统对比 WireGuard 虚拟专网与常规跨境代理协议的本质区别：剖析内核态转发性能、按网段与按域名分流的精度差异、公网数据包识别特征、常见拥塞问题，并给出异地组网与跨境办公场景的务实选型建议。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/wireguard-vs-proxy-protocols#article",
+      "headline": "WireGuard VPN和常规代理协议有什么不同：内核态性能、分流与识别特征",
+      "description": "从网络分层工程视角系统对比 WireGuard 虚拟专网与常规跨境代理协议的本质区别：剖析内核态转发性能、按网段与按域名分流的精度差异、公网数据包识别特征、常见拥塞问题，并给出异地组网与跨境办公场景的务实选型建议。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/wireguard-vs-proxy-protocols",
+      "keywords": "WireGuard和代理协议区别, 内核态VPN, 流量识别特征, 分流精度, 网络协议分层",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/wireguard-vs-proxy-protocols#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "WireGuard VPN和常规代理协议有什么不同：内核态性能、分流与识别特征",
+          "item": "https://jichangbianli.org/articles/wireguard-vs-proxy-protocols"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/wireguard-vs-proxy-protocols#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "WireGuard 是不是已经完全淘汰了 OpenVPN 和 IPsec？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在追求轻量部署、个人异地组网和现代 Linux 服务器互联场景中，WireGuard 确实凭借更少的配置项、更高的吞吐和更快的重连速度大幅领先。但在一些老牌企业环境里，OpenVPN 基于 TCP 443 的穿透兼容性、以及 IPsec 与硬件防火墙和合规审计系统的历史集成仍然不可替代，谈不上完全淘汰。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我自建的裸 WireGuard 刚搭好很顺畅，过几天突然连不上了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在跨境公网上，裸 WireGuard 固定的 UDP 包头长度与加密握手特征非常容易被链路策略识别。哪怕最初测试速度不错，一旦持续产生特征明显的大流量 UDP 交互，就可能触发端口干扰、限速或直接丢包。如果是跨境场景，更建议改用具备标准 TLS 外观的代理协议，或仅把 WireGuard 留在同区域内网互联中。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "代理客户端（如 sing-box / Mihomo）里也支持导入 WireGuard 出站，那和原生用有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在代理内核里把 WireGuard 作为一种“出站节点”，最大的好处是可以借用内核强大的域名分流规则、策略组和 Fake-IP 机制，弥补原生 AllowedIPs 只能按 IP 段分流的短板。不过此时它的加解密跑在用户态，性能略低于内核态原生接口，且公网上裸 UDP 的识别特征依然存在。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么 WireGuard 开启后小文字网页打得开，一加载图片或下载文件就卡死？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是非常经典的 MTU（最大传输单元）分片异常。WireGuard 封包头部需要额外占用字节，若外层宽带本身是 PPPoE 拨号（MTU 1492）或经过多层路由封装，大包就会在链路中间被悄无声息地丢弃。把客户端和服务端网卡的 MTU 参数同步下调到 1380 或 1280 重新测试，通常立刻就能恢复顺畅。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "WireGuard 需要像代理协议一样担心域名 DNS 污染吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "需要。WireGuard 只是把数据包安全地运送到远端对端，并不会自动帮你的域名防污染。如果你在配置文件里继续沿用本地运营商的明文 DNS，或者在隧道里没有正确指定可信远程 DNS，解析出的结果依然可能遭到污染或泄露真实网络归属地，建议配合加密 DNS 与合理的路由表共同使用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用 WireGuard 手机从 Wi-Fi 切到 5G，为什么体感上比很多代理更快恢复？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "WireGuard 采用基于公钥身份的无状态漫游设计，服务端并不强绑定客户端的源 IP 地址。只要手机切换到 5G 后发出下一个带有效密钥的加密包，服务端就会立刻自动更新对端端点地址继续通信，无需像某些基于长连接 TCP 的协议那样经历完整的断连超时与重新三次握手过程。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "电脑本地时间不准，会影响 WireGuard 握手吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会的。WireGuard 在握手初始化报文中嵌入了基于 TAI64N 的单调递增时间戳，用于防御重放攻击。如果客户端时间比服务端记录的上次时间戳还旧，或者系统时区/时钟出现明显倒退与大偏差，服务端会直接丢弃握手包且不回显报错。开启系统 NTP 自动对时能同时规避 WireGuard 和 TLS 类的大量神秘断连。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果我要在海外云服务器上给手机用，直接选 Trojan 还是 WireGuard？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你身处跨境访问环境且经常连接不同 Wi-Fi 或移动网络，优先选具备 TLS 伪装与 443 端口兼容能力的代理协议（如 Trojan 或现代 TLS 承载协议），稳定性和公共网络兼容性比裸 WireGuard 高得多；如果你只是在国内云主机和家里局域网之间做数据同步和运维管理，那么原生 WireGuard 是更轻量高效的选择。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "WireGuard 的加密强度够安全吗，为什么配置里没有密码输入框？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "足够安全。WireGuard 摒弃了传统的用户名/弱密码认证，采用类似 SSH 的非对称密钥对（Curve25519 公私钥）配合 ChaCha20-Poly1305 认证加密，还可选叠加预共享密钥（PresharedKey）增强抗量子计算风险。它的安全性来自现代密码学原语本身，只要私钥不外泄，安全性远高于普通口令认证。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在家里已经搭了 WireGuard 回连 NAS，手机还能同时开跨境代理客户端吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在安卓和 iOS 系统上，两个独立 App 无法同时占满系统唯一的 VPN 虚拟网卡槽位，所以原生 WireGuard App 和代理客户端不能同时开启。解决方案是把 WireGuard 协议作为一条独立出站直接写进代理客户端的规则配置里（仅匹配家里内网段走回家通道，海外域名走跨境节点），这样一套客户端就能兼顾两端需求。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">WG与代理对比</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">WireGuard VPN和常规代理协议有什么不同：内核态性能、分流与识别特征</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">很多人发现 WireGuard 在家里连公司内网或者访问异地 NAS 时快到飞起，可一旦把它直接放到跨境公网上，不是握手卡住就是晚高峰断断续续。问题的根源不在带宽不够，而在于它和常规代理协议从设计目标、工作层次到流量特征上本来就不是同一类工具。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>WireGuard 工作在网络层（三层IP隧道），追求极简内核态性能与加密安全，并不以隐藏流量外观为目标。</li>
+          <li>常规代理协议主要工作在传输层/应用层，更容易配合客户端内核实现域名级分流、SNI 嗅探与多路复用调度。</li>
+          <li>WireGuard 基于固定格式的 UDP 封包，特征清晰，在跨国公网或受限制的 UDP 环境下更容易遭遇限速、QoS 或干扰。</li>
+          <li>异地组网与内网穿透优先选 WireGuard；跨境公网日常分流通常需要 TLS 伪装类代理协议或“外层封装+内层隧道”的组合架构。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">一、工作层次的本质差异：三层隧道与代理转发</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么大家常把两者混为一谈</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">二、内核态性能、加密原语与开销对比</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">WireGuard VPN 与主流跨境代理协议核心工程特性横向对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">WireGuard</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Shadowsocks-2022</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Trojan</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">VLESS + TLS / Reality</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主要工作层次</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网络层（L3 整包隧道）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">传输/代理层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用层（模拟 HTTPS）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用层（现代 TLS 承载）</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">典型运行位置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">操作系统内核态（最快）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端/服务端用户态</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用户态</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用户态</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认传输协议</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固定 UDP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP / UDP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主要基于 TCP（443）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP / 多种传输可选</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公网伪装特征</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">特征清晰，无伪装</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无 TLS 外观，偏随机流特征</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">标准 TLS 握手外观</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强 TLS 外观与证书复用能力</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分流与规则支持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅支持 IP 网段路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需配合规则内核实现域名分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需配合规则内核实现域名分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需配合规则内核实现域名分流</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">代理协议本身多负责传输与加密，实际的域名分流体验主要取决于搭配的客户端内核（如 Mihomo 或 sing-box）。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">三、分流精度、DNS 处理与日常使用体验</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">AllowedIPs</code> 只能按网段切分</strong>：原生配置只能写“哪些 IP 段走隧道”，无法像规则引擎那样直接写“某个域名后缀走日本组、另一个办公域名走直连”。面对动辄更换 CDN IP 的大型网站，手工维护 IP 列表几乎不现实。</li><li><strong class="font-semibold text-[#2E2A27]">缺乏灵活的 DNS 分流联动</strong>：虽然配置文件里可以指定 DNS 服务器，但它不自带复杂的国内外域名分流缓存与 Fake-IP 加速机制，配置不当容易出现国内网站绕路海外或 DNS 泄露。</li><li><strong class="font-semibold text-[#2E2A27]">缺少内置故障转移与策略组</strong>：常规代理工具支持在几十个节点里按用途分组、失败自动切换，而原生 WireGuard 点对点拓扑更像是拉了一条固定的点到点网线。</li></ol>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 原生 WireGuard 仅支持按 CIDR IP 段定义分流范围（AllowedIPs）
+[Peer]
+PublicKey = &lt;服务端公钥&gt;
+Endpoint = example.internal:51820
+AllowedIPs = 10.10.0.0/24, 192.168.100.0/24   # 仅放行异地办公内网段
+PersistentKeepalive = 25</code></pre></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">两者并不是非此即彼：串联组合的工程思路</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">四、流量识别特征与跨境公网适配困境</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">固定消息类型与握手包头</strong>：它的握手初始化包、响应包和传输数据包拥有清晰可辨的字节长度与消息类型标识（例如 148 字节的初始化报文），无需深度破解内容就能被特征引擎一眼识别。</li><li><strong class="font-semibold text-[#2E2A27]">纯 UDP 传输特征</strong>：很多企业内网、校园网、酒店 Wi-Fi 以及跨国运营商出口，会对持续高吞吐的未知 UDP 流量实施严格 QoS 限速甚至直接丢包，导致原本很快的线路在晚高峰瞬间卡成幻灯片。</li><li><strong class="font-semibold text-[#2E2A27]">缺少主流 HTTPS 外观伪装</strong>：反观 Trojan 或配合 TLS 的现代代理协议，外层走标准的 TCP 443 端口与常见网页加密握手，在常规网络设备眼里与普通 HTTPS 浏览高度相似，公网存活与兼容性明显更强。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">部分工具会通过加入垃圾填充包或借助 UDP 隧道外壳（如包装一层混淆或基于代理端口转发）来削弱裸特征，但这也会相应牺牲一部分内核态零拷贝的原生性能，本质上还是在“极简速度”与“公网适应性”之间做权衡。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">五类典型网络场景下的协议与架构选型建议</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">使用场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">首选方案</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心理由</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要避坑提示</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公司异地分支组网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生 WireGuard</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内核态高吞吐、低延迟、配置极简</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确认双方公网 IP 或打洞条件及 MTU</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">出差回连家庭 NAS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生 WireGuard（配合 IPv6/中继）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持 SMB/Ping 等全三层协议与漫游切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置好 AllowedIPs 避免全部流量绕回家</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">跨境日常办公与浏览</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TLS 类代理协议 + 规则分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS 外观兼容性好，域名分流精准</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同时配置好加密 DNS 防解析泄露</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格限速的校园/酒店网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">标准 443 端口 TCP 代理协议</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规避公共网络对未知 UDP 端口的丢弃</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免强行开启裸 UDP 隧道导致失联</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需跨境同时访问内网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理外层 + WireGuard 内层或分流共存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼顾内网三层可达与公网抗干扰能力</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格调小内层 MTU 并隔离路由冲突</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">实际选择时还需结合终端算力与所在运营商对 UDP 丢包的策略差异做实测。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">五、实操选型与常见踩坑排查</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/dns-doh-dot-doq-comparison" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">DoH、DoT 与 DoQ 加密 DNS 选型对比</a>、<a href="/articles/fake-ip-vs-redir-host-mode" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Fake-IP 与 Redir-Host 模式差异解析</a>、<a href="/articles/clock-skew-tls-ss2022-failure" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">系统时间偏差导致 TLS 与 SS2022 握手失败排查</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱延迟与晚高峰评估指南</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>WireGuard 是不是已经完全淘汰了 OpenVPN 和 IPsec？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在追求轻量部署、个人异地组网和现代 Linux 服务器互联场景中，WireGuard 确实凭借更少的配置项、更高的吞吐和更快的重连速度大幅领先。但在一些老牌企业环境里，OpenVPN 基于 TCP 443 的穿透兼容性、以及 IPsec 与硬件防火墙和合规审计系统的历史集成仍然不可替代，谈不上完全淘汰。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我自建的裸 WireGuard 刚搭好很顺畅，过几天突然连不上了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在跨境公网上，裸 WireGuard 固定的 UDP 包头长度与加密握手特征非常容易被链路策略识别。哪怕最初测试速度不错，一旦持续产生特征明显的大流量 UDP 交互，就可能触发端口干扰、限速或直接丢包。如果是跨境场景，更建议改用具备标准 TLS 外观的代理协议，或仅把 WireGuard 留在同区域内网互联中。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>代理客户端（如 sing-box / Mihomo）里也支持导入 WireGuard 出站，那和原生用有什么区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在代理内核里把 WireGuard 作为一种“出站节点”，最大的好处是可以借用内核强大的域名分流规则、策略组和 Fake-IP 机制，弥补原生 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">AllowedIPs</code> 只能按 IP 段分流的短板。不过此时它的加解密跑在用户态，性能略低于内核态原生接口，且公网上裸 UDP 的识别特征依然存在。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么 WireGuard 开启后小文字网页打得开，一加载图片或下载文件就卡死？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是非常经典的 MTU（最大传输单元）分片异常。WireGuard 封包头部需要额外占用字节，若外层宽带本身是 PPPoE 拨号（MTU 1492）或经过多层路由封装，大包就会在链路中间被悄无声息地丢弃。把客户端和服务端网卡的 MTU 参数同步下调到 1380 或 1280 重新测试，通常立刻就能恢复顺畅。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>WireGuard 需要像代理协议一样担心域名 DNS 污染吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">需要。WireGuard 只是把数据包安全地运送到远端对端，并不会自动帮你的域名防污染。如果你在配置文件里继续沿用本地运营商的明文 DNS，或者在隧道里没有正确指定可信远程 DNS，解析出的结果依然可能遭到污染或泄露真实网络归属地，建议配合加密 DNS 与合理的路由表共同使用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用 WireGuard 手机从 Wi-Fi 切到 5G，为什么体感上比很多代理更快恢复？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">WireGuard 采用基于公钥身份的无状态漫游设计，服务端并不强绑定客户端的源 IP 地址。只要手机切换到 5G 后发出下一个带有效密钥的加密包，服务端就会立刻自动更新对端端点地址继续通信，无需像某些基于长连接 TCP 的协议那样经历完整的断连超时与重新三次握手过程。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>电脑本地时间不准，会影响 WireGuard 握手吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会的。WireGuard 在握手初始化报文中嵌入了基于 TAI64N 的单调递增时间戳，用于防御重放攻击。如果客户端时间比服务端记录的上次时间戳还旧，或者系统时区/时钟出现明显倒退与大偏差，服务端会直接丢弃握手包且不回显报错。开启系统 NTP 自动对时能同时规避 WireGuard 和 TLS 类的大量神秘断连。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果我要在海外云服务器上给手机用，直接选 Trojan 还是 WireGuard？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你身处跨境访问环境且经常连接不同 Wi-Fi 或移动网络，优先选具备 TLS 伪装与 443 端口兼容能力的代理协议（如 Trojan 或现代 TLS 承载协议），稳定性和公共网络兼容性比裸 WireGuard 高得多；如果你只是在国内云主机和家里局域网之间做数据同步和运维管理，那么原生 WireGuard 是更轻量高效的选择。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>WireGuard 的加密强度够安全吗，为什么配置里没有密码输入框？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">足够安全。WireGuard 摒弃了传统的用户名/弱密码认证，采用类似 SSH 的非对称密钥对（Curve25519 公私钥）配合 ChaCha20-Poly1305 认证加密，还可选叠加预共享密钥（PresharedKey）增强抗量子计算风险。它的安全性来自现代密码学原语本身，只要私钥不外泄，安全性远高于普通口令认证。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在家里已经搭了 WireGuard 回连 NAS，手机还能同时开跨境代理客户端吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在安卓和 iOS 系统上，两个独立 App 无法同时占满系统唯一的 VPN 虚拟网卡槽位，所以原生 WireGuard App 和代理客户端不能同时开启。解决方案是把 WireGuard 协议作为一条独立出站直接写进代理客户端的规则配置里（仅匹配家里内网段走回家通道，海外域名走跨境节点），这样一套客户端就能兼顾两端需求。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/dns-doh-dot-doq-comparison" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">DoH、DoT 与 DoQ 加密 DNS 选型对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">无论走 VPN 隧道还是代理协议，加密 DNS 选型都直接影响解析速度与防污染效果。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/fake-ip-vs-redir-host-mode" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Fake-IP 与 Redir-Host 模式差异解析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">进一步理解代理客户端如何通过虚拟 IP 机制实现比三层隧道更快的域名级分流。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clock-skew-tls-ss2022-failure" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">系统时间偏差导致 TLS 与 SS2022 握手失败排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">系统时钟误差同时影响 WireGuard 防重放与代理协议 TLS 握手，排查时必看。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱延迟与晚高峰评估指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比协议时别只看单次测速峰值，这里说明了抖动与晚高峰丢包的观察方法。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2027-crossborder-network-architecture-selection-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境代理网络架构选型指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">从整体架构视角理解不同传输层方案与多节点调度的演进方向。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志协议与排查专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总了更多网络协议原理、DNS 机制与套餐精算的实战文章。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手从零导入订阅教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果想快速上手日常规则分流与订阅导入，可先浏览新手教程。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/trojan-protocol-strengths-and-limits" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Trojan 协议伪装特征与适用边界</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想了解常规 TLS 伪装类代理协议的具体开销与适用环境，可继续阅读。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

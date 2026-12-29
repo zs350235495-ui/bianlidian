@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenWrt软路由安装OpenClash入门操作指南：内核版本匹配、Fake-IP与防火墙依赖排查</title>
+  <meta name="description" content="专为家庭软路由用户编写的OpenClash配置入门指南，详细拆解硬件内存与闪存容量底线、fw4（nftables）与fw3（iptables）内核模块差异、Mihomo内核架构匹配方法、Fake-IP与Redir-Host日常取舍，以及订阅覆写和后台端口安全底线，帮你稳妥上线少踩断网坑。" />
+  <meta name="keywords" content="OpenWrt OpenClash教程, OpenClash Mihomo内核, Fake-IP和Redir-Host区别, OpenWrt fw4 nftables依赖, 软路由订阅覆写设置, OpenClash防火墙排查" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/openwrt-openclash-setup-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="OpenWrt软路由安装OpenClash入门操作指南：内核版本匹配、Fake-IP与防火墙依赖排查" />
+  <meta property="og:description" content="专为家庭软路由用户编写的OpenClash配置入门指南，详细拆解硬件内存与闪存容量底线、fw4（nftables）与fw3（iptables）内核模块差异、Mihomo内核架构匹配方法、Fake-IP与Redir-Host日常取舍，以及订阅覆写和后台端口安全底线，帮你稳妥上线少踩断网坑。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/openwrt-openclash-setup-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="OpenWrt软路由安装OpenClash入门操作指南：内核版本匹配、Fake-IP与防火墙依赖排查" />
+  <meta name="twitter:description" content="专为家庭软路由用户编写的OpenClash配置入门指南，详细拆解硬件内存与闪存容量底线、fw4（nftables）与fw3（iptables）内核模块差异、Mihomo内核架构匹配方法、Fake-IP与Redir-Host日常取舍，以及订阅覆写和后台端口安全底线，帮你稳妥上线少踩断网坑。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/openwrt-openclash-setup-guide#article",
+      "headline": "OpenWrt软路由安装OpenClash入门：内核匹配、Fake-IP与防火墙检查",
+      "description": "专为家庭软路由用户编写的OpenClash配置入门指南，详细拆解硬件内存与闪存容量底线、fw4（nftables）与fw3（iptables）内核模块差异、Mihomo内核架构匹配方法、Fake-IP与Redir-Host日常取舍，以及订阅覆写和后台端口安全底线，帮你稳妥上线少踩断网坑。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/openwrt-openclash-setup-guide",
+      "keywords": "OpenWrt OpenClash教程, OpenClash Mihomo内核, Fake-IP和Redir-Host区别, OpenWrt fw4 nftables依赖, 软路由订阅覆写设置, OpenClash防火墙排查",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/openwrt-openclash-setup-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "OpenWrt软路由安装OpenClash入门：内核匹配、Fake-IP与防火墙检查",
+          "item": "https://jichangbianli.org/articles/openwrt-openclash-setup-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/openwrt-openclash-setup-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "16MB闪存和128MB内存的老路由器能装OpenClash吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "非常不建议。OpenClash加上Mihomo内核、规则数据库和缓存很容易逼近16MB闪存极限，128MB内存在更新规则或高并发时也易被系统强制杀进程，导致频繁断网。老设备更适合做纯AP，透明代理交给内存充足的x86或ARM设备。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "页面显示运行中，但手机连Wi-Fi打不开网页怎么查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "优先排查三处：先看固件是fw4还是fw3，对应内核模块与dnsmasq-full是否装齐；再查是否并发开启了其他代理插件抢占DNS和防火墙；最后打开内核日志看有无端口冲突、证书报错或规则缺失，配合电脑端DNS测试很快能定位。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "新版OpenWrt里找不到opkg命令或包名报错怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "部分较新的OpenWrt分支与衍生固件已逐步从opkg转向apk包管理器，且第三方编译源版本各不相同。遇到命令或包名缺失时，先核对固件发行说明与架构软件源是否一致，不要盲目照搬旧版安装命令，必要时对照仓库依赖清单。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Fake-IP下个别智能家居或公司VPN异常怎么修？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "多半是对应客户端不接受198.18占位地址或内置IP校验。无需关掉整个Fake-IP模式，把出错设备或相关域名加入Fake-IP Filter让它返回真实IP即可。若涉及特定办公软件或内网穿透，也可直接将该终端IP设为绕过代理。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么确认应该下载哪个架构的Mihomo内核？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通过SSH登录软路由执行uname -m查看底层架构最为准确：常见的x86_64对应amd64内核，aarch64对应arm64，armv7l对应armv7。下载amd64内核时还要额外留意处理器代际，老旧软路由CPU未必支持部分高阶指令集编译版本，若启动即报非法指令错误，换回通用兼容构建即可。上传放好后别忘了赋予可执行权限并在状态页核对实际版本号。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么绝不能把9090面板和代理端口映射到公网？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "管理面板与代理端口直接掌控分流策略和流量出口。若映射到公网IP且缺少强密钥，极易被自动化扫描器发现并滥用，轻则流量被盗刷、节点泄露，重则给内网带来风险。确有远程运维需求，应通过安全的内网组网方式访问。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "自动更新订阅会不会把我自己改的配置冲掉？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果直接修改下载到本地的YAML文件本体，下次自动更新确实会被覆盖。正确做法是在OpenClash“覆写设置”里统一管理DNS、端口、绕过列表与规则补充，既能自动同步新节点，又能长期留住本地定制参数。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "主路由装好后，电视和游戏机还要单独配置吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "主路由接管透明代理后，通过DHCP自动获取IP和DNS的设备通常无需再装软件。但主机检测NAT或联机语音对UDP与Fake-IP较敏感，若联机受限请确认开启了兼容UDP的运行模式，必要时把主机加入直连策略或过滤清单。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "不想动家人正用的主路由，怎样安全体验OpenClash？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "推荐旁路由方式：主路由继续负责拨号和DHCP，软路由关闭自身DHCP并作为普通设备接入局域网。试跑时仅把你自己的电脑或手机网关与DNS指向旁路由IP，确认网页、测速与国内小程序都稳定后，再决定是否推广到其他设备。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "OpenClash、PassWall和HomeProxy初学者选哪个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "三者各有侧重：习惯Clash系订阅和策略组生态选OpenClash更顺手；设备配置偏紧或喜欢表单直填，PassWall以及面向新版fw4设计的HomeProxy也值得比较。关键是同一时间只启用一套插件，选定顺手的一直维护即可。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">OpenWrt入门</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">OpenWrt软路由安装OpenClash入门：内核匹配、Fake-IP与防火墙检查</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">把代理放进软路由后，家里电视、主机和平板都能省去逐台装软件，但一旦内核、防火墙或DNS错位也最容易全家断网。这份入门指南按顺序把上线前必查关卡理清楚。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>动手前先核对CPU架构、可用内存与闪存余量，并确认没有同时运行PassWall、HomeProxy等其他透明代理争抢流量接管。</li>
+          <li>OpenWrt 22.03起默认采用fw4（nftables），与旧版fw3（iptables）所需依赖模块不同，混装极易造成内核在线却无法转发。</li>
+          <li>内核优先对齐活跃维护的Meta/Mihomo分支，同时控制GeoIP与GeoSite规则体积，防止小闪存设备写爆或反复内存溢出。</li>
+          <li>原始订阅多为桌面端编写，导入软路由应通过“覆写设置”维护DNS、绕过列表与端口安全，切勿将控制端口暴露到公网。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">动手前先体检：硬件资源、架构与冲突插件</h2>
+        <div class="space-y-3"></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">内存与闪存底线怎么判断</h3>
+          <div class="space-y-3"></div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">避免多套透明代理同时运行</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">防火墙与依赖对齐：fw4与fw3的区别</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">fw4（nftables）与fw3（iptables）依赖及错配对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核对项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">fw4（nftables）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">fw3（iptables）</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认OpenWrt版本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">22.03及更新主流固件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">21.02及更早历史固件</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">底层转发栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">firewall4 与 nftables</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">firewall3 与 iptables</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常用内核模块</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">kmod-nft-tproxy、kmod-nft-socket、kmod-tun</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">iptables-mod-tproxy、kmod-ipt-nat、kmod-tun</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">集合与DNS依赖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">dnsmasq-full（含nftset）、ruby、ruby-yaml、curl</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">dnsmasq-full（含ipset）、ipset、ruby、curl</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常见错配症状</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">套用旧脚本报规则失败或LAN断网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">缺tproxy/ipset导致UDP或分流失效</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：具体包名及opkg/apk差异以所在固件软件源为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">Mihomo内核匹配与运行模式选择</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">DNS模式抉择：Fake-IP与Redir-Host</h2>
+        <div class="space-y-3"></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Fake-IP的优势与过滤清单</h3>
+          <div class="space-y-3"></div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Redir-Host与嗅探边界</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Fake-IP与Redir-Host日常体验取舍</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">体验维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Fake-IP</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Redir-Host</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">首包响应速度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先回占位地址，无需等待远端解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先完成真实解析，受上游DNS耗时影响</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分流精准度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接按域名判断，不易受共享IP干扰</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖缓存与嗅探，DNS配不好易误判</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排障直观度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ping常显示198.18假地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">返回真实IP，命令行测试符合直觉</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">特殊设备兼容</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">个别VPN或IoT需加过滤清单</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对依赖真实IP的旧软件更温和</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">维护省心度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">补充少量例外即可长期稳定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需精细规划防污染上游与分组</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：建议先从Fake-IP起步，仅遇明确冲突再局部放行。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">订阅覆写卫生与安全底线</h2>
+        <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>用“覆写设置”替代手改YAML：直接编辑下载文件会在下次自动更新时被冲掉，DNS、端口与绕过规则应写在覆写栏里。</li><li>排查端口与内网绕过：核对订阅是否写死了冲突监听端口，将局域网段、路由器自身、NTP校时与NAS域名加入绕过。</li><li>严禁公网暴露控制面：9090管理面板和代理端口绝不要映射到公网，并务必设置强密钥，防止被扫描器滥用消耗流量。</li><li>灰度验证再全网接管：优先靠访问控制或旁路由让单台设备先跑一段时间，确认办公、视频与国内小程序均无异常。</li><li>留好一分钟回滚退路：熟记后台或SSH停用插件并重启dnsmasq与firewall的方法，避免家人临时失联。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">老旧处理器在TUN模式下处理大量小包加解密、无线信道拥塞或缓冲区膨胀，都可能先一步成为瓶颈。逐层排除本地短板，比频繁换订阅更有效。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/openwrt-passwall-vs-openclash" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">OpenClash与PassWall及HomeProxy对照</a>、<a href="/articles/side-router-bypass-gateway-topology" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">旁路由单机试跑防断网方案</a>、<a href="/articles/clash-verge-rev-windows-quickstart" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Windows端Clash Verge Rev上手</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台客户端与路由器指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>16MB闪存和128MB内存的老路由器能装OpenClash吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">非常不建议。OpenClash加上Mihomo内核、规则数据库和缓存很容易逼近16MB闪存极限，128MB内存在更新规则或高并发时也易被系统强制杀进程，导致频繁断网。老设备更适合做纯AP，透明代理交给内存充足的x86或ARM设备。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>页面显示运行中，但手机连Wi-Fi打不开网页怎么查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">优先排查三处：先看固件是fw4还是fw3，对应内核模块与dnsmasq-full是否装齐；再查是否并发开启了其他代理插件抢占DNS和防火墙；最后打开内核日志看有无端口冲突、证书报错或规则缺失，配合电脑端DNS测试很快能定位。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>新版OpenWrt里找不到opkg命令或包名报错怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">部分较新的OpenWrt分支与衍生固件已逐步从opkg转向apk包管理器，且第三方编译源版本各不相同。遇到命令或包名缺失时，先核对固件发行说明与架构软件源是否一致，不要盲目照搬旧版安装命令，必要时对照仓库依赖清单。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Fake-IP下个别智能家居或公司VPN异常怎么修？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">多半是对应客户端不接受198.18占位地址或内置IP校验。无需关掉整个Fake-IP模式，把出错设备或相关域名加入Fake-IP Filter让它返回真实IP即可。若涉及特定办公软件或内网穿透，也可直接将该终端IP设为绕过代理。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么确认应该下载哪个架构的Mihomo内核？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通过SSH登录软路由执行uname -m查看底层架构最为准确：常见的x86_64对应amd64内核，aarch64对应arm64，armv7l对应armv7。下载amd64内核时还要额外留意处理器代际，老旧软路由CPU未必支持部分高阶指令集编译版本，若启动即报非法指令错误，换回通用兼容构建即可。上传放好后别忘了赋予可执行权限并在状态页核对实际版本号。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么绝不能把9090面板和代理端口映射到公网？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">管理面板与代理端口直接掌控分流策略和流量出口。若映射到公网IP且缺少强密钥，极易被自动化扫描器发现并滥用，轻则流量被盗刷、节点泄露，重则给内网带来风险。确有远程运维需求，应通过安全的内网组网方式访问。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>自动更新订阅会不会把我自己改的配置冲掉？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果直接修改下载到本地的YAML文件本体，下次自动更新确实会被覆盖。正确做法是在OpenClash“覆写设置”里统一管理DNS、端口、绕过列表与规则补充，既能自动同步新节点，又能长期留住本地定制参数。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>主路由装好后，电视和游戏机还要单独配置吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">主路由接管透明代理后，通过DHCP自动获取IP和DNS的设备通常无需再装软件。但主机检测NAT或联机语音对UDP与Fake-IP较敏感，若联机受限请确认开启了兼容UDP的运行模式，必要时把主机加入直连策略或过滤清单。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>不想动家人正用的主路由，怎样安全体验OpenClash？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">推荐旁路由方式：主路由继续负责拨号和DHCP，软路由关闭自身DHCP并作为普通设备接入局域网。试跑时仅把你自己的电脑或手机网关与DNS指向旁路由IP，确认网页、测速与国内小程序都稳定后，再决定是否推广到其他设备。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>OpenClash、PassWall和HomeProxy初学者选哪个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">三者各有侧重：习惯Clash系订阅和策略组生态选OpenClash更顺手；设备配置偏紧或喜欢表单直填，PassWall以及面向新版fw4设计的HomeProxy也值得比较。关键是同一时间只启用一套插件，选定顺手的一直维护即可。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/openwrt-passwall-vs-openclash" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">OpenClash与PassWall及HomeProxy对照</a>
+            <span class="text-xs text-[#6B6560] block mt-1">犹豫插件选型时，可按资源占用与fw4适配度横向对比。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/side-router-bypass-gateway-topology" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">旁路由单机试跑防断网方案</a>
+            <span class="text-xs text-[#6B6560] block mt-1">怕影响家人上网，推荐先用旁路由做单设备灰度测试。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-verge-rev-windows-quickstart" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows端Clash Verge Rev上手</a>
+            <span class="text-xs text-[#6B6560] block mt-1">先熟悉桌面端策略组语义，再写软路由覆写会更顺手。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台客户端与路由器指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">集中查阅手机、电脑与路由器的官方客户端指引入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/post-bufferbloat-aqm-cake" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">缓冲区膨胀与AQM/CAKE调优</a>
+            <span class="text-xs text-[#6B6560] block mt-1">带宽够却打游戏会议抖动时，优先排查缓冲区膨胀。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅导入与新手上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">首次接触订阅格式与概念的读者建议先读入门流程。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到订阅解析或连接异常时可对照这份清单逐项排查。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

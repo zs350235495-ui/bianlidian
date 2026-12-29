@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一站式代理故障诊断速查表与定位顺序</title>
+  <meta name="description" content="汇总15类高频代理故障现象，按检查层、验证命令与解决路径建立对照矩阵，附常见分水岭诊断动作及公开计价口径核验表，帮你迅速锁定根因。" />
+  <meta name="keywords" content="代理故障速查总表, 代理断网排查矩阵, 节点超时诊断, DNS异常排查命令, 终端代理环境变量, 线路计价口径核验" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/troubleshooting-decision-matrix" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="一站式代理故障诊断速查表与定位顺序" />
+  <meta property="og:description" content="汇总15类高频代理故障现象，按检查层、验证命令与解决路径建立对照矩阵，附常见分水岭诊断动作及公开计价口径核验表，帮你迅速锁定根因。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/troubleshooting-decision-matrix" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="一站式代理故障诊断速查表与定位顺序" />
+  <meta name="twitter:description" content="汇总15类高频代理故障现象，按检查层、验证命令与解决路径建立对照矩阵，附常见分水岭诊断动作及公开计价口径核验表，帮你迅速锁定根因。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/troubleshooting-decision-matrix#article",
+      "headline": "一站式代理故障诊断速查表：按现象快速定位根因与处理顺序",
+      "description": "汇总15类高频代理故障现象，按检查层、验证命令与解决路径建立对照矩阵，附常见分水岭诊断动作及公开计价口径核验表，帮你迅速锁定根因。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/troubleshooting-decision-matrix",
+      "keywords": "代理故障速查总表, 代理断网排查矩阵, 节点超时诊断, DNS异常排查命令, 终端代理环境变量, 线路计价口径核验",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/troubleshooting-decision-matrix#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "一站式代理故障诊断速查表：按现象快速定位根因与处理顺序",
+          "item": "https://jichangbianli.org/articles/troubleshooting-decision-matrix"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/troubleshooting-decision-matrix#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "15类故障记不住，真断网时第一眼先查哪三项？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先查三道高频关卡：一是关代理测国内站点确认宽带没断，二是看客户端流量额度、到期日和系统时间准不准，三是看日志首条报错属于拒绝连接、DNS失败还是超时。这三步能覆盖日常绝大多数突发断流。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ping 223.5.5.5通了，为什么代理节点还是全部超时？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ping通公共DNS只证明物理网卡与国内出口正常，没测到代理协议层。接下来立刻用手机蜂窝复测同一节点，同时排查系统时间、防火墙拦截、订阅到期以及所在宽带是否限制了对应出站端口。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "不会用命令行，不用验证命令也能排查吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。命令行只是更快拿到客观结果，图形界面同样能做：用无痕窗口测直连，在客户端单点测速替代curl，切换手机流量对照网络，再打开日志面板看报错词。熟练后记住两三条命令会更省事。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "公司VPN和个人代理同时开着总互相踢掉怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "两条隧道抢默认路由必然冲突。尽量别双开TUN虚拟网卡；确实需要协同办公时，确认办公VPN接管范围，结束内网工作后及时退出并检查系统代理恢复情况，切忌叠开两层全局模式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "设好了终端代理环境变量，为何ping还是直连不走代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为ping底层使用的是ICMP协议，而HTTP_PROXY、HTTPS_PROXY这类环境变量只对支持HTTP或SOCKS代理协议的应用层工具（如curl、git、npm）生效。想要验证终端是否真正走通了代理出口，请改用curl访问常规测试接口，或者直接观察代理客户端的实时连接日志有没有命中请求。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "重启电脑能治好很多断流，背后通常掩盖了什么问题？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "重启强行清掉了卡死进程、旧DNS缓存、异常路由与被占端口。若隔一两天就得靠重启，说明有长期冲突源：例如核心退出未还原代理、双软件抢端口或TUN与安全工具不兼容，值得按总表查根因。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "浏览器上网正常，但更新订阅总是报错为什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "订阅域名和常用站点可达路径不同，也可能误命中失效节点或错误规则。先确认链接是否过期变更，然后在客户端尝试切换直连拉取与代理拉取两种方式交叉测试，并留意订阅链接安全。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "计价核验表为何专门注出极连云和快狸快狸的折算差异？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "部分档位存在独立定价或年付特惠，不能默认标称8折就每档都严格乘0.8。极连云680GB档参考价¥62.00较¥62.40低-¥0.40；快狸快狸年付省心包¥68.00/年折合原价¥98.00的69.39%。列出实算比例提醒逐档核对，全部待官网核验。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "表里的公开参考价与官网实际结算金额不同怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "整理表总存在时间差，商家随时可能调整流量、优惠码范围或结算价。文中全部价格均标注待官网核验，仅供了解定位跨度参考。下单前以官网结算页实收为准，并优先小额月付试水。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "排查确认原线路晚高峰抖动，有必要直接买高价年付吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全没必要一步到位买高价年付。更稳妥的做法是按自己的真实月度流量（例如100GB到150GB左右）挑一两家支持小额月付试错的候选方案，用完整一个月实测常用晚高峰表现、延迟抖动和工单响应速度。只有经过真实周期验证满意后，再考虑升级档位或换更长周期。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">故障诊断总表</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">一站式代理故障诊断速查表：按现象快速定位根因与处理顺序</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">遇到断网最怕东一榔头西一棒子：刚改完DNS又重装软件，最后发现只是系统时间慢了一小时。把十五类高频报错摊成“现象→检查层→验证命令→解决路径”矩阵，顺层排查五分钟内就能锁根因。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      <p class="mb-6 rounded-xl bg-amber-50/80 border border-amber-200 px-4 py-2.5 text-xs text-amber-900 leading-5">数据口径提示：文中涉及的品牌套餐与价格源自站内既有历史记录，外部实时售价与在售状态<strong>待官网核验</strong>，下单前请以服务商结算页为准。</p>
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>严格从底层往顶层查：物理直连 → 系统基线 → 入站端口 → DNS分流 → 远端节点。</li>
+          <li>十五类症状各自对应一条验证命令，拿客观输出比盲目重启高效得多。</li>
+          <li>区分本机干扰与远端波动，最快方式是跨设备并用手机蜂窝交叉对比。</li>
+          <li>浏览器与终端走不同代理机制，命令行单挂优先查环境变量与监听端口。</li>
+          <li>仅在确认长期线路波动时评估备用方案；文中价格均标注待官网核验。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">先定层再动手：为什么从物理网络查到应用层最省时间</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>物理与直连层：网卡是否拿到IP，退代理后国内站点能否秒开。</li><li>系统基线层：时间是否准确、系统代理或TUN是否接管、有无其他VPN抢权。</li><li>入站与终端层：核心进程是否在线、Mixed Port与环境变量是否一致。</li><li>DNS与分流层：域名能否正常解析、规则有没有错送直连或代理。</li><li>远端节点层：订阅与流量是否够用、单点还是全员超时、协议是否兼容。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">切忌同时改DNS、切模式又换节点。改一项跑一次验证命令，看输出有没有变化，就算未立即修好也清楚排除了哪一层。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">十五类高频故障全景对照：检查层、验证命令与处理路径</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>命令中的7890请替换为客户端设置页显示的真实Mixed Port。</li><li>提示本地端口拒绝连接时，优先回头查第二、三层。</li><li>多地区节点返回一致远端超时，再查第五层账号、额度与线路。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">15类高频代理故障「现象→检查层→验证命令→解决路径」矩阵</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">故障现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">检查层</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">验证命令</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">解决路径</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">1. 国内外全部打不开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">物理直连层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ping -n 3 223.5.5.5</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">退代理测直连，查光猫与DHCP</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">2. 亮着图标网页转圈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基线与入站层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">curl -v http://127.0.0.1:7890</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确认核心运行且端口一致</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">3. 全节点集体Timeout</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">远端与网络层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机蜂窝复测同一节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查到期流量、时钟与宽带拦截</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">4. 单节点超时其余正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">远端节点层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端单节点延迟测试</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">换同区备用节点并更新订阅</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">5. 提示DNS解析失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS分流层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">nslookup example.com 223.5.5.5</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">修复引导DNS并清缓存重试</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">6. 国内App变慢打不开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分流规则层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">看日志中的规则命中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">把误代理域名或进程放回直连</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">7. 浏览器通Git/curl拒绝</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">环境变量层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">echo $env:HTTP_PROXY</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">修正旧端口或清失效代理变量</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">8. npm或pip装包超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">环境变量层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">npm config get proxy</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">统一代理设置，镜像域走直连</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">9. 证书报错不安全</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统基线层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">date核对时间时区</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启自动校时，查认证门户</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">10. 订阅更新失败报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网络订阅层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">curl -I 订阅域名根地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换节点拉取，核查是否过期</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">11. 开TUN后整机断网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基线路由层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ipconfig或ip route</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">停冲突VPN，重启TUN核查MTU</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">12. 端口被占用启动失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地入站层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">netstat -ano或lsof -i :7890</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">结束残余进程或修改Mixed Port</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">13. Google/CF持续验证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">出口会话层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无痕与常规窗口对比</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固定非热门节点，禁尝试绕过</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">14. iPhone息屏反复重连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">移动端策略层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查分析数据JetsamEvent</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关低数据与Wi-Fi助理，精简规则</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">15. 晚高峰4K频繁缓冲</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">线路负载层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚20至23点记录抖动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避开默认热门点或评估新线路</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">本地环境干扰还是远端节点异常：四个五秒分水岭动作</h2>
+        <div class="space-y-3">
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>1. 退代理测直连：访问国内门户仍失败 → 先修宽带或路由器。
+2. 手机蜂窝复测同节点：手机顺畅 → 锁定电脑本机或家中局域网干扰。
+3. 换备用地区并清DNS缓存：瞬间恢复 → 问题在原节点或旧缓存。
+4. 登录面板查状态：核对剩余流量、到期时间与维护公告。</code></pre>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">遇到命令行、订阅与分流叠加报错时的协同定位策略</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>统一端口口径：核对HTTP_PROXY、HTTPS_PROXY、ALL_PROXY与Git配置，清掉旧端口。</li><li>补齐绕过列表：把localhost、127.0.0.1及内网网段写进NO_PROXY。</li><li>守住订阅安全：更新报错时先测订阅域名可达性，勿把链接交给不可信第三方转换。</li><li>收拢规则优先级：别同时把同一软件塞进直连列表又用系统代理强接管。</li></ol>
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">系统代理轻量省心，只管尊重系统设置的软件；TUN能兜底终端与游戏，但易与办公VPN或安全工具冲突。仅终端连不上时，先配环境变量通常更干净。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">候选线路公开计价口径与非均匀折扣核验表（均待官网核验）</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">品牌</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">线路口径</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优惠码与标注</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">参考起价（待官网核验）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核验提醒</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">环球梯</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T0全IPLC/BGP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HQ66（7折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">100GB ¥14.70（原¥21.00）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">260GB ¥28.00 / 520GB ¥50.40</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大佬云</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T0.5纯IPLC</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">dly88（7折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">80GB ¥12.60（原¥18.00）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">200GB ¥24.50 / 500GB ¥45.50</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">榴莲云</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T1 IEPL+BGP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ll88（7折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">120GB ¥10.50（原¥15.00）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">320GB ¥21.00 / 750GB ¥42.00</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">云界线</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T0.5全IPLC</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">yjx888（7折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">150GB ¥15.40；年付¥67.20</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">年付60GB/月均¥5.60</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">闪电鼠</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T1 IEPL x1</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sds88（7折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">120GB ¥14.00；年付¥50.40</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">年付50GB/月均¥4.20</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">神行加速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T0.5全IPLC</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sx0077（7折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">120GB ¥15.40；年付¥67.20</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">年付60GB/月均¥5.60</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可信云</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T1 BGP+IPLC</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">kxy80（8折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">100GB ¥16.80（原¥21.00）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">限8台设备；600GB ¥57.60</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">速界</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T1内网传输</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sujie888（非7折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">120GB ¥18.00（原¥22.00）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">三档折比81.82%至77.27%</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">快狸快狸</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T1.5 IEPL轻量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">kl888（8折/年付）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">80GB ¥12.00；年付¥68.00</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">限5台；年付原¥98折合69.39%</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">边缘节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T0.5 Anycast</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">xk808（非7折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">120GB ¥19.00（原¥25.00）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">非统一7折专属优惠</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极连云</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T1定制智能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">JLY888（8折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">120GB ¥16.00；680GB ¥62.00</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">680GB原¥78，较8折低-¥0.40</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">光年梯</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">T0.5全光纤IPLC</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">GNT80（8折）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">100GB ¥18.40（原¥23.00）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">250GB ¥36.80 / 600GB ¥70.40</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">何时该考虑更换备用线路：候选方案计价参数与核验提醒</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>极连云（JLY888，标称8折）：重度档「极连尊享包」680GB/月原价¥78.00、参考价¥62.00（待官网核验），比标准8折¥62.40再减-¥0.40。</li><li>快狸快狸（kl888，8折/年付特惠）：「年付省心包」80GB/月原价¥98.00、参考价¥68.00/年（均¥5.67/月，待官网核验），折合原价69.39%非标准8折。</li><li>速界（sujie888）与边缘节点（xk808）：属非7折专属优惠，各档折比不同（待官网核验）。</li><li>无公开统一优惠码三家：云图机场（100GB/月原价¥18.00、参考¥15.00，限3台设备）、鲲鹏加速（110GB/月原价¥20.00、参考¥16.00）、瞬云（100GB/月原价¥19.00、参考¥15.00，限6台设备），具体活动请以官网结算为准（待官网核验）。</li></ul>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/connected-but-no-internet-checklist" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">连上打不开网页7步清单</a>、<a href="/articles/all-nodes-timeout-diagnosis" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全部节点Timeout排查</a>、<a href="/articles/terminal-git-npm-proxy-env-setup" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">终端与Git/npm代理配置</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错与安全问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>15类故障记不住，真断网时第一眼先查哪三项？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先查三道高频关卡：一是关代理测国内站点确认宽带没断，二是看客户端流量额度、到期日和系统时间准不准，三是看日志首条报错属于拒绝连接、DNS失败还是超时。这三步能覆盖日常绝大多数突发断流。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>ping 223.5.5.5通了，为什么代理节点还是全部超时？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">ping通公共DNS只证明物理网卡与国内出口正常，没测到代理协议层。接下来立刻用手机蜂窝复测同一节点，同时排查系统时间、防火墙拦截、订阅到期以及所在宽带是否限制了对应出站端口。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>不会用命令行，不用验证命令也能排查吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">可以。命令行只是更快拿到客观结果，图形界面同样能做：用无痕窗口测直连，在客户端单点测速替代curl，切换手机流量对照网络，再打开日志面板看报错词。熟练后记住两三条命令会更省事。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>公司VPN和个人代理同时开着总互相踢掉怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">两条隧道抢默认路由必然冲突。尽量别双开TUN虚拟网卡；确实需要协同办公时，确认办公VPN接管范围，结束内网工作后及时退出并检查系统代理恢复情况，切忌叠开两层全局模式。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>设好了终端代理环境变量，为何ping还是直连不走代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为ping底层使用的是ICMP协议，而HTTP_PROXY、HTTPS_PROXY这类环境变量只对支持HTTP或SOCKS代理协议的应用层工具（如curl、git、npm）生效。想要验证终端是否真正走通了代理出口，请改用curl访问常规测试接口，或者直接观察代理客户端的实时连接日志有没有命中请求。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>重启电脑能治好很多断流，背后通常掩盖了什么问题？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">重启强行清掉了卡死进程、旧DNS缓存、异常路由与被占端口。若隔一两天就得靠重启，说明有长期冲突源：例如核心退出未还原代理、双软件抢端口或TUN与安全工具不兼容，值得按总表查根因。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>浏览器上网正常，但更新订阅总是报错为什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">订阅域名和常用站点可达路径不同，也可能误命中失效节点或错误规则。先确认链接是否过期变更，然后在客户端尝试切换直连拉取与代理拉取两种方式交叉测试，并留意订阅链接安全。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>计价核验表为何专门注出极连云和快狸快狸的折算差异？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">部分档位存在独立定价或年付特惠，不能默认标称8折就每档都严格乘0.8。极连云680GB档参考价¥62.00较¥62.40低-¥0.40；快狸快狸年付省心包¥68.00/年折合原价¥98.00的69.39%。列出实算比例提醒逐档核对，全部待官网核验。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>表里的公开参考价与官网实际结算金额不同怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">整理表总存在时间差，商家随时可能调整流量、优惠码范围或结算价。文中全部价格均标注待官网核验，仅供了解定位跨度参考。下单前以官网结算页实收为准，并优先小额月付试水。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>排查确认原线路晚高峰抖动，有必要直接买高价年付吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全没必要一步到位买高价年付。更稳妥的做法是按自己的真实月度流量（例如100GB到150GB左右）挑一两家支持小额月付试错的候选方案，用完整一个月实测常用晚高峰表现、延迟抖动和工单响应速度。只有经过真实周期验证满意后，再考虑升级档位或换更长周期。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/connected-but-no-internet-checklist" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">连上打不开网页7步清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对应总表第2类症状，展开7步现场打勾排查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/all-nodes-timeout-diagnosis" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全部节点Timeout排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">全员超时时迅速区分本地断网、过期与服务波动。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/terminal-git-npm-proxy-env-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">终端与Git/npm代理配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">涵盖PowerShell、Bash、Git与npm变量设与清。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总计费争议、协议兼容与安全自检问答。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subconverter-self-hosted-subscription-security-guide-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Subconverter订阅安全</a>
+            <span class="text-xs text-[#6B6560] block mt-1">更新或转换订阅前先掌握链接保密要点。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">晚高峰与延迟评估法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">连通恢复后用客观抖动与晚高峰指标对比线路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">未建立干净基线时回到新手步骤重新理顺设置。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

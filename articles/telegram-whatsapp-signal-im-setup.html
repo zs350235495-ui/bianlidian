@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegram、WhatsApp与Signal消息收发延迟怎么排查：媒体分流与系统后台推送全解</title>
+  <meta name="description" content="系统拆解Telegram、WhatsApp与Signal文字能秒收但图片视频一直转圈、语音通话有铃声却听不见声音，以及手机锁屏后收不到新消息提醒的深层原因，涵盖数据中心网段分流、苹果APNs与安卓FCM推送通道及系统省电保活的实操排查顺序。" />
+  <meta name="keywords" content="Telegram收不到消息, WhatsApp图片加载慢, Signal推送延迟, Telegram DC分流, APNs FCM推送" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/telegram-whatsapp-signal-im-setup" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Telegram、WhatsApp与Signal消息收发延迟怎么排查：媒体分流与系统后台推送全解" />
+  <meta property="og:description" content="系统拆解Telegram、WhatsApp与Signal文字能秒收但图片视频一直转圈、语音通话有铃声却听不见声音，以及手机锁屏后收不到新消息提醒的深层原因，涵盖数据中心网段分流、苹果APNs与安卓FCM推送通道及系统省电保活的实操排查顺序。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/telegram-whatsapp-signal-im-setup" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Telegram、WhatsApp与Signal消息收发延迟怎么排查：媒体分流与系统后台推送全解" />
+  <meta name="twitter:description" content="系统拆解Telegram、WhatsApp与Signal文字能秒收但图片视频一直转圈、语音通话有铃声却听不见声音，以及手机锁屏后收不到新消息提醒的深层原因，涵盖数据中心网段分流、苹果APNs与安卓FCM推送通道及系统省电保活的实操排查顺序。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/telegram-whatsapp-signal-im-setup#article",
+      "headline": "Telegram、WhatsApp与Signal消息延迟排查：媒体分流与后台推送机制",
+      "description": "系统拆解Telegram、WhatsApp与Signal文字能秒收但图片视频一直转圈、语音通话有铃声却听不见声音，以及手机锁屏后收不到新消息提醒的深层原因，涵盖数据中心网段分流、苹果APNs与安卓FCM推送通道及系统省电保活的实操排查顺序。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/telegram-whatsapp-signal-im-setup",
+      "keywords": "Telegram收不到消息, WhatsApp图片加载慢, Signal推送延迟, Telegram DC分流, APNs FCM推送",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/telegram-whatsapp-signal-im-setup#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "高频应用场景实操",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Telegram、WhatsApp与Signal消息延迟排查：媒体分流与后台推送机制",
+          "item": "https://jichangbianli.org/articles/telegram-whatsapp-signal-im-setup"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/telegram-whatsapp-signal-im-setup#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么 Telegram 网页版能正常收发，手机客户端却一直卡在连接中？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "网页版只走标准浏览器域名与系统代理，而手机客户端在大量场景下直接向内置数据中心 IP 段建立长连接。如果你的分流规则没有包含这些纯 IP CIDR 段，或者客户端内部误填了旧代理端口，就会出现网页畅通但客户端始终连不上的情况。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Telegram 的视频加载速度很慢，是不是一定要选带宽最大的节点？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定。影响视频起播与拖动体验的关键除了带宽上限，还包括你所在节点与该频道媒体所在数据中心之间的往返延迟和丢包率。通常选择一个与目标 DC 地理距离更近、晚高峰抖动更低且连接数不过载的线路，实际缓冲体验会比单纯追求峰值数字更顺滑。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "安卓手机锁屏后总是收不到 WhatsApp 和 Telegram 通知怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先确认是系统没唤醒还是应用没网。检查系统电池管理里是否把代理客户端和聊天软件放进了深度省电冻结名单，同时排查 FCM 谷歌推送通道是否能够维持长连接。给相关应用锁定后台运行并关闭 WLAN 休眠断网选项后，通知到达率通常会明显改善。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "iPhone 上开启代理后，APNs 苹果推送需要走代理还是直连？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数情况下建议让苹果系统推送通道保持直连，这样既能减少一层转发带来的延迟与掉线风险，也更省电。只有当你所处的特殊局域网防火墙明显拦截了苹果推送端口，导致关闭代理也收不到任何系统通知时，才考虑把对应域名单独纳入稳定线路测试。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "WhatsApp 语音通话能拨通，但接听后很快断开或听不到对方声音是什么原因？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这类问题九成出在 UDP 传输上。端到端语音通话依赖 UDP 实现低延迟实时传输，如果当前节点不支持 UDP 转发、代理软件关闭了 UDP 开关，或者自动测速策略在通话中途悄悄切换了出口节点，就会直接出现振铃正常但无声或瞬间中断。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Signal 提示注册失败或无法连接服务器，和系统时间有关吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "关系非常大。即时通讯普遍使用严格的 TLS 证书验证与加密会话时间戳，若手机或电脑的系统时钟比真实网络时间快或慢了几分钟，握手就会被直接拒绝。排查连接异常时，把系统日期与时间切换为自动网络同步是一个很容易被忽略但十分有效的动作。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "能不能在代理客户端里把聊天软件放到“自动最低延迟”分组里？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不太建议把即时通讯放进切换过于激进的自动测速组。因为测速脚本哪怕检测到几毫秒波动就切换出口节点，都会迫使长连接重新握手，正在发送的大附件或语音通话也会因此卡顿甚至断线。为 IM 单独准备一个稳定固定的备用切换组体验更好。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用 Wi-Fi 时图片加载慢，切到手机 4G 或 5G 就立刻正常了，问题在哪？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这种鲜明对比通常说明根源在本地路由器或宽带环境，比如路由器上开了老旧的 DNS 劫持规则、IPv6 配置不完整导致连接反复超时回退，或者公司与校园网防火墙拦截了相关端口。可以试着重启路由并暂时关闭不稳定的 IPv6 分配进行对照验证。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "群聊里的外链预览图和贴纸总是加载不出来，但别人发的文字正常，怎么修？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "聊天正文和外部网页缩略图、贴纸包往往走不同的服务器域名。如果规则库里漏掉了缩略图或表情包相关子域，或者这些域名被误判为直连，就会只裂图不影响文字。更新到较新的主流分流规则集，并在连接日志里查看失败请求的域名归属即可定位。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "给海外 IM 配置代理会影响本地微信或国内短信的收发速度吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要使用正确的规则分流模式而不是把所有流量强行送出境，本地即时通讯和国内服务都会继续走直连线路，几乎不会受到影响。如果出现本地聊天软件也跟着变慢，应立刻检查是不是误开了全局转发，或者本地 DNS 被统一改写到了海外服务器。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>高频应用场景实操</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">海外IM排查</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-teal-50 text-teal-800 border-teal-200">
+          <span>高频应用场景实操</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Telegram、WhatsApp与Signal消息延迟排查：媒体分流与后台推送机制</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">文字消息弹得飞快，一旦点开大图或短视频就无限转圈；锁屏十来分钟，非得解锁点进软件才一股脑刷出未读。海外即时通讯的诡异表现，通常源于信令通道、媒体服务器与系统推送机制走了完全不同的网络路径。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>即时通讯把文本信令、大体积媒体和语音通话拆到不同端点，只覆盖域名规则往往会漏掉纯 IP 段连接。</li>
+          <li>锁屏收不到通知多半卡在系统推送通道（APNs 或 FCM）或手机厂商的后台冻结策略，未必是代理节点本身断了。</li>
+          <li>Telegram 的数据中心按账号归属分布在不同地区，节点地理位置与目标 DC 越近，图片视频起播越干脆。</li>
+          <li>Signal 和 WhatsApp 端到端加密通话高度依赖 UDP 连通性，代理端关闭 UDP 转发会导致振铃却听不到声音。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">拆解三层流量：为什么文字秒到而图片视频转圈</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>文本信令包体积很小，对短时丢包有一定容忍度，哪怕线路略有抖动也能断续同步。</li><li>图片、贴纸与高清视频需要持续高吞吐，若被分配到拥挤或跨洋绕远的数据中心，加载圈会转个不停。</li><li>群组预览图和外链卡片由独立域名或客户端本地抓取，遇到规则冲突时会单独裂图。</li><li>语音与视频通话依赖 UDP 打洞或中继，纯 TCP 节点或禁用 UDP 的策略极易引发单向无声。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">Telegram 数据中心就近原则与客户端内建设置</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先在客户端里判断自己常看频道与常用账号所在的大致 DC 区域，优先把 Telegram 策略组固定到地理相近的低丢包地区。</li><li>关闭非必要的“自动下载大型视频”开关，在移动网络或晚高峰时段改成手动点击缓冲，既省流量也避免队列阻塞。</li><li>如果使用桌面端或局域网分流，确认客户端自身的内置代理选项没有残留旧端口或失效地址，以免与系统虚拟网卡双重转发。</li><li>遭遇频繁“正在更新”提示时，检查本地系统时间是否与网络标准时间偏差过大，时间漂移会导致加密握手被拒。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">你无法手动把自己的老账号迁往另一个数据中心，但浏览别人的公共频道时，视频实际来自对方账号所在的 DC。因此一个兼顾亚洲与欧美互联质量良好的主力出口，通常比盲目频繁切换节点更省心。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">什么时候需要给 Telegram 单独开分流策略组</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">三大海外即时通讯软件的流量特征与分流重点</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">应用名称</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型连接方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">媒体加载瓶颈点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">音视频通话依赖</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐策略组原则</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Telegram</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直连多组数据中心 IP 段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">媒体归属 DC 与节点距离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 转发与低抖动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">补全 IP CIDR，固定低延迟邻近区</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WhatsApp</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名信令与加密媒体子域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">静态存储域名未同组转发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 稳定性优先</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主域与媒体域统一，禁用频繁热切</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Signal</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高安全 TLS 信令与附件域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">附件域与手机端关联状态</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 与严格系统时间</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保持单出口稳定，同步校准系统时间</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">iOS 推送 (APNs)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">苹果系统级常驻长连接</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不承载大媒体，仅唤醒通知</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常直连更稳，勿塞入高波动节点</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Android 推送 (FCM)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">谷歌服务长连接通道</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">心跳超时与系统杀后台</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合客户端后台保活与正确分流</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">仅按域名关键词配置规则极易遗漏 Telegram 的纯 IP 连接，建议直接采用维护良好的规则集。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">WhatsApp 与 Signal：端到端加密附件与通话要点</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>检查客户端策略是否开启 UDP 转发，这是确保 WhatsApp 与 Signal 双向语音通话不断线的底层前提。</li><li>留意加密通话时的出口变更：若自动测速脚本在通话途中热切换节点，正在进行的话音连接会立刻掉线重连。</li><li>WhatsApp 定期执行云端聊天备份时，数据会流向 Google Drive 或 iCloud 域名，不应与实时消息混淆排查。</li><li>若在公司 Wi-Fi 下 Signal 无法连接但蜂窝数据正常，说明办公防火墙拦截了相关域名或长连接端口。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">锁屏收不到通知：iOS APNs 与 Android FCM 机制</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">不要既给聊天软件开了代理、又把代理客户端和聊天软件同时放进系统的深度休眠名单。排查安卓推送延迟时，建议在系统电池优化里将代理核心设为无限制后台运行，并关闭不必要的 WLAN 休眠断开选项。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">区分“系统没推送”还是“App 没拉到正文”</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见消息与媒体故障现象对应排查路径</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">具体故障现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最可能触发环节</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先检查项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">有效缓解动作</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见误操作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">文字秒收但图片转圈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">媒体服务器或 DC 路径拥堵</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日志中媒体请求命中的节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改用邻近地区低丢包固定节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">反复重启手机或清空聊天缓存</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">锁屏无通知，解锁才刷出</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">APNs/FCM 推送或杀后台</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电池优化与推送连接状态</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">放开后台限制并检查推送通道</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">频繁在客户端内切换全局模式</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">顶部一直显示连接中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP 段漏分流或端口残留</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则集与客户端内置代理设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">补齐 IP 规则并清理旧代理端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">只靠网页测速判断 IM 是否连通</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通话能响铃但彼此无声</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 被禁用或 NAT 受限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点与客户端 UDP 开关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换支持完整 UDP 的节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误以为下载带宽不够一直升级套餐</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">桌面端收发明显慢于手机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统休眠或双重代理冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统时间与浏览器/桌面代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关掉多余内置代理并校准时间</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在同一台电脑开两个代理核心</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">出现故障时先看实时连接日志确认流量走向，往往比盲目更换节点节约大量排查时间。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">三分钟顺序排查法与规则精简建议</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>切换测试环境：先关掉 Wi-Fi 用蜂窝网络试发一张小图，迅速排除路由器 DNS 或办公防火墙干扰。</li><li>检查连接日志：在代理客户端实时日志里过滤对应应用或 IP 段，确认流量确实命中预期策略组而非直连或黑洞。</li><li>验证协议能力：给策略组选一个明确支持 UDP 且平时晚高峰抖动较低的固定节点，不要用激进的秒切自动测速组。</li><li>排查系统权限：核对通知权限、后台应用刷新、电池优化白名单以及系统自动校准时间开关。</li><li>更新并精简规则：及时拉取最新规则集补齐 IP CIDR 段，删掉重复或自相矛盾的个人自定义直连规则。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/overseas-study-lms-journal-access" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">海外高校Canvas、Zoom与IEEE/Google Scholar访问方案：校园内网兼容性</a>、<a href="/articles/tiktok-instagram-youtube-creator-ops" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">YouTube、Instagram与TikTok创作者上传优化：上行带宽与账号环境一致性</a>、<a href="/articles/macos-apple-silicon-rosetta-proxy" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">M1/M2/M3/M4芯片Mac选代理客户端：原生ARM64内核与能耗差异</a>。实际部署或排查阶段也可延伸参考 <a href="/blog" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">便利店日志：协议原理、套餐精算与排查笔记专栏</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-teal-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么 Telegram 网页版能正常收发，手机客户端却一直卡在连接中？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">网页版只走标准浏览器域名与系统代理，而手机客户端在大量场景下直接向内置数据中心 IP 段建立长连接。如果你的分流规则没有包含这些纯 IP CIDR 段，或者客户端内部误填了旧代理端口，就会出现网页畅通但客户端始终连不上的情况。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Telegram 的视频加载速度很慢，是不是一定要选带宽最大的节点？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定。影响视频起播与拖动体验的关键除了带宽上限，还包括你所在节点与该频道媒体所在数据中心之间的往返延迟和丢包率。通常选择一个与目标 DC 地理距离更近、晚高峰抖动更低且连接数不过载的线路，实际缓冲体验会比单纯追求峰值数字更顺滑。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>安卓手机锁屏后总是收不到 WhatsApp 和 Telegram 通知怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先确认是系统没唤醒还是应用没网。检查系统电池管理里是否把代理客户端和聊天软件放进了深度省电冻结名单，同时排查 FCM 谷歌推送通道是否能够维持长连接。给相关应用锁定后台运行并关闭 WLAN 休眠断网选项后，通知到达率通常会明显改善。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>iPhone 上开启代理后，APNs 苹果推送需要走代理还是直连？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数情况下建议让苹果系统推送通道保持直连，这样既能减少一层转发带来的延迟与掉线风险，也更省电。只有当你所处的特殊局域网防火墙明显拦截了苹果推送端口，导致关闭代理也收不到任何系统通知时，才考虑把对应域名单独纳入稳定线路测试。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>WhatsApp 语音通话能拨通，但接听后很快断开或听不到对方声音是什么原因？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这类问题九成出在 UDP 传输上。端到端语音通话依赖 UDP 实现低延迟实时传输，如果当前节点不支持 UDP 转发、代理软件关闭了 UDP 开关，或者自动测速策略在通话中途悄悄切换了出口节点，就会直接出现振铃正常但无声或瞬间中断。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Signal 提示注册失败或无法连接服务器，和系统时间有关吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">关系非常大。即时通讯普遍使用严格的 TLS 证书验证与加密会话时间戳，若手机或电脑的系统时钟比真实网络时间快或慢了几分钟，握手就会被直接拒绝。排查连接异常时，把系统日期与时间切换为自动网络同步是一个很容易被忽略但十分有效的动作。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>能不能在代理客户端里把聊天软件放到“自动最低延迟”分组里？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不太建议把即时通讯放进切换过于激进的自动测速组。因为测速脚本哪怕检测到几毫秒波动就切换出口节点，都会迫使长连接重新握手，正在发送的大附件或语音通话也会因此卡顿甚至断线。为 IM 单独准备一个稳定固定的备用切换组体验更好。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用 Wi-Fi 时图片加载慢，切到手机 4G 或 5G 就立刻正常了，问题在哪？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这种鲜明对比通常说明根源在本地路由器或宽带环境，比如路由器上开了老旧的 DNS 劫持规则、IPv6 配置不完整导致连接反复超时回退，或者公司与校园网防火墙拦截了相关端口。可以试着重启路由并暂时关闭不稳定的 IPv6 分配进行对照验证。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>群聊里的外链预览图和贴纸总是加载不出来，但别人发的文字正常，怎么修？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">聊天正文和外部网页缩略图、贴纸包往往走不同的服务器域名。如果规则库里漏掉了缩略图或表情包相关子域，或者这些域名被误判为直连，就会只裂图不影响文字。更新到较新的主流分流规则集，并在连接日志里查看失败请求的域名归属即可定位。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>给海外 IM 配置代理会影响本地微信或国内短信的收发速度吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要使用正确的规则分流模式而不是把所有流量强行送出境，本地即时通讯和国内服务都会继续走直连线路，几乎不会受到影响。如果出现本地聊天软件也跟着变慢，应立刻检查是不是误开了全局转发，或者本地 DNS 被统一改写到了海外服务器。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/overseas-study-lms-journal-access" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">海外高校Canvas、Zoom与IEEE/Google Scholar访问方案：校园内网兼容性</a>
+            <span class="text-xs text-[#6B6560] block mt-1">留学生除了 IM 沟通小组作业，还会遇到校园网与会议软件的路由冲突问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tiktok-instagram-youtube-creator-ops" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">YouTube、Instagram与TikTok创作者上传优化：上行带宽与账号环境一致性</a>
+            <span class="text-xs text-[#6B6560] block mt-1">创作者日常需要用 IM 对接品牌与粉丝，同时也可关注上传带宽与账号环境一致性。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/macos-apple-silicon-rosetta-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">M1/M2/M3/M4芯片Mac选代理客户端：原生ARM64内核与能耗差异</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在苹果芯片 Mac 上同时挂着桌面版聊天软件和代理核心，原生内核更省电静音。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志：协议原理、套餐精算与排查笔记专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想把 IP CIDR 规则、UDP 转发和 DNS 分流机制弄透彻，可以接着逛便利店日志。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mobile-battery-keepalive-airport-ladder-recommendations-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">手机移动端省电保活配置与推荐指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">安卓与 iOS 后台推送掉线频繁时，直接按这份省电保活指引核对系统开关。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">语音通话与媒体起播看重抖动与丢包，测速时别只盯着峰值下载数字。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜：Windows/macOS/iOS/Android/路由器客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">各平台客户端开启 UDP 转发与分流策略组的入口差异，可查阅设备专柜。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ai-chatgpt-claude-gemini-node-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">ChatGPT、Claude与Gemini稳定访问指南：地区支持、IP纯净度与防风控</a>
+            <span class="text-xs text-[#6B6560] block mt-1">用海外通讯工具搭配 AI 助手办公时，注意两者地区支持与出口稳定性要求。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

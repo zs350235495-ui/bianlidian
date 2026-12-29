@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>加密DNS协议怎么选：DoH、DoT与DoQ端口延迟和防污染效果全面对照</title>
+  <meta name="description" content="深入拆解传统明文域名解析被抢答污染与本地劫持的底层原因，横向对比三种主流加密域名解析方案的默认端口特征、队头阻塞行为、移动网络切换延迟、穿透受限防火墙能力，并附上主流客户端配置格式与避免国内外解析错乱的实用排障步骤。" />
+  <meta name="keywords" content="DoH DoT DoQ区别, 加密DNS选型, DNS防污染, 引导DNS配置, DoH配置格式" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/dns-doh-dot-doq-comparison" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="加密DNS协议怎么选：DoH、DoT与DoQ端口延迟和防污染效果全面对照" />
+  <meta property="og:description" content="深入拆解传统明文域名解析被抢答污染与本地劫持的底层原因，横向对比三种主流加密域名解析方案的默认端口特征、队头阻塞行为、移动网络切换延迟、穿透受限防火墙能力，并附上主流客户端配置格式与避免国内外解析错乱的实用排障步骤。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/dns-doh-dot-doq-comparison" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="加密DNS协议怎么选：DoH、DoT与DoQ端口延迟和防污染效果全面对照" />
+  <meta name="twitter:description" content="深入拆解传统明文域名解析被抢答污染与本地劫持的底层原因，横向对比三种主流加密域名解析方案的默认端口特征、队头阻塞行为、移动网络切换延迟、穿透受限防火墙能力，并附上主流客户端配置格式与避免国内外解析错乱的实用排障步骤。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/dns-doh-dot-doq-comparison#article",
+      "headline": "DoH、DoT与DoQ加密DNS怎么选：端口、延迟与防污染效果对照",
+      "description": "深入拆解传统明文域名解析被抢答污染与本地劫持的底层原因，横向对比三种主流加密域名解析方案的默认端口特征、队头阻塞行为、移动网络切换延迟、穿透受限防火墙能力，并附上主流客户端配置格式与避免国内外解析错乱的实用排障步骤。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/dns-doh-dot-doq-comparison",
+      "keywords": "DoH DoT DoQ区别, 加密DNS选型, DNS防污染, 引导DNS配置, DoH配置格式",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/dns-doh-dot-doq-comparison#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "DoH、DoT与DoQ加密DNS怎么选：端口、延迟与防污染效果对照",
+          "item": "https://jichangbianli.org/articles/dns-doh-dot-doq-comparison"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/dns-doh-dot-doq-comparison#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "用了 DoH 或 DoT 以后，是不是就没有必要开代理了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "并不是。加密 DNS 解决的是“域名翻译成 IP 地址”这一步被窃听或返回假地址的问题；如果你拿到了目标网站的真实 IP 之后，本地网络到那个 IP 之间本身无法直连或丢包严重，浏览器依然打不开网页。简单说，加密 DNS 管的是“查对门牌号”，代理管的是“把你安全送到那个门牌号”。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "DoH 和 DoT 在防劫持和隐私保护上，谁更安全？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "两者在密码学防窃听与防篡改能力上是同一水准，只要验证了合法 TLS 证书，中间链路都看不到你具体查询了哪个域名，也无法伪造应答。差别主要在于元数据与封锁面：DoT 走独立 853 端口，网络管理员一眼就能看出你在用加密 DNS 并可选择阻断；DoH 隐藏在普通 443 端口 HTTPS 流量中，更不易被针对性拦截。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我填了 DoQ 地址后客户端日志一直报 timeout 或 handshake failed？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先排查三个高频原因：第一，你所在的校园网、公司内网或运营商出口是否拦截、限速了 UDP 853 端口；第二，确认填写的 DNS 服务器确实官方支持 DoQ 协议而不是仅支持 DoH/DoT；第三，检查本机系统时间是否准确，QUIC 内置 TLS 1.3 握手对时钟误差同样敏感。若换到手机热点能通而公司 Wi-Fi 超时，基本就是 UDP 853 被挡了。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在 Mihomo/Clash 里使用 DoH，国内 `nameserver` 该填纯 IP 还是域名？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "优先考虑既提供标准 HTTPS 证书又支持直接用 IP 访问的 DoH 地址（例如 https://223.5.5.5/dns-query 这种形式），好处是不需要再经历一次引导解析，冷启动更快也彻底杜绝循环依赖。如果所用服务商只支持域名形式的 DoH 地址，就务必在 default-nameserver 中填写可靠的纯 IP DNS 作为引导。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把 DoH 设为默认 DNS 后，为什么刷国内短视频或下载软件反而变慢？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数情况是因为你错选了位于海外节点的 DoH 服务器去解析国内域名。CDN 会根据发起 DNS 查询的服务器 IP 归属来分配“看起来最近”的节点，海外 DNS 就会替你拿到海外边缘节点 IP，结果下载国内内容反而绕了一大圈地球。解决办法是保持国内外 DNS 分流，国内域名交给国内加密 DNS 解析。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Android 手机自带的“私人 DNS”填的是 DoH 还是 DoT，怎么填写？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Android 系统原生“私人 DNS”采用的是 DoT（DNS over TLS，端口 853）协议，且要求填入的是纯主机域名（不要带 https://、tls:// 前缀或 :853 端口）。比如直接填某公共 DNS 的主机名即可。注意如果某些公共 Wi-Fi 登录认证页打不开，或开启代理客户端出现解析异常，先临时把它切回“自动”或“关闭”。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "DoH 用了 HTTP/3（`h3://`）之后，和 DoQ（`quic://`）还有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "两者底层都跑在 QUIC（UDP）之上，同样没有 TCP 队头阻塞且支持连接迁移。区别在于 DoH/3 依然多了一层 HTTP/3 协议封装并默认使用 UDP 443 端口，在允许 HTTP/3 网页浏览的网络里穿透性更好；而 DoQ 直接在 QUIC 上承载 DNS 报文且默认走 UDP 853 端口，报文更精简但端口更易被针对性管控。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何判断我的电脑目前到底有没有在使用加密 DNS，而不是被回退到了 UDP 53？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果是在代理客户端里配置，可以直接在客户端日志或连接记录里搜索 dns 或端口 853/443 观察上游去向；如果是浏览器层面的 DoH（如 Chrome/Firefox 安全 DNS 设置），可访问公开的 DNS 泄露检测或协议自检网页查看解析服务商归属，同时确保没有安全软件的“DNS 劫持保护”把请求强行拦回 53 端口。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "配置加密 DNS 时开启 ECS（EDNS Client Subnet）好还是不好？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ECS 会在向权威 DNS 转发查询时附带你所在网段的大致前缀，目的是让国内 CDN 分配更精准的同省节点，提升下载和视频加载速度；代价是会向 DNS 链条暴露你大致的地理子网信息。如果是国内直连域名解析，适度支持 ECS 有利于 CDN 调度；而涉及海外隐私敏感解析时，通常建议关闭或由代理远端统一处理。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "路由器上同时开着 AdGuard Home 过滤广告，应该配哪一种加密 DNS 上游？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "家用宽带环境下，AdGuard Home 上游通常可以同时配置一两个延迟最低的国内 DoH 与 DoT 地址，启用“并行请求”或按域名分流到国内外分组。若确认本地宽带未封锁或限速 UDP 853，也可以补充一个 DoQ 上游做对比测试。切记在上游设置里先填好 Bootstrap DNS 纯 IP，防止路由器断电重启后无法解析加密上游域名。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">加密DNS对照</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">DoH、DoT与DoQ加密DNS怎么选：端口、延迟与防污染效果对照</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">很多人配好了加密节点，却还是时不时遇到特定域名解析到奇怪 IP、国内网站打开慢半拍，或者手机切网时 DNS 转圈。把传统明文 UDP 53 升级为 DoH、DoT 或 DoQ 之前，先弄清它们各自的端口特征、延迟表现与配置陷阱，才能真正防住污染又不拖慢速度。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>传统 UDP 53 全程明文且无身份验证，中间设备只要抢先返回伪造应答即可污染结果，加密 DNS 通过 TLS/QUIC 彻底堵住这一缺口。</li>
+          <li>DoH 复用 TCP 443 并伪装成普通 HTTPS 请求，穿透受限网络能力最强；DoT 与 DoQ 走专用 853 端口，更容易被防火墙按端口策略拦截。</li>
+          <li>DoQ 基于 QUIC（UDP），天生消除队头阻塞且在 Wi-Fi 与蜂窝切换时恢复更快，但在限制 UDP 853 的办公网或校园网容易直接超时。</li>
+          <li>开启加密 DNS 时必须配合纯 IP 形式的引导 DNS（Bootstrap），并分开指定国内直连解析与海外代理远程解析，否则不是冷启动死锁就是国内 CDN 漂移。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">一、为什么传统明文 UDP 53 挡不住劫持与污染</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">二、DoH、DoT 与 DoQ 的底层架构与端口特征</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">DoH（DNS over HTTPS）</strong>：把 DNS 查询封装进标准 HTTP/2 或 HTTP/3 请求，走人尽皆知的 <strong class="font-semibold text-[#2E2A27]">TCP 443</strong> 端口。在网络设备眼里，它和打开普通加密网页的流量混在一起，<strong class="font-semibold text-[#2E2A27]">抗封锁和穿透酒店、企业防火墙的能力最强</strong>；代价是携带少量 HTTP 头部开销。</li><li><strong class="font-semibold text-[#2E2A27]">DoT（DNS over TLS）</strong>：不绕 HTTP 那一层，直接在 TCP 连接上包裹 TLS 加密，走专用端口 <strong class="font-semibold text-[#2E2A27]">853</strong>。协议结构干净、开销略低于 DoH，也被 Android 系统的“私人 DNS”原生支持；但正因为端口号过于显眼，一些严格网络只需一行策略封掉 853 就能把它一刀切。</li><li><strong class="font-semibold text-[#2E2A27]">DoQ（DNS over QUIC）</strong>：把 DNS 放到基于 UDP 的 QUIC 协议上，默认同样使用 <strong class="font-semibold text-[#2E2A27]">UDP 853</strong> 端口。它原生解决了 TCP 的队头阻塞问题（一个查询丢包不会卡死同一连接里的其他域名查询），且支持连接迁移，适合丢包较多或频繁切换网络的移动终端，缺点是在封锁或严重限速 UDP 的环境下容易直接失联。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">DoH、DoT、DoQ 与传统明文 UDP 53 关键技术参数对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">传统 DNS</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">DoH</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">DoT</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">DoQ</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">URI 常见前缀</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">udp:// 或纯 IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">https://.../dns-query</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">tls://...:853</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">quic://...:853</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认端口与传输</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 53（超长切 TCP）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP 443（或 H3 UDP 443）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP 853</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 853</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隐私与防污染</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无，极易被抢答投毒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强（TLS 证书+加密）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强（TLS 证书+加密）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强（QUIC 内置 TLS 1.3）</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">端口可识别性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极明显（默认放行但被监控）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，混入普通 HTTPS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">明显，易被单独封禁</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">明显，且易受 UDP 限速</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">队头阻塞表现</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无连接状态</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">H2 有 TCP 阻塞，H3 可消除</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">有 TCP 队头阻塞</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生消除队头阻塞</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网络切换恢复</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">即发即用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖 TCP 重连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖 TCP 重连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持连接迁移，最快</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">三种加密 DNS 协议均需验证服务端域名证书，若本地系统时间错误会导致全部加密查询握手失败。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">三、延迟表现、队头阻塞与引导 DNS 死锁</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">鸡生蛋难题：别忘了引导 DNS（Bootstrap DNS）</h3>
+          <div class="space-y-3"></div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">什么时候 DoH 反而比 DoQ 更稳</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">四、常见客户端加密 DNS 配置写法对照</h2>
+        <div class="space-y-3">
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 加密 DNS 协议 URI 前缀与引导解析写法示例（占位域名，仅演示格式）
+dns:
+  enable: true
+  default-nameserver:          # 引导 DNS：必须为纯 IP，避免冷启动死锁
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:                  # 示例前缀对照（按需选用一种或主备组合）
+    - https://223.5.5.5/dns-query        # DoH（TCP 443，IP直连免引导）
+    - tls://dns.alidns.com:853           # DoT（TCP 853）
+    - quic://dns.alidns.com:853          # DoQ（UDP 853）
+  fallback:                    # 海外解析建议配合代理隧道/规则分流执行
+    - https://dns.quad9.net/dns-query</code></pre>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">四类常见使用场景下的加密 DNS 选型与避坑建议</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">使用场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐协议</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置要点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型踩坑</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常跨场所笔记本/手机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DoH（TCP 443）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内与海外域名分流解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误把海外 DoH 设为默认直连解析</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">安卓不开代理防劫持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统原生 DoT（私人 DNS）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">填入支持 IPv4/域名的大厂地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开代理时未关闭，导致双层抢占</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家庭宽带路由器 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DoH + DoQ 双上游并发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">提前设置纯 IP 引导 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">运营商封 UDP 853 导致 DoQ 持续超时</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理内核远程解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">经代理隧道发送的 DoH</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">搭配规则分流或 Fake-IP 模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内 CDN 域名被送到海外造成变慢</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">使用双上游并发或自动测速策略时，务必把所有上游限定在同一地理区域归属，避免国内外混用引发 CDN 错配。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">五、三大常见误区与防污染自检思路</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">误区一：把“防污染”当成“能直接连通”</strong>。加密 DNS 只能保证你拿到的是那个网站真实正确的海外 IP，但如果该目标 IP 本身在直连公网不可达，拿到了真地址浏览器照样超时，仍需按分流规则走代理通道。</li><li><strong class="font-semibold text-[#2E2A27]">误区二：忽略系统“私人 DNS”与客户端冲突</strong>。在 Android 上如果系统设置里强行指定了某个第三方 DoT 服务器，而代理客户端内部又接管了本地 DNS 分流，两边容易互相抢占或造成国内/海外解析混乱。开启代理客户端时建议将系统私人 DNS 调回“自动”或“关闭”。</li><li><strong class="font-semibold text-[#2E2A27]">误区三：从不验证 DNS 请求到底走了哪条出口</strong>。怀疑存在泄露或中毒时，可先后用命令行工具对比直连与代理下的解析结果，再结合代理客户端的连接日志确认 DNS 流量是否按预期命中了对应直连或代理规则。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">公共/办公网络求稳优先 <strong class="font-semibold text-[#2E2A27]">DoH（TCP 443）</strong>；安卓无代理纯防运营商劫持直接填系统原生 <strong class="font-semibold text-[#2E2A27]">DoT</strong>；宽带稳定且确认未封 UDP 853 再尝鲜 <strong class="font-semibold text-[#2E2A27]">DoQ</strong>。无论哪一种，记得用纯 IP 引导并把国内/海外查询拆开。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/fake-ip-vs-redir-host-mode" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Clash Fake-IP 与 Redir-Host 机制对比</a>、<a href="/articles/dns-leak-mechanism-and-prevention" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">什么是 DNS 泄露与完整防泄露指南</a>、<a href="/articles/dns-hijack-and-pollution-check" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">用 nslookup 与 dig 排查 DNS 污染步骤</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱延迟与晚高峰评估指南</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用了 DoH 或 DoT 以后，是不是就没有必要开代理了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">并不是。加密 DNS 解决的是“域名翻译成 IP 地址”这一步被窃听或返回假地址的问题；如果你拿到了目标网站的真实 IP 之后，本地网络到那个 IP 之间本身无法直连或丢包严重，浏览器依然打不开网页。简单说，加密 DNS 管的是“查对门牌号”，代理管的是“把你安全送到那个门牌号”。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>DoH 和 DoT 在防劫持和隐私保护上，谁更安全？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">两者在密码学防窃听与防篡改能力上是同一水准，只要验证了合法 TLS 证书，中间链路都看不到你具体查询了哪个域名，也无法伪造应答。差别主要在于元数据与封锁面：DoT 走独立 853 端口，网络管理员一眼就能看出你在用加密 DNS 并可选择阻断；DoH 隐藏在普通 443 端口 HTTPS 流量中，更不易被针对性拦截。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我填了 DoQ 地址后客户端日志一直报 timeout 或 handshake failed？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先排查三个高频原因：第一，你所在的校园网、公司内网或运营商出口是否拦截、限速了 UDP 853 端口；第二，确认填写的 DNS 服务器确实官方支持 DoQ 协议而不是仅支持 DoH/DoT；第三，检查本机系统时间是否准确，QUIC 内置 TLS 1.3 握手对时钟误差同样敏感。若换到手机热点能通而公司 Wi-Fi 超时，基本就是 UDP 853 被挡了。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在 Mihomo/Clash 里使用 DoH，国内 `nameserver` 该填纯 IP 还是域名？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">优先考虑既提供标准 HTTPS 证书又支持直接用 IP 访问的 DoH 地址（例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https://223.5.5.5/dns-query</code> 这种形式），好处是不需要再经历一次引导解析，冷启动更快也彻底杜绝循环依赖。如果所用服务商只支持域名形式的 DoH 地址，就务必在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">default-nameserver</code> 中填写可靠的纯 IP DNS 作为引导。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把 DoH 设为默认 DNS 后，为什么刷国内短视频或下载软件反而变慢？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数情况是因为你错选了位于海外节点的 DoH 服务器去解析国内域名。CDN 会根据发起 DNS 查询的服务器 IP 归属来分配“看起来最近”的节点，海外 DNS 就会替你拿到海外边缘节点 IP，结果下载国内内容反而绕了一大圈地球。解决办法是保持国内外 DNS 分流，国内域名交给国内加密 DNS 解析。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Android 手机自带的“私人 DNS”填的是 DoH 还是 DoT，怎么填写？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Android 系统原生“私人 DNS”采用的是 DoT（DNS over TLS，端口 853）协议，且要求填入的是纯主机域名（不要带 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https://</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tls://</code> 前缀或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">:853</code> 端口）。比如直接填某公共 DNS 的主机名即可。注意如果某些公共 Wi-Fi 登录认证页打不开，或开启代理客户端出现解析异常，先临时把它切回“自动”或“关闭”。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>DoH 用了 HTTP/3（`h3://`）之后，和 DoQ（`quic://`）还有什么区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">两者底层都跑在 QUIC（UDP）之上，同样没有 TCP 队头阻塞且支持连接迁移。区别在于 DoH/3 依然多了一层 HTTP/3 协议封装并默认使用 UDP 443 端口，在允许 HTTP/3 网页浏览的网络里穿透性更好；而 DoQ 直接在 QUIC 上承载 DNS 报文且默认走 UDP 853 端口，报文更精简但端口更易被针对性管控。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如何判断我的电脑目前到底有没有在使用加密 DNS，而不是被回退到了 UDP 53？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果是在代理客户端里配置，可以直接在客户端日志或连接记录里搜索 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dns</code> 或端口 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">853</code>/<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">443</code> 观察上游去向；如果是浏览器层面的 DoH（如 Chrome/Firefox 安全 DNS 设置），可访问公开的 DNS 泄露检测或协议自检网页查看解析服务商归属，同时确保没有安全软件的“DNS 劫持保护”把请求强行拦回 53 端口。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>配置加密 DNS 时开启 ECS（EDNS Client Subnet）好还是不好？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">ECS 会在向权威 DNS 转发查询时附带你所在网段的大致前缀，目的是让国内 CDN 分配更精准的同省节点，提升下载和视频加载速度；代价是会向 DNS 链条暴露你大致的地理子网信息。如果是国内直连域名解析，适度支持 ECS 有利于 CDN 调度；而涉及海外隐私敏感解析时，通常建议关闭或由代理远端统一处理。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>路由器上同时开着 AdGuard Home 过滤广告，应该配哪一种加密 DNS 上游？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">家用宽带环境下，AdGuard Home 上游通常可以同时配置一两个延迟最低的国内 DoH 与 DoT 地址，启用“并行请求”或按域名分流到国内外分组。若确认本地宽带未封锁或限速 UDP 853，也可以补充一个 DoQ 上游做对比测试。切记在上游设置里先填好 Bootstrap DNS 纯 IP，防止路由器断电重启后无法解析加密上游域名。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/fake-ip-vs-redir-host-mode" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Clash Fake-IP 与 Redir-Host 机制对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">加密 DNS 配合不同的本地映射模式，会产生截然不同的延迟与兼容性表现。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/dns-leak-mechanism-and-prevention" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">什么是 DNS 泄露与完整防泄露指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">搞清为何明明出口在海外，网站却仍能从 DNS 出口识别你的真实所在地。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/dns-hijack-and-pollution-check" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">用 nslookup 与 dig 排查 DNS 污染步骤</a>
+            <span class="text-xs text-[#6B6560] block mt-1">怀疑某个域名被缓存中毒或抢答污染时，跟着命令行步骤逐项取证验证。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱延迟与晚高峰评估指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">评估 DNS 解析和节点握手开销时，可结合晚高峰抖动方法综合判断。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mobile-battery-keepalive-airport-ladder-recommendations-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">手机端省电保活设置参考</a>
+            <span class="text-xs text-[#6B6560] block mt-1">移动端频繁切换网络或锁屏时，了解后台策略如何影响 DNS 重连与稳定性。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志协议与排障专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇集更多协议底层原理、客户端排障与套餐精算笔记。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手从零导入订阅教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想系统理顺订阅导入、规则分流与基本概念的新手可先看这一篇。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/trojan-protocol-strengths-and-limits" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Trojan 协议特点与适用网络环境</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比同样伪装在 TCP 443 端口下的 TLS 代理协议特征与开销。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/iplc-iepl-physical-path-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">IPLC与IEPL二层/三层专线技术科普：为什么宣传常见但真伪难辨</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

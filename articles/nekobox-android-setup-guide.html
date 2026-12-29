@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NekoBox安卓安装配置教程：分应用代理、绕过银行与后台权限设置</title>
+  <meta name="description" content="面向 Android 用户的 NekoBox 实操指南：详解 APK 架构选择、订阅导入、分应用代理排除微信/支付宝/手机银行、国产系统后台连接权限与常见启动报错排查，帮助你获得稳定可控的移动端分流体验。" />
+  <meta name="keywords" content="NekoBox安卓教程, 分应用代理, Android VPN设置, sing-box安卓客户端, 绕过银行App" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/nekobox-android-setup-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="NekoBox安卓安装配置教程：分应用代理、绕过银行与后台权限设置" />
+  <meta property="og:description" content="面向 Android 用户的 NekoBox 实操指南：详解 APK 架构选择、订阅导入、分应用代理排除微信/支付宝/手机银行、国产系统后台连接权限与常见启动报错排查，帮助你获得稳定可控的移动端分流体验。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/nekobox-android-setup-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="NekoBox安卓安装配置教程：分应用代理、绕过银行与后台权限设置" />
+  <meta name="twitter:description" content="面向 Android 用户的 NekoBox 实操指南：详解 APK 架构选择、订阅导入、分应用代理排除微信/支付宝/手机银行、国产系统后台连接权限与常见启动报错排查，帮助你获得稳定可控的移动端分流体验。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/nekobox-android-setup-guide#article",
+      "headline": "Android安装NekoBox配置教程：分应用代理、VPN保活与省电白名单",
+      "description": "面向 Android 用户的 NekoBox 实操指南：详解 APK 架构选择、订阅导入、分应用代理排除微信/支付宝/手机银行、国产系统后台连接权限与常见启动报错排查，帮助你获得稳定可控的移动端分流体验。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/nekobox-android-setup-guide",
+      "keywords": "NekoBox安卓教程, 分应用代理, Android VPN设置, sing-box安卓客户端, 绕过银行App",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/nekobox-android-setup-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Android安装NekoBox配置教程：分应用代理、VPN保活与省电白名单",
+          "item": "https://jichangbianli.org/articles/nekobox-android-setup-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/nekobox-android-setup-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "NekoBox 的“绕过模式”和“代理模式”到底该选哪一个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果手机里绝大多数日常应用都只想正常走本地网络，平时真正需要跨境访问的只有浏览器、邮箱、社交软件等三五个应用，直接选“代理模式（白名单）”最省心、风控干扰也最少；相反，如果平时需要跨境的 App 数量很多，或者不想每装一个新工具就手动勾选，选“绕过模式（黑名单）”并重点排除银行、支付和政务 App 更合适。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我已经把某个银行 App 加进绕过列表，打开还是提示检测到 VPN？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见有两个原因：一是修改完分应用代理列表后忘记断开重连，新规则还没写入当前 VPN 会话；二是部分银行 App 不仅看自身流量出口，还会检测安卓系统当前是否存在活跃的 VpnService 状态栏图标或 tun 网卡接口。如果是后者，办理大额转账或刷脸认证时建议暂时关闭代理工具完成操作后再恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "系统设置里的“阻止未经 VPN 的连接”能不能和分应用代理一起开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝对不要同时开启。这个系统级选项会把所有没有进入 VPN 隧道的流量全部强行丢弃，当你用分应用绕过模式把微信、支付宝和手机银行排除在外时，它们恰恰就属于“未经 VPN 的连接”，结果会直接表现为这些被排除的 App 完全无法上网。只需保留“始终开启的 VPN”即可，不要勾阻断开关。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "NekoBox 导入 Clash 订阅链接提示无法解析或节点为空怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "虽然基于 sing-box 的新版环境兼容度很高，但部分旧版 NekoBox 分支对带复杂规则字段的 Clash YAML 订阅支持有限。遇到解析失败时，先去服务商后台查看是否提供专属的 sing-box 订阅或通用 Base64 订阅链接，替换导入测试；同时确认手机没有开启会拦截下载请求的流量省流功能或代理软件本身。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启 NekoBox 后微信发图片很慢或视频通话卡顿怎么排查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "第一步先把微信放进分应用代理的绕过名单（黑名单）并重连，确保其语音和图片流量不再经过虚拟网卡；第二步检查手机是否同时开启了“跳过局域网”与“绕过中国大陆”；第三步注意部分安卓手机在双卡 5G 下存在网络波动，可尝试把当前节点关掉对比直连速度，确认是否属于运营商基站本身的问题。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Android 工作资料或应用分身（如双开微信）在 NekoBox 里怎么生效？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Android 的多用户隔离机制意味着主空间开启的 VPN 默认只接管主空间应用，工作资料或双开分身里的应用拥有独立的 UID 与网络路由空间。如果确实需要分身应用走代理，通常要在对应分身空间或使用支持多用户代理的系统工具单独配置；如果只是想让分身保持直连，反而不需要做任何额外设置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么 NekoBox 的分应用列表中搜不到某些系统自带软件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "列表默认会隐藏部分系统级组件以免用户误操作引发系统异常。在分应用代理页面点击右上角菜单，勾选“显示系统应用”就能看到诸如系统浏览器、下载管理器、WebView 或厂商商店等组件。勾选系统组件时务必谨慎，不要随便把核心电话、短信或运营商服务进程塞进代理通道。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "修改 DNS 设置后出现国内网页打开变慢甚至加载失败怎么恢复？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "国内网页变慢往往是因为误把远程代理 DNS 当成了直连默认 DNS，导致国内 CDN 被解析到了海外边缘节点。恢复方法是把“直连 DNS”改回国内公共 DoH 或本地运营商地址，并将“远程 DNS”单独通过代理链路查询；如仍不确定哪一项改动触发了异常，可在备份订阅链接后将路由与 DNS 重置为默认选项。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "升级 NekoBox 新版本时可以直接覆盖安装吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "同签名、同分支的新版本通常可以直接覆盖安装并保留现有分组与设置。但如果你是从早期旧分支切换到其他维护者分支，往往会因签名不一致提示安装失败或配置不兼容。稳妥做法是在“设置 → 备份与恢复”中先导出配置文件备份，再核对安装包来源后执行迁移操作。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在路由器已经部署代理的家庭 Wi-Fi 下，手机还需要一直开着 NekoBox 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不需要。如果在家里路由器层面已经做好了全局分流，手机连上家庭 Wi-Fi 后再叠加开启 NekoBox 会形成“双重封装”，不仅增加延迟与排查难度，还可能出现 DNS 解析来回绕路的情况。在家中建议断开手机客户端直接走路由分流，仅在外出使用蜂窝数据或公共 Wi-Fi 时再开启。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">NekoBox教程</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Android安装NekoBox配置教程：分应用代理、VPN保活与省电白名单</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">在安卓手机上装好代理工具只是第一步，更常碰到的麻烦是打开手机银行弹出环境异常提示、刷脸验证失败，或者锁屏切后台一会儿连接就静默断开。本文聚焦 NekoBox 的规范安装、分应用代理精准排除与国产系统后台权限配置，帮你把安卓端理顺。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>下载 APK 时先核对手机芯片架构，近几年的主流安卓手机优先选择 arm64-v8a 版本，切勿混装旧版停更分支。</li>
+          <li>涉及手机银行、支付工具与高频国内通讯应用，推荐通过“分应用代理 → 绕过模式”直接从底层剥离，比单靠域名规则更干净。</li>
+          <li>国产定制系统对后台 VPN 服务限制严格，需配合前台常驻通知、多任务锁卡和无限制后台策略减少意外断连。</li>
+          <li>遇到无法联网或启动报错时，优先检查是否与系统私有 DNS、双开分身或安全中心加速功能产生路由冲突。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">一、安装前准备：APK 架构辨别与版本核验</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">arm64-v8a</code></strong>：适配绝大多数近六年发布的中高端及主流 64 位安卓手机，体积精简、运行效率正常，是首选包。</li><li><strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">armeabi-v7a</code></strong>：仅用于极老的 32 位安卓设备或部分旧款安卓平板、电视盒子。</li><li><strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">universal</code></strong>：通用整合包，包含多种架构，体积明显偏大，不确定设备架构时可临时作为备选。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">早期基于不同内核的旧版客户端与当前主流分支使用不同的数据包名与配置结构。安装新版前建议先备份已有配置，确认停用旧客户端后再导入订阅，防止两个虚拟网卡服务同时争夺系统 VPN 通道。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">二、订阅导入、基础路由与首次连接检查</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">看懂延迟测试数值的正确姿势</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">主流 Android 定制系统对后台 VPN 连接的典型权限入口整理</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">系统名称</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见导致断开的限制项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐调整路径</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">额外注意事项</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Xiaomi HyperOS / MIUI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">智能省电冻结、一键清理误杀</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用设置 → 权限管理/后台策略 → 无限制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启自启动并在最近任务卡片加锁</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">OPPO ColorOS / 一加</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">后台冻结、深度睡眠优化</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用管理 → 耗电管理 → 允许完全后台行为</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭“睡眠待机优化”中的误杀项</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">vivo OriginOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高耗电管控、夜间静默断网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用与权限 → 电池 → 后台高耗电</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在安全管家白名单中保留 NekoBox</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Huawei HarmonyOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用启动自动管理回收</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用启动管理 → 关闭自动管理并全开三项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确认状态栏 VPN 通知未被折叠禁用</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Samsung OneUI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">深度休眠应用列表自动收录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电池 → 后台使用限制 → 从不休眠应用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">建议同时关闭自适应电池对代理的干预</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同系统大版本菜单文案略有差异，可通过系统设置顶部的搜索框检索“自启动”或“后台”快速定位。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">三、分应用代理核心配置：彻底排除银行与支付软件</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>依次打开“设置 → 路由设置 → 分应用代理”，打开总开关。</li><li>根据使用习惯选择模式：<strong class="font-semibold text-[#2E2A27]">绕过模式（黑名单）</strong>表示勾选的应用完全不走 NekoBox，适合需要代理的应用较多、只想排除少数金融和国内软件的用户；<strong class="font-semibold text-[#2E2A27]">代理模式（白名单）</strong>则相反，仅让勾选的浏览器、社交和办公应用走通道，隔离最彻底。</li><li>在应用列表中点击右上角“显示系统应用”按需排查，或者直接搜索“银行”“支付”“微信”“支付宝”等关键词逐个勾选。</li><li>配置完成后<strong class="font-semibold text-[#2E2A27]">必须完全断开并重新启动连接</strong>，因为分应用列表是在建立 Android <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">VpnService</code> 时静态提交给系统内核的，热修改不会立即作用于现有连接。</li></ol>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 绕过模式（黑名单）常见优先勾选类别参考
+- 手机银行与云闪付类：各大商业银行客户端、地方农商行、银联云闪付
+- 支付与生活服务类：支付宝、微信（若无需海外直连语音）、美团、高德/百度地图
+- 政务与实名核验类：交管12123、个人所得税、各地政务小程序载体
+- 智能家居与投屏类：米家、华为智慧生活、乐播投屏（避免找不到局域网设备）</code></pre></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">白名单模式的小提醒</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">四、前台通知、后台连接权限与网络切换处理</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">开启常驻通知权限</strong>：在系统“应用管理 → NekoBox → 通知管理”中允许前台服务通知显示，这是安卓系统判定该进程正在执行持续任务的重要依据。</li><li><strong class="font-semibold text-[#2E2A27]">取消后台行为受限</strong>：将应用后台管理策略从“智能优化/自动管理”改为“无限制/允许后台高耗电活动”，并打开“允许自启动”或“关联启动”。</li><li><strong class="font-semibold text-[#2E2A27]">多任务界面加锁</strong>：调出最近任务列表，长按或下拉 NekoBox 卡片点亮小锁图标，防止一键清理内存时顺手杀掉服务。</li><li><strong class="font-semibold text-[#2E2A27]">注意系统自带的“始终开启的 VPN”</strong>：在系统设置 → VPN 中可按需打开，但<strong class="font-semibold text-[#2E2A27]">不要同时勾选“阻止未经 VPN 的连接”</strong>，否则配合分应用绕过模式时，被你排除的国内银行和微信反而会彻底断网。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">从家里 Wi-Fi 走到室外切换为蜂窝网络时，系统 IP 栈会重新分配地址，代理隧道通常需要 1 至 3 秒自动重连。若频繁遇到切换后一直转圈，可在 NekoBox 设置中检查“MTU”值（默认一般无需改动，异常时可尝试下调至 1400 左右）或关闭不必要的 IPv6 路由接管。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">NekoBox 分应用代理三种工作模式与日常场景适配对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">场景维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">全部接管（不启分应用）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">绕过模式（黑名单）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">代理模式（白名单）</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机银行 / 银联风控</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">易触发异常提示或验证受阻</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">勾选排除后走系统直连，更稳妥</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认不进隧道，隔离最彻底</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外卖 / 地图定位</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则未命中时可能出现定位偏差</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加入黑名单即可精准定位</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认直连，无额外配置负担</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网投屏与 NAS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需依赖绕过局域网规则准确生效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排除家居及投屏 App 更省心</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认不受虚拟网卡影响</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新装海外应用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">立即生效，无需手动调整</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">立即生效，无需手动调整</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需手动补勾到白名单并重连</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">维护复杂度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，仅依赖规则集</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中，需偶尔补加国内金融软件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低至中，名单稳定后极少改动</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">任何模式下修改分应用列表后，都必须断开并重新建立连接才会真正下发给系统内核。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">五、高频启动报错与安全自检清单</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">提示 VPN 权限被撤销或无法创建接口</strong>：检查手机是否同时装有广告拦截器、抓包软件、其他加速器或工作资料（双开空间）中的 VPN 工具。Android 同一用户空间同时只允许激活一个 VPN 服务。</li><li><strong class="font-semibold text-[#2E2A27]">能连上节点但所有网页都解析失败</strong>：进入手机“设置 → 网络和互联网 → 私人 DNS”，暂时改为“关闭”或“自动”，排查系统加密 DNS 与客户端内置 DNS 规则是否互相抢占。</li><li><strong class="font-semibold text-[#2E2A27]">扫码或导入订阅提示解析失败</strong>：先断开 VPN 用普通流量打开订阅地址，确认未遇到套餐到期或网络拦截；同时核对订阅格式是否为通用节点链接或受支持的格式。</li><li><strong class="font-semibold text-[#2E2A27]">部分软件更新后突然失效</strong>：检查应用商店是否在更新时重置了它的分身包名或权限，重新核对分应用列表并重连一次即可。</li></ul></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/clash-meta-for-android-setup" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Clash Meta for Android 访问控制与覆写教程</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台客户端设备专柜指引</a>、<a href="/articles/2026-guoji-xianlu-chengben-zhuanxian-yuefu-jichang-zhinan" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">国际线路成本解析与月付选型指南</a>。实际部署或排查阶段也可延伸参考 <a href="/guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">新手便当订阅导入基础教程</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>NekoBox 的“绕过模式”和“代理模式”到底该选哪一个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果手机里绝大多数日常应用都只想正常走本地网络，平时真正需要跨境访问的只有浏览器、邮箱、社交软件等三五个应用，直接选“代理模式（白名单）”最省心、风控干扰也最少；相反，如果平时需要跨境的 App 数量很多，或者不想每装一个新工具就手动勾选，选“绕过模式（黑名单）”并重点排除银行、支付和政务 App 更合适。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我已经把某个银行 App 加进绕过列表，打开还是提示检测到 VPN？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常见有两个原因：一是修改完分应用代理列表后忘记断开重连，新规则还没写入当前 VPN 会话；二是部分银行 App 不仅看自身流量出口，还会检测安卓系统当前是否存在活跃的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">VpnService</code> 状态栏图标或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tun</code> 网卡接口。如果是后者，办理大额转账或刷脸认证时建议暂时关闭代理工具完成操作后再恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>系统设置里的“阻止未经 VPN 的连接”能不能和分应用代理一起开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝对不要同时开启。这个系统级选项会把所有没有进入 VPN 隧道的流量全部强行丢弃，当你用分应用绕过模式把微信、支付宝和手机银行排除在外时，它们恰恰就属于“未经 VPN 的连接”，结果会直接表现为这些被排除的 App 完全无法上网。只需保留“始终开启的 VPN”即可，不要勾阻断开关。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>NekoBox 导入 Clash 订阅链接提示无法解析或节点为空怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">虽然基于 sing-box 的新版环境兼容度很高，但部分旧版 NekoBox 分支对带复杂规则字段的 Clash YAML 订阅支持有限。遇到解析失败时，先去服务商后台查看是否提供专属的 sing-box 订阅或通用 Base64 订阅链接，替换导入测试；同时确认手机没有开启会拦截下载请求的流量省流功能或代理软件本身。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启 NekoBox 后微信发图片很慢或视频通话卡顿怎么排查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">第一步先把微信放进分应用代理的绕过名单（黑名单）并重连，确保其语音和图片流量不再经过虚拟网卡；第二步检查手机是否同时开启了“跳过局域网”与“绕过中国大陆”；第三步注意部分安卓手机在双卡 5G 下存在网络波动，可尝试把当前节点关掉对比直连速度，确认是否属于运营商基站本身的问题。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Android 工作资料或应用分身（如双开微信）在 NekoBox 里怎么生效？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Android 的多用户隔离机制意味着主空间开启的 VPN 默认只接管主空间应用，工作资料或双开分身里的应用拥有独立的 UID 与网络路由空间。如果确实需要分身应用走代理，通常要在对应分身空间或使用支持多用户代理的系统工具单独配置；如果只是想让分身保持直连，反而不需要做任何额外设置。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么 NekoBox 的分应用列表中搜不到某些系统自带软件？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">列表默认会隐藏部分系统级组件以免用户误操作引发系统异常。在分应用代理页面点击右上角菜单，勾选“显示系统应用”就能看到诸如系统浏览器、下载管理器、WebView 或厂商商店等组件。勾选系统组件时务必谨慎，不要随便把核心电话、短信或运营商服务进程塞进代理通道。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>修改 DNS 设置后出现国内网页打开变慢甚至加载失败怎么恢复？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">国内网页变慢往往是因为误把远程代理 DNS 当成了直连默认 DNS，导致国内 CDN 被解析到了海外边缘节点。恢复方法是把“直连 DNS”改回国内公共 DoH 或本地运营商地址，并将“远程 DNS”单独通过代理链路查询；如仍不确定哪一项改动触发了异常，可在备份订阅链接后将路由与 DNS 重置为默认选项。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>升级 NekoBox 新版本时可以直接覆盖安装吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">同签名、同分支的新版本通常可以直接覆盖安装并保留现有分组与设置。但如果你是从早期旧分支切换到其他维护者分支，往往会因签名不一致提示安装失败或配置不兼容。稳妥做法是在“设置 → 备份与恢复”中先导出配置文件备份，再核对安装包来源后执行迁移操作。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在路由器已经部署代理的家庭 Wi-Fi 下，手机还需要一直开着 NekoBox 吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不需要。如果在家里路由器层面已经做好了全局分流，手机连上家庭 Wi-Fi 后再叠加开启 NekoBox 会形成“双重封装”，不仅增加延迟与排查难度，还可能出现 DNS 解析来回绕路的情况。在家中建议断开手机客户端直接走路由分流，仅在外出使用蜂窝数据或公共 Wi-Fi 时再开启。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-meta-for-android-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Clash Meta for Android 访问控制与覆写教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果你想对比另一款主流安卓客户端的访问控制和日志查看方式，可延伸阅读。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台客户端设备专柜指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查看除安卓以外的桌面端、iOS 与路由器客户端适配清单。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-guoji-xianlu-chengben-zhuanxian-yuefu-jichang-zhinan" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">国际线路成本解析与月付选型指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理解底层线路差异后，更方便判断移动端断连究竟出在软件还是线路侧。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入基础教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">初次接触订阅链接和规则分流的概念时，建议先过一遍新手入门步骤。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错、计费与安全避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总了常见节点连接报错、订阅失效和安全自检的快速排查思路。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-party-mihomo-party-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Clash Party（Mihomo Party）新手设置：界面分区、覆写模板与TUN开关</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/browser-webrtc-ip-leak-check" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">怎么检测并限制浏览器WebRTC泄露本地或真实IP：Chrome/Edge/Firefox设置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

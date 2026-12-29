@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clash Verge覆写脚本教程：防订阅更新重置</title>
+  <meta name="description" content="机场订阅自动更新后自定义DNS与分流规则总被清空？拆解Merge合并覆写与JavaScript脚本覆写的适用边界，附持久化规则模板、执行顺序说明与常见报错排查。" />
+  <meta name="keywords" content="Clash Verge覆写脚本" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/client-config-override-script-basics" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Clash Verge覆写脚本教程：防订阅更新重置" />
+  <meta property="og:description" content="机场订阅自动更新后自定义DNS与分流规则总被清空？拆解Merge合并覆写与JavaScript脚本覆写的适用边界，附持久化规则模板、执行顺序说明与常见报错排查。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/client-config-override-script-basics" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Clash Verge覆写脚本教程：防订阅更新重置" />
+  <meta name="twitter:description" content="机场订阅自动更新后自定义DNS与分流规则总被清空？拆解Merge合并覆写与JavaScript脚本覆写的适用边界，附持久化规则模板、执行顺序说明与常见报错排查。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/client-config-override-script-basics#article",
+      "headline": "机场订阅一更新自定义规则就被覆盖？用Merge/Script覆写持久化配置",
+      "description": "机场订阅自动更新后自定义DNS与分流规则总被清空？拆解Merge合并覆写与JavaScript脚本覆写的适用边界，附持久化规则模板、执行顺序说明与常见报错排查。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/client-config-override-script-basics",
+      "keywords": "Clash Verge覆写脚本",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/client-config-override-script-basics#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "机场订阅一更新自定义规则就被覆盖？用Merge/Script覆写持久化配置",
+          "item": "https://jichangbianli.org/articles/client-config-override-script-basics"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/client-config-override-script-basics#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Merge 扩展配置和 Script 扩展脚本到底应该先学哪一个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果只是长期保留几十条固定分流规则、内网直连 IP 段和自定义 DNS 上游，直接用 YAML 格式的 Merge 就足够了，语法直观且不易出错。只有当你需要根据节点名称正则筛选、动态适应不同机场的策略组命名，或批量重构测速组时，才需要引入 JavaScript 格式的 Script 脚本。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我在 Merge 里写了 rules，为什么订阅原本的分流规则全消失了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为标准 YAML 合并里，同名数组键通常会执行整表替换而不是追加。把规则直接写在 rules 底下会把远端订阅原有的几百条规则全部盖掉，导致大量网站直接落入末尾兜底规则。正确做法是改用客户端支持的 prepend-rules（插到最前）或 append-rules（追加到末尾），就能无损保留原有规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Script 脚本里忘了写 return config 会发生什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "客户端会把 main 函数的返回值当成最终配置对象送往内核校验。如果漏写了 return config，或者在某个条件分支里提前执行了空 return，最终拿到的就是未定义值，内核会立刻拒载并抛出配置解析异常。排查时务必确认所有分支出口都能返回一个结构完整的对象。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么在订阅里绑定了局部覆写，同时又启用了全局覆写，结果冲突了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "多数客户端按固定流水线执行：先应用订阅专属的局部覆写，再应用全局覆写，最后合并图形界面设置项。如果全局脚本或全局 Merge 对同一个键做了重新赋值，就会盖掉局部覆写的结果。建议把所有机场通用的 DNS 与基础直连放全局，仅把差异化组名调整放局部，职责分离就不会互相踩踏。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么快速判断我的自定义规则到底有没有被内核真正执行？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不要只看编辑器保存成功就以为万事大吉。打开客户端的运行时配置预览确认规则确实出现在 rules 顶部，然后打开“连接（Connections）”实时面板，发起一次目标域名请求，查看对应连接记录里显示的命中规则（Rule）与实际出口链路（Chains），这才是最可靠的证据。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "改了覆写里的 dns 配置，为什么查到的解析记录还是没变？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见原因有两个：第一是客户端界面本身开启了“DNS 覆写”开关，它在流水线末尾强行覆盖了配置文件里的 dns 段；第二是操作系统或浏览器自身存在 DNS 缓存以及安全 DNS（DoH）设置，绕开了客户端接管。核对界面开关并清空系统 DNS 缓存后重新发起请求即可确认。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用脚本把“剩余流量”“到期时间”等提示节点剔除后，会不会影响订阅正常更新？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全不会。订阅更新请求与账户流量显示走的是订阅响应头或面板元数据，脚本只在本地内存中过滤掉传递给内核的代理条目，并不会修改远端服务商账户状态。剔除后反而能防止这些无法连通的提示条目混入自动测速组，减少无意义的超时探测日志。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "同一份 Script 脚本能不能直接发给手机端客户端使用？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能默认直接照搬。不同平台客户端的扩展机制差异很大，桌面端常见的扩展脚本引擎并不一定被移动端应用原生支持，而且手机端更在意内存占用与后台电量消耗。换到手机端时，建议只保留精简的直连规则集和合理的测速周期，避免频繁唤醒后台进程。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "全局覆写写错导致切换任何订阅都报错，怎么快速恢复上网？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "直接进入客户端的“订阅/覆写”管理界面，把最近修改的全局 Merge 或全局 Script 开关临时关闭（停用而不必立刻删除），再重新点击一次订阅激活即可立刻恢复默认状态。之后再慢慢对照日志修正语法错误，重新灰度绑定到单个订阅上测试。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "规则里引用了一个自定义规则集或直连域名后，还是偶尔出现匹配偏差怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先检查规则优先级：是否有一条范围更宽的 DOMAIN-KEYWORD 或 GEOIP 排在你的精确规则前面提前截获了请求。另外注意 IP 类规则如果没有加 no-resolve 参数，可能会触发额外解析带来意外命中。把最具体的 DOMAIN 或 DOMAIN-SUFFIX 放到 prepend-rules 靠前位置通常能直接解决。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">覆写脚本基础</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">机场订阅一更新自定义规则就被覆盖？用Merge/Script覆写持久化配置</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">不少用户在客户端里手工改完分流规则、DNS 或域名直连白名单，隔天机场订阅自动拉取一次，所有心血瞬间清零。本文拆解 Clash Verge Rev 的 Merge 与 Script 覆写机制，把你的定制逻辑与远程订阅文件彻底解耦，做到更新不断档、排错可回滚。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>不少用户在客户端里手工改完分流规则、DNS 或域名直连白名单，隔天机场订阅自动拉取一次，所有心血瞬间清零。本文拆解 Clash Verge Rev 的 Merge 与 Script 覆写机制，把你的定制逻辑与远程订阅文件彻底解耦，做到更新不断档、排错可回滚。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">为什么直接改订阅原文件注定白干：更新链路与持久化边界</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">右键订阅选择“编辑文件”虽然能立刻看到修改生效，但它改动的仍是会被远端覆盖的缓存主体。凡是涉及长期保留的直连域名、自定义 DNS、规则集或策略组置顶项，都应当放进扩展配置（Merge）或扩展脚本（Script）里。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">四种自定义配置保存方式的持久化能力与维护成本对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">保存方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">订阅更新后是否保留</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">动态条件改写能力</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">跨多订阅复用难度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最适合的应用场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接编辑订阅 YAML</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否，刷新即被覆盖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无，仅静态文本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高，需逐份手改</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限临时测试单条规则，测完即丢</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭自动更新并手改</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">表面保留，但节点失修</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无，需人工同步变动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，维护负担重</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">几乎不推荐，除非节点永不更换</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Merge 扩展配置（YAML）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是，每次重载自动叠加</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">弱，偏向声明式合并</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，可设为全局或绑定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固定置顶直连/代理规则、覆盖 DNS、开启嗅探</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Script 扩展脚本（JS）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是，每次重载动态运算</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强，支持正则与分支</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，能自动适配组名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按节点名过滤、批量重建策略组、多规则集编排</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">Merge 扩展覆写实战：prepend、append 与对象合并的真实语义</h2>
+        <div class="space-y-3">
+
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>profile:
+  store-selected: true
+
+prepend-rules:
+  - DOMAIN-SUFFIX,corp.internal,DIRECT
+  - DOMAIN-SUFFIX,openai.com,节点选择
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+
+append-rules:
+  - DOMAIN-KEYWORD,telemetry,REJECT
+
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: false</code></pre>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>前置规则里写策略组名称时，必须与当前订阅里真实存在的组名逐字一致（包括空格与符号），否则内核校验会直接报错并拒载配置。</li><li>给内网网段或纯 IP 段加上 no-resolve 标记，可以避免客户端为了匹配规则先去发起一次毫无必要的域名反查，降低解析拖延。</li><li>若同时开启了客户端界面里的“DNS 覆写”开关，请先确认两者谁的优先级更高，防止改了 YAML 却发现运行时配置文件依然是界面面板生成的参数。</li></ul>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">Script 扩展脚本进阶：动态适配策略组名与节点筛选</h2>
+        <div class="space-y-3">
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>function main(config, profileName) {
+  if (!config || typeof config !== &quot;object&quot;) {
+    return config;
+  }
+
+  var noisePattern = /剩余流量|套餐到期|官网|失联|重置/;
+  var rawProxies = Array.isArray(config.proxies) ? config.proxies : [];
+  var cleanProxies = rawProxies.filter(function (item) {
+    return item &amp;&amp; item.name &amp;&amp; !noisePattern.test(item.name);
+  });
+  config.proxies = cleanProxies;
+
+  var groups = Array.isArray(config[&quot;proxy-groups&quot;]) ? config[&quot;proxy-groups&quot;] : [];
+  var targetGroupName = &quot;节点选择&quot;;
+  var hasTarget = groups.some(function (g) {
+    return g &amp;&amp; g.name === targetGroupName;
+  });
+  if (!hasTarget &amp;&amp; groups.length !== 0 &amp;&amp; groups[0].name) {
+    targetGroupName = groups[0].name;
+  }
+
+  var customRules = [
+    &quot;DOMAIN-SUFFIX,local.dev,DIRECT&quot;,
+    &quot;DOMAIN-SUFFIX,github.com,&quot; + targetGroupName,
+    &quot;DOMAIN-SUFFIX,raw.githubusercontent.com,&quot; + targetGroupName
+  ];
+
+  var existingRules = Array.isArray(config.rules) ? config.rules : [];
+  config.rules = customRules.concat(existingRules);
+
+  var validNames = cleanProxies.map(function (item) {
+    return item.name;
+  });
+  if (validNames.length !== 0) {
+    groups.push({
+      name: &quot;纯净自动选优&quot;,
+      type: &quot;url-test&quot;,
+      url: &quot;https://www.gstatic.com/generate_204&quot;,
+      interval: 300,
+      tolerance: 50,
+      proxies: validNames
+    });
+    config[&quot;proxy-groups&quot;] = groups;
+  }
+
+  return config;
+}</code></pre>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>第一步做防御性判空：不同订阅在首次拉取失败或节点临时清空时，proxies 和 proxy-groups 可能是未定义值，先兜底为空数组能避免脚本抛出空指针中断整个加载流程。</li><li>第二步剔除信息性假节点：很多服务商会在订阅里混入余额提醒条目，若它们被塞进 url-test 自动测速组，既浪费探测请求，又容易在列表里造成干扰。</li><li>第三步动态回退策略组名：脚本先找名为“节点选择”的主组，若当前订阅改叫别的名字，就退回首个策略组，避免跨订阅复用时因名称错位导致规则失效。</li><li>第四步控制拼接顺序：把自定义 rules 放在 concat 前段，保证个人指定规则始终先于订阅默认规则接受匹配，同时原汁原味保留后端分流库。</li></ol>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">执行顺序与冲突裁决：全局、订阅级与图形面板到底谁说了算</h2>
+        <div class="space-y-3">
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">不要把整份几千行的完整配置复制进 Merge 里充当覆写模板。一旦订阅端更新了传输协议参数或加密套件，你那份旧快照反而会把过时字段强行灌回去，制造难以排查的断流问题。</div>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见覆写失效与冲突场景速查矩阵</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">异常现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核查位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐修复动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自定义 rules 写完后全部失效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误用 rules 键整表替换或被后置全局脚本重写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看最终生成的运行时 YAML 中 rules 头部</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改用 prepend-rules 或在脚本中使用 concat 保留原规则</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS 字段改了却毫无变化</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端设置里的“DNS 覆写”开关强制覆盖了 dns 段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端设置面板与运行时配置 dns 子块</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">二选一：关闭界面 DNS 覆写统一交给 Merge/Script 管理</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换订阅后提示组名不存在</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则目标组写死为某一家机场专属名称</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内核启动日志里的 proxy group not found 报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在脚本内动态探测主策略组名或改为统一内置策略</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则明明命中了却没走期望节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">前置某条泛域名/IP 规则抢先截获了请求</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端“连接”页面查看命中的 Rule 与 Chain</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">调整 rules 顺序或将更精确的域名放到泛规则之前</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保存脚本后客户端提示脚本错误</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误用新语法、缺少 return config 或括号未闭合</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">覆写编辑器的语法提示与客户端日志报错行号</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精简为兼容语法，确保每个分支都显式返回 config 对象</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">上线前的最小回归检查：从校验语法到保留回滚点</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先在单个测试订阅上绑定局部覆写，验证无误且连接页面命中结果符合预期后，再决定是否提升为全局覆写。</li><li>每次修改后打开“运行时配置（Runtime Config）”预览，逐项核对 custom rule 是否出现在列表顶部、假节点是否已被剔除、DNS 上游是否没有被面板二次替换。</li><li>使用客户端的连接监控面板，实际访问一条直连内网域名、一条需代理海外域名和一条被拦截域名，确认命中的规则类型与出口策略完全匹配。</li><li>触发一次手动“更新订阅”，重新检查上述三条测试请求与节点列表是否依然保持预期，这一步才能真正证明持久化生效。</li></ol>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>为重要脚本保留一个无后缀的纯文本注释头，写清修改日期、作用范围与依赖的策略组约定，方便半年后自己看懂。</li><li>涉及敏感个人域名或内网段清单时，单独保存在本地覆写文件中，切勿随手贴进公开论坛或群聊求排查，发给他人前先替换为占位域名。</li><li>如果在配置过程中遇到计费、客户端权限或节点连接方面的共性疑问，可以先查阅设备指引与常见问题汇总，再逐步缩小变量。</li></ul>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/multi-subscription-merge-management" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">多机场订阅合并管理与分组隔离策略</a>、<a href="/articles/client-url-test-latency-explained" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">客户端测速 URL 选择与假低延迟排查</a>、<a href="/articles/browser-opens-but-terminal-fails" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">浏览器正常但终端和 Git 连不上的排查</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜的全平台客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Merge 扩展配置和 Script 扩展脚本到底应该先学哪一个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果只是长期保留几十条固定分流规则、内网直连 IP 段和自定义 DNS 上游，直接用 YAML 格式的 Merge 就足够了，语法直观且不易出错。只有当你需要根据节点名称正则筛选、动态适应不同机场的策略组命名，或批量重构测速组时，才需要引入 JavaScript 格式的 Script 脚本。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我在 Merge 里写了 rules，为什么订阅原本的分流规则全消失了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为标准 YAML 合并里，同名数组键通常会执行整表替换而不是追加。把规则直接写在 rules 底下会把远端订阅原有的几百条规则全部盖掉，导致大量网站直接落入末尾兜底规则。正确做法是改用客户端支持的 prepend-rules（插到最前）或 append-rules（追加到末尾），就能无损保留原有规则。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Script 脚本里忘了写 return config 会发生什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">客户端会把 main 函数的返回值当成最终配置对象送往内核校验。如果漏写了 return config，或者在某个条件分支里提前执行了空 return，最终拿到的就是未定义值，内核会立刻拒载并抛出配置解析异常。排查时务必确认所有分支出口都能返回一个结构完整的对象。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么在订阅里绑定了局部覆写，同时又启用了全局覆写，结果冲突了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">多数客户端按固定流水线执行：先应用订阅专属的局部覆写，再应用全局覆写，最后合并图形界面设置项。如果全局脚本或全局 Merge 对同一个键做了重新赋值，就会盖掉局部覆写的结果。建议把所有机场通用的 DNS 与基础直连放全局，仅把差异化组名调整放局部，职责分离就不会互相踩踏。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么快速判断我的自定义规则到底有没有被内核真正执行？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不要只看编辑器保存成功就以为万事大吉。打开客户端的运行时配置预览确认规则确实出现在 rules 顶部，然后打开“连接（Connections）”实时面板，发起一次目标域名请求，查看对应连接记录里显示的命中规则（Rule）与实际出口链路（Chains），这才是最可靠的证据。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>改了覆写里的 dns 配置，为什么查到的解析记录还是没变？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见原因有两个：第一是客户端界面本身开启了“DNS 覆写”开关，它在流水线末尾强行覆盖了配置文件里的 dns 段；第二是操作系统或浏览器自身存在 DNS 缓存以及安全 DNS（DoH）设置，绕开了客户端接管。核对界面开关并清空系统 DNS 缓存后重新发起请求即可确认。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用脚本把“剩余流量”“到期时间”等提示节点剔除后，会不会影响订阅正常更新？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全不会。订阅更新请求与账户流量显示走的是订阅响应头或面板元数据，脚本只在本地内存中过滤掉传递给内核的代理条目，并不会修改远端服务商账户状态。剔除后反而能防止这些无法连通的提示条目混入自动测速组，减少无意义的超时探测日志。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>同一份 Script 脚本能不能直接发给手机端客户端使用？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能默认直接照搬。不同平台客户端的扩展机制差异很大，桌面端常见的扩展脚本引擎并不一定被移动端应用原生支持，而且手机端更在意内存占用与后台电量消耗。换到手机端时，建议只保留精简的直连规则集和合理的测速周期，避免频繁唤醒后台进程。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>全局覆写写错导致切换任何订阅都报错，怎么快速恢复上网？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">直接进入客户端的“订阅/覆写”管理界面，把最近修改的全局 Merge 或全局 Script 开关临时关闭（停用而不必立刻删除），再重新点击一次订阅激活即可立刻恢复默认状态。之后再慢慢对照日志修正语法错误，重新灰度绑定到单个订阅上测试。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>规则里引用了一个自定义规则集或直连域名后，还是偶尔出现匹配偏差怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先检查规则优先级：是否有一条范围更宽的 DOMAIN-KEYWORD 或 GEOIP 排在你的精确规则前面提前截获了请求。另外注意 IP 类规则如果没有加 no-resolve 参数，可能会触发额外解析带来意外命中。把最具体的 DOMAIN 或 DOMAIN-SUFFIX 放到 prepend-rules 靠前位置通常能直接解决。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/multi-subscription-merge-management" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">多机场订阅合并管理与分组隔离策略</a>
+            <span class="text-xs text-[#6B6560] block mt-1">学会单订阅覆写后，可进一步规划两家订阅并存时的分组隔离与防冲突方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-url-test-latency-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">客户端测速 URL 选择与假低延迟排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">脚本动态创建自动测速组时，需理解测速地址口径以避免误选假低延迟节点。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/browser-opens-but-terminal-fails" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">浏览器正常但终端和 Git 连不上的排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查覆写 rule 后终端工具仍不走代理时，用于区分环境变量与分流规则问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜的全平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查询不同操作系统支持的客户端及其扩展配置入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mobile-battery-keepalive-airport-ladder-recommendations-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">手机端省电保活配置思路</a>
+            <span class="text-xs text-[#6B6560] block mt-1">避免把桌面端高频脚本照搬到手机端引发异常耗电。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当里的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">回顾订阅导入与基础模式概念，确保覆写前底层链路已正常连通。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑问答与报错自检</a>
+            <span class="text-xs text-[#6B6560] block mt-1">集中查阅权限、计费与高频报错的自检条目。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

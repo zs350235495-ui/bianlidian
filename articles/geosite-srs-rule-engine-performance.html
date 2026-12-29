@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YAML规则到SRS二进制规则集：内存与匹配性能解析</title>
+  <meta name="description" content="解析rule-set和SRS规则集如何告别上万条YAML纯文本列表，从字典树与后缀倒排索引出发，讲清内存占用、冷启动解析开销、规则匹配复杂度与迁移排错方法。" />
+  <meta name="keywords" content="rule-set和SRS规则集, SRS规则集, geosite, YAML分流规则, Trie字典树, 代理内核性能" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/geosite-srs-rule-engine-performance" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="YAML规则到SRS二进制规则集：内存与匹配性能解析" />
+  <meta property="og:description" content="解析rule-set和SRS规则集如何告别上万条YAML纯文本列表，从字典树与后缀倒排索引出发，讲清内存占用、冷启动解析开销、规则匹配复杂度与迁移排错方法。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/geosite-srs-rule-engine-performance" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="YAML规则到SRS二进制规则集：内存与匹配性能解析" />
+  <meta name="twitter:description" content="解析rule-set和SRS规则集如何告别上万条YAML纯文本列表，从字典树与后缀倒排索引出发，讲清内存占用、冷启动解析开销、规则匹配复杂度与迁移排错方法。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/geosite-srs-rule-engine-performance#article",
+      "headline": "从YAML纯文本规则到二进制SRS规则集：内存占用与匹配性能演进",
+      "description": "解析rule-set和SRS规则集如何告别上万条YAML纯文本列表，从字典树与后缀倒排索引出发，讲清内存占用、冷启动解析开销、规则匹配复杂度与迁移排错方法。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/geosite-srs-rule-engine-performance",
+      "keywords": "rule-set和SRS规则集, SRS规则集, geosite, YAML分流规则, Trie字典树, 代理内核性能",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/geosite-srs-rule-engine-performance#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "从YAML纯文本规则到二进制SRS规则集：内存占用与匹配性能演进",
+          "item": "https://jichangbianli.org/articles/geosite-srs-rule-engine-performance"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/geosite-srs-rule-engine-performance#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "换成SRS规则集之后，网页打开速度一定会明显变快吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常不会让物理线路延迟神奇缩短，因为跨海传输和服务器响应才是耗时大头。SRS规则集真正改善的是客户端自身的启动时间、重载卡顿和内存占用，以及极端并发连接下规则匹配的尾延迟稳定性。如果你原本只有几十条规则，切换前后主观网速几乎没有差异。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "SRS规则集和传统的Geosite、GeoIP数据库是什么关系？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "它们解决的是同一个问题，即减少人工维护海量分流名单的成本。传统Geo数据库习惯把众多类别塞进同一份大文件，而模块化rule-set机制允许按单一主题独立发布与缓存，并可编译为二进制SRS格式。实际配置中两者可以并存，但要尽量避免同时重复载入同一批域名导致内存浪费。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我的旧版客户端提示不支持当前SRS文件版本？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "二进制格式为了引入新的编码压缩策略或字段类型，会通过文件头里的版本号区分兼容性。如果远端编译工具使用了较新的格式版本，而本地代理核心停留在早期版本，加载器就会拒绝解析以防止读取错位。解决办法是升级核心版本，或者在编译步骤里显式指定兼容的旧版格式目标。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "远端rule-set更新失败时，会不会导致所有国内网站都走代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这取决于你选择的兜底策略与缓存机制。稳妥的配置会保留上一次成功下载的本地缓存文件，并在刷新失败时继续使用旧快照并记录警告日志；如果在没有本地缓存的情况下强行启动且引用了远端直连集合，匹配会直接跳过该条规则并落入默认出站，因此建议首次上线时确认缓存已成功落盘。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "想核实某个二进制SRS文件里到底包含哪些域名，应该怎么做？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不要直接用文本编辑器打开二进制文件，乱码无法提供准确判断。正确做法是使用对应核心自带的规则集反编译命令，把它还原为可读的JSON源码文件，再用检索工具按关键词查询；另外在日常使用中，直接查看客户端实时连接日志里的命中规则标签往往比翻整张表更快。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "纯文本规则里的域名后缀去重，为什么建议交给编译阶段完成？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "人工维护数千条域名列表时很容易同时保留主域和若干子域，肉眼几乎不可能逐条核查包含关系。编译器在生成二进制产物前可以统一规范大小写、合并重复条目并剪掉已经被上级后缀覆盖的子节点，不仅缩小文件体积，也能让运行期的字典树更紧凑且行为更一致。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "rule-set应该设多久自动更新一次比较合适？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "主流站点域名和地区IP段的变动并没有那么剧烈，对于大多数个人和家庭场景，每天一次甚至数天一次已经足够兼顾及时性与稳定性。如果设成几分钟拉取一次，除了增加远端托管站点的访问压力和触发限流之外，还会频繁打断内存缓存并引起短暂的资源波动。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把所有规则都改写成关键词或正则，再打包成SRS会不会同样快？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。SRS容器擅长压缩和加速的是结构化字段，比如精确域名、域名后缀和IP前缀网段，它们可以被映射为高效树结构。如果规则内部充斥大量任意位置关键词或复杂正则表达式，内核在运行时仍不得不走相对昂贵的模式扫描路径，因此编写习惯依旧比单纯换格式更关键。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "路由器内存较小，启用多个SRS规则集后还有哪些省内存建议？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了把纯文本列表替换为紧凑二进制模块，还要审查是否真的需要加载全球冷门地区分类、冗余广告拦截合集和重复的IP集合。精简掉重叠类别、限制并发连接日志留存长度、给远端规则集配置合理的拉取周期，通常比反复折腾底层参数更能让老设备保持长时间平稳运行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果只是在电脑上使用少量自定义分流规则，有必要自己编译SRS吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "一般没必要。几十到一两百条的自定义直写规则在纯文本中几乎不占内存，且方便你随时打开文件加减域名和写备注。更省心的组合是公共大列表引用别人维护好的二进制SRS规则集，而只把与自己工作流强相关的少量例外域名留在本地可读配置的最上方。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">SRS规则集原理</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">从YAML纯文本规则到二进制SRS规则集：内存占用与匹配性能演进</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">当分流规则从几百条膨胀到几万条，纯文本YAML配置在启动解析、内存驻留和查找延迟上都会暴露出结构性瓶颈。本文从数据结构与编译视角拆解rule-set和SRS规则集，说明客户端如何在不牺牲准确度的前提下完成毫秒级分流匹配。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 10 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>纯文本YAML规则的瓶颈主要出现在启动反序列化、重复字符串驻留与垃圾回收抖动三个环节，并非单纯文件体积偏大。</li>
+          <li>SRS规则集把编辑期可读文本与运行期紧凑结构分离，通过提前编译把解析成本转移到离线构建阶段。</li>
+          <li>域名后缀匹配与IP前缀匹配分别依赖倒排字典树和基数树，查询耗时主要取决于域名层数或比特位长度，而不是规则总数。</li>
+          <li>迁移到rule-set时应优先排查优先级重叠、规则集缓存路径与更新周期，避免因热更新失败退回旧快照或直接直连。</li>
+          <li>规则数量较少且频繁手工微调的个人配置不必强求全量编译，混合使用少量内置直写规则与远端SRS规则集更易维护。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">为什么上万条纯文本YAML规则开始拖慢客户端</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>文本冗余严重：大量重复的规则前缀与相同公共后缀在纯文本中被逐行重复书写，既占磁盘又拉长词法扫描时间。</li><li>运行时反复建索引：如果核心不保存编译缓存，每次重启、切换配置或触发订阅刷新，都要从头把文本重新编成内存树。</li><li>对象对齐与指针开销：在高级语言运行时里，每拆分成一个独立字符串或结构体，都要额外承担对象头、切片描述符与内存对齐填充。</li><li>热更新震荡明显：全量重新载入旧列表时，新旧两套内存结构往往在短时间内同时存活，形成瞬时内存峰值。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">磁盘上的YAML压缩包体积小，只说明它适合网络传输；解压并加载进内存后，真正决定路由器会不会内存告急的，是解码后的对象数量与索引结构密度，而非原始文本看着有多薄。</div>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">从线性扫描到前缀与倒排树：匹配算法的本质变化</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>精确域名匹配：直接借助紧凑哈希集合或定长索引表，适合数量有限的固定白名单与关键接口域名。</li><li>域名后缀匹配：通过反转后的字典树合并相同末尾片段，一次遍历即可覆盖所有子域名。</li><li>IP网段匹配：使用按二进制位展开的基数树或排序区间表，对IPv4的32位地址或IPv6的128位地址做最长前缀检索。</li><li>关键词与正则匹配：无法直接共享树前缀，因此工程实践通常把它们排在结构化索引之后，并尽量缩减条目数量。</li></ol>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">纯文本规则格式与二进制规则集工程特征对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">纯文本YAML列表</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">打包型Geo数据库</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">模块化SRS规则集</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启动解析方式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">逐行词法与语法解析后动态建树</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按索引偏移解压并读取所需分类</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">校验版本头后直接按紧凑布局载入</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">运行时内存特征</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">临时对象与字符串头开销偏高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大合集加载阶段可能带来额外缓冲</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需加载单模块且冗余剪枝更彻底</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更新粒度与体积</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">易按清单拆分但文本冗余较高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常整库下载，单次同步范围较大</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按主题拆分且二进制编码体积更紧凑</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可读性与排错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">记事本可直接检索和注释修改</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需专用查看工具才能检视内部条目</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">运行文件不可直读，建议保留源码或反编译抽检</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">适合维护方式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">少量个人覆写规则手工维护</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">统一周期同步标准地区分类库</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中大型分流策略由工具链自动编译分发</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">二进制rule-set与SRS规则集的内部组织思路</h2>
+        <div class="space-y-3">
+
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>route:
+  rule_set:
+    - tag: cn_domain
+      type: remote
+      format: binary
+      url: &quot;https://example.invalid/rules/cn-domain.srs&quot;
+      update_interval: 24h
+    - tag: custom_local
+      type: local
+      format: binary
+      path: &quot;/etc/proxy/rules/custom.srs&quot;</code></pre>
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">不同内核版本、编译器优化选项以及规则集内容构成差异很大，切勿轻信未经同环境对照的极限跑分截图。更可靠的验证方式是在自己的设备上观察两件事：一是重载规则时的瞬时内存峰值是否接近系统可用上限，二是持续浏览网页或发起并发请求时首包延迟是否平稳。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">迁移与调试实务：热更新、内存控制与规则冲突排查</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>版本字段校验：内核升级或更换发行版后，若遇到不支持的规则集版本头，应先更新生成工具或切换对应版本的编译产物。</li><li>反编译抽检：对存疑的远端SRS文件，可用官方配套命令行工具反编译回JSON核查具体条目，而不是盲目猜测作者收录了哪些域名。</li><li>优先级分层：把少量高确定性的个人覆写规则写在路由规则靠前位置，将庞大的公共SRS规则集放在中后段，冲突时可立刻覆盖。</li><li>避免无意义高频拉取：公共域名库变化频率并不以分钟计，过短的更新间隔只会增加内存重建次数与远端限流风险。</li></ul>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见分流规则类型的数据结构映射与误配提示</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">规则类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型匹配语义</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常用底层结构</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">效率影响因素</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见误配原因</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精确域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完整主机名逐字相同</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">哈希集合或排序字符串表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受单次哈希计算与域名长度影响</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">漏写三级子域名导致API接口未命中</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名后缀</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主域及全部下级子域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">反转域名倒排字典树</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">取决于域名层级深度而非总条数</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">把宽泛公共后缀误收进代理组引发绕行</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP网段CIDR</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按网络前缀归属判定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">二进制基数树或合并区间表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受地址族位宽与规则碎片度影响</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未先做本地解析或误把CDN节点当源站地区</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关键词包含</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">任意位置出现子串即命中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多模式扫描或顺序比对</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">条数越多整体遍历负担越明显</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">短关键词误伤包含同字母组合的无关站点</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">正则表达式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">复杂字符模式动态匹配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">正则状态机或回溯引擎</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">写得过宽容易出现较高尾延迟</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">滥用贪婪匹配拖慢高频连接初始化</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">什么场景值得切换SRS，什么场景继续保留可读配置</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先梳理核心规则来源：删掉长期无人维护、互相包含的重复列表，比单纯更换格式更能立竿见影地省内存。</li><li>拆分静态与动态集合：把国家IP段、主流应用分类等低频变动清单交给远端SRS，把办公内网与测试域名留在本地源码。</li><li>保留应急直写入口：在规则顶部留出几条明确注释的直写覆写项，遇到临时站点打不开时不用重新编译整份规则集。</li><li>上线前做日志复核：启用后逐一验证常用国内站点、海外办公接口与音视频流量是否命中预期标签，确认无误再同步到其余设备。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/traceroute-mtr-path-diagnosis-basics" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">看懂Traceroute与MTR报告：区分本地Wi-Fi丢包、中间跳限速和真故障</a>、<a href="/articles/vless-reality-protocol-explained" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">VLESS与REALITY协议通俗解析：为什么无需自备域名也能模拟TLS握手</a>、<a href="/articles/subscription-import-failed-fixes" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅链接导入失败、403或解析报错怎么修：UA拦截、YAML语法与过期排查</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱：延迟、抖动与晚高峰评估方法</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>换成SRS规则集之后，网页打开速度一定会明显变快吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常不会让物理线路延迟神奇缩短，因为跨海传输和服务器响应才是耗时大头。SRS规则集真正改善的是客户端自身的启动时间、重载卡顿和内存占用，以及极端并发连接下规则匹配的尾延迟稳定性。如果你原本只有几十条规则，切换前后主观网速几乎没有差异。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>SRS规则集和传统的Geosite、GeoIP数据库是什么关系？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">它们解决的是同一个问题，即减少人工维护海量分流名单的成本。传统Geo数据库习惯把众多类别塞进同一份大文件，而模块化rule-set机制允许按单一主题独立发布与缓存，并可编译为二进制SRS格式。实际配置中两者可以并存，但要尽量避免同时重复载入同一批域名导致内存浪费。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我的旧版客户端提示不支持当前SRS文件版本？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">二进制格式为了引入新的编码压缩策略或字段类型，会通过文件头里的版本号区分兼容性。如果远端编译工具使用了较新的格式版本，而本地代理核心停留在早期版本，加载器就会拒绝解析以防止读取错位。解决办法是升级核心版本，或者在编译步骤里显式指定兼容的旧版格式目标。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>远端rule-set更新失败时，会不会导致所有国内网站都走代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这取决于你选择的兜底策略与缓存机制。稳妥的配置会保留上一次成功下载的本地缓存文件，并在刷新失败时继续使用旧快照并记录警告日志；如果在没有本地缓存的情况下强行启动且引用了远端直连集合，匹配会直接跳过该条规则并落入默认出站，因此建议首次上线时确认缓存已成功落盘。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>想核实某个二进制SRS文件里到底包含哪些域名，应该怎么做？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不要直接用文本编辑器打开二进制文件，乱码无法提供准确判断。正确做法是使用对应核心自带的规则集反编译命令，把它还原为可读的JSON源码文件，再用检索工具按关键词查询；另外在日常使用中，直接查看客户端实时连接日志里的命中规则标签往往比翻整张表更快。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>纯文本规则里的域名后缀去重，为什么建议交给编译阶段完成？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">人工维护数千条域名列表时很容易同时保留主域和若干子域，肉眼几乎不可能逐条核查包含关系。编译器在生成二进制产物前可以统一规范大小写、合并重复条目并剪掉已经被上级后缀覆盖的子节点，不仅缩小文件体积，也能让运行期的字典树更紧凑且行为更一致。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>rule-set应该设多久自动更新一次比较合适？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">主流站点域名和地区IP段的变动并没有那么剧烈，对于大多数个人和家庭场景，每天一次甚至数天一次已经足够兼顾及时性与稳定性。如果设成几分钟拉取一次，除了增加远端托管站点的访问压力和触发限流之外，还会频繁打断内存缓存并引起短暂的资源波动。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把所有规则都改写成关键词或正则，再打包成SRS会不会同样快？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会。SRS容器擅长压缩和加速的是结构化字段，比如精确域名、域名后缀和IP前缀网段，它们可以被映射为高效树结构。如果规则内部充斥大量任意位置关键词或复杂正则表达式，内核在运行时仍不得不走相对昂贵的模式扫描路径，因此编写习惯依旧比单纯换格式更关键。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>路由器内存较小，启用多个SRS规则集后还有哪些省内存建议？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了把纯文本列表替换为紧凑二进制模块，还要审查是否真的需要加载全球冷门地区分类、冗余广告拦截合集和重复的IP集合。精简掉重叠类别、限制并发连接日志留存长度、给远端规则集配置合理的拉取周期，通常比反复折腾底层参数更能让老设备保持长时间平稳运行。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果只是在电脑上使用少量自定义分流规则，有必要自己编译SRS吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">一般没必要。几十到一两百条的自定义直写规则在纯文本中几乎不占内存，且方便你随时打开文件加减域名和写备注。更省心的组合是公共大列表引用别人维护好的二进制SRS规则集，而只把与自己工作流强相关的少量例外域名留在本地可读配置的最上方。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/traceroute-mtr-path-diagnosis-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">看懂Traceroute与MTR报告：区分本地Wi-Fi丢包、中间跳限速和真故障</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当规则命中正确但访问依然卡顿时，可进一步通过路由追踪定位链路丢包位置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/vless-reality-protocol-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">VLESS与REALITY协议通俗解析：为什么无需自备域名也能模拟TLS握手</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延伸理解分流决策完成后的传输层握手与伪装机制，形成完整协议认知。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-import-failed-fixes" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅链接导入失败、403或解析报错怎么修：UA拦截、YAML语法与过期排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若从旧订阅迁移格式时出现解析报错或403拦截，可对照排查语法与请求头问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">配合评估规则调整后的真实延迟与晚高峰抖动表现，避免主观误判。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当确认客户端性能并非瓶颈而问题源自线路质量时，可参考综合横评。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志：协议原理、套餐精算与排查笔记专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">浏览更多网络协议原理、配置优化与故障定位专题笔记。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零开始的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">初次配置代理客户端与导入规则集时，可先按基础教程完成标准部署。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

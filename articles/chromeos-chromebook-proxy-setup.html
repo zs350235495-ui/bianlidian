@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>如何在Chromebook配置代理：彻底理顺系统浏览器、Linux容器与Android三层网络互通</title>
+  <meta name="description" content="针对ChromeOS独特的宿主机浏览器、Crostini Linux容器与ARCVM Android子系统隔离架构，详解代理监听地址、网关IP、系统级PAC与局域网共享模式的配置差异，帮你解决开完代理后终端或安卓软件依旧断网的常见问题。" />
+  <meta name="keywords" content="Chromebook配置代理, ChromeOS Linux容器代理, ARCVM Android子系统, penguin终端环境变量, ChromeOS局域网代理模式" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/chromeos-chromebook-proxy-setup" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="如何在Chromebook配置代理：彻底理顺系统浏览器、Linux容器与Android三层网络互通" />
+  <meta property="og:description" content="针对ChromeOS独特的宿主机浏览器、Crostini Linux容器与ARCVM Android子系统隔离架构，详解代理监听地址、网关IP、系统级PAC与局域网共享模式的配置差异，帮你解决开完代理后终端或安卓软件依旧断网的常见问题。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/chromeos-chromebook-proxy-setup" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="如何在Chromebook配置代理：彻底理顺系统浏览器、Linux容器与Android三层网络互通" />
+  <meta name="twitter:description" content="针对ChromeOS独特的宿主机浏览器、Crostini Linux容器与ARCVM Android子系统隔离架构，详解代理监听地址、网关IP、系统级PAC与局域网共享模式的配置差异，帮你解决开完代理后终端或安卓软件依旧断网的常见问题。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/chromeos-chromebook-proxy-setup#article",
+      "headline": "Chromebook在Linux容器与Android层配置代理：路径与局域网模式对比",
+      "description": "针对ChromeOS独特的宿主机浏览器、Crostini Linux容器与ARCVM Android子系统隔离架构，详解代理监听地址、网关IP、系统级PAC与局域网共享模式的配置差异，帮你解决开完代理后终端或安卓软件依旧断网的常见问题。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/chromeos-chromebook-proxy-setup",
+      "keywords": "Chromebook配置代理, ChromeOS Linux容器代理, ARCVM Android子系统, penguin终端环境变量, ChromeOS局域网代理模式",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/chromeos-chromebook-proxy-setup#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Chromebook在Linux容器与Android层配置代理：路径与局域网模式对比",
+          "item": "https://jichangbianli.org/articles/chromeos-chromebook-proxy-setup"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/chromeos-chromebook-proxy-setup#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么我在Android客户端里开了全局VPN，ChromeOS的Linux终端还是连不上外网？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为Linux容器运行在独立的Termina虚拟机里，它默认走宿主机维护的虚拟网桥转发，而不是直接挂载Android的VPN接口。根据ChromeOS版本和客户端路由表差异，容器出站可能被绕过或丢包。遇到这种情况，可以先测试浏览器是否已通，再考虑改用Linux容器内核心或局域网代理。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在Linux容器里给终端配了http_proxy，为什么ChromeOS浏览器没跟着生效？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Linux容器里的export环境变量只对当前终端会话及它启动的子进程有效，宿主机ChromeOS浏览器完全看不到这些变量。如果你想让浏览器也走Linux容器里的核心，需要在ChromeOS的Wi-Fi高级设置里手动填入对应的转发端口，并把Linux核心监听方式调整为允许访问。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Chromebook能不能像普通Android手机一样随意装第三方代理APK？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "默认受保护的常规模式下不能直接通过文件管理器随意侧载APK，只有Play商店里的官方应用可以直接安装。若要启用APK侧载，通常需要开启Linux调试选项或进入开发者模式，而后者会清空本地数据并降低系统安全等级，因此更推荐优先考虑Linux容器客户端或局域网代理。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在Wi-Fi手动代理里填了局域网IP后，怎么让内网路由器后台和NAS不绕路？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "务必在ChromeOS手动代理页面的绕过列表（排除主机名）中填入localhost、127.0.0.1以及常见的私网网段和本地域名。这样访问路由器管理页、群晖或飞牛NAS时浏览器会直接走本地局域网连接，既避免打不开网页，也不会白白消耗外部代理流量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Linux容器里的sudo apt update总忽略我设置的代理环境变量怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是Linux安全机制的正常表现，sudo默认会重置大多数用户环境变量以防提权风险。最简单的临时办法是使用sudo -E apt update来保留当前终端变量；如果需要长期生效，可以在/etc/apt/apt.conf.d/目录里创建一个专用配置文件显式声明HTTP与HTTPS代理地址。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Chromebook同时连着两个代理客户端（Android一个、Linux一个）会怎样？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "非常不推荐同时开启两套代理。这会导致流量重复封装、DNS解析结果打架以及延迟骤增，更糟糕的是遇到断网时你完全分不清是哪一层阻断了连接。正确做法是明确选定一个主入口，让其他层按需指向它，并确保退出不用的客户端。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么Chromebook每次合盖睡眠再打开，Android代理连接要等很久才恢复？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ARCVM虚拟机与宿主机Wi-Fi在唤醒后需要重新同步路由表和网络状态，同时如果系统对Android应用启用了后台节电优化，代理进程可能在睡眠期间被挂起甚至重置。你可以检查应用电池权限是否允许后台运行，或者在唤醒后手动重连一次开关确认。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "只在Chrome浏览器里装代理扩展，能覆盖PWA网页应用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常可以。Chromebook上的绝大多数PWA应用本质上依然是由宿主机Chrome浏览器引擎驱动的独立窗口，会共享浏览器扩展管理的代理规则。但任何原生Android App以及Linux容器里安装的桌面GUI软件（例如VS Code Linux版）都不受浏览器扩展控制。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "100.115.92.0/24这个网段为什么经常出现在Chromebook代理配置教程里？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是ChromeOS在宿主机与Crostini Linux容器、ARC子系统之间内部桥接通信所常用的保留地址段。把它加入no_proxy或绕过名单，能确保宿主机和虚拟机之间的文件共享、窗口渲染以及本地开发端口转发不会被误导至外部代理节点而失联。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "出门用手机热点时，家里配好的Chromebook手动Wi-Fi代理要改掉吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不用手动每次重删。ChromeOS的Wi-Fi代理设置是按SSID网络名称单独保存的，也就是说你在家里Wi-Fi里填的局域网IP只会作用于家里那个热点；切换到手机热点后它默认仍是直连。不过若你在Linux容器里写死了全局~/.bashrc代理变量，出门后就需要手动unset取消。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Chromebook代理配置</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Chromebook在Linux容器与Android层配置代理：路径与局域网模式对比</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">用过Chromebook的人几乎都踩过同一个坑：明明在Android里装好了客户端，浏览器却纹丝不动；或者浏览器通了，Linux终端里的apt和git依旧超时。症结不在节点，而在ChromeOS独特的三层隔离网络栈。本文帮你彻底理顺各层互通路径。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>ChromeOS并不是单一平面操作系统，宿主机浏览器、Crostini Linux容器（penguin）与ARCVM Android子系统各自拥有独立的网络命名空间或虚拟网桥。</li>
+          <li>不同层之间不能盲目照搬127.0.0.1；从Linux容器访问宿主机或跨子系统共享端口，必须使用对应的虚拟网关地址与监听绑定位（如0.0.0.0并开启局域网连接）。</li>
+          <li>在Android层开启VPN模式通常能接管部分宿主机流量，但容易与Linux容器内的开发命令行或公司内网策略产生路由优先级冲突。</li>
+          <li>对于频繁切换开发工具与网页的用户，利用同一局域网下的旁路由或独立局域网代理机，往往比在Chromebook本机硬拧三层端口更省心。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">先画清拓扑：Chromebook内部其实住着三套网络栈</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在传统Windows或macOS电脑上，只要启动一个本地代理客户端监听127.0.0.1的混合端口，浏览器、终端命令行和桌面应用几乎都能瞬间共享同一回环地址。但Chromebook的设计哲学是以安全和沙箱隔离为核心：你在屏幕上看到的“一套系统”，底层其实被切成了三个相对独立的世界。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">第一层是ChromeOS宿主机本身，它承载了系统设置、主力Chrome浏览器、Wi-Fi连接管理以及系统级的网络代理表单（手动HTTP/SOCKS或自动配置PAC）。第二层是Crostini Linux开发环境（容器默认主机名通常叫penguin），运行在Termina虚拟机内部，通过虚拟网卡与宿主机桥接，它看不见宿主机的回环接口。第三层则是运行安卓应用的ARCVM虚拟机，虽然与宿主机存在网络联动机制，但依然隔着一层虚拟交换边界。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>宿主机Chrome浏览器：默认读取ChromeOS设置里Wi-Fi网络详情页中的代理参数，也可以通过系统级扩展或Android VPN桥接获益。</li><li>Crostini Linux容器：拥有独立的内网IP与apt/curl/git/docker生态，终端默认不会继承ChromeOS界面里填的Wi-Fi代理。</li><li>Android层（Play商店应用）：通过ARCVM获得网络连接，支持标准的Android VPNService接口，但在ChromeOS升级后对回环共享和局域网发现限制越来越严格。</li></ul>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">弄明白这三层“各过各的127.0.0.1”之后，你在排查时就再也不会疑惑为什么某个应用能连外网、另一个却报Connection refused了。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">路径一：把代理核心装在Android层，接管系统与移动应用</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">对于大多数以网页浏览、影音和安卓App为主的Chromebook轻度用户，在Play商店或通过开发者模式安装Android版代理客户端（如支持VPN模式的通用客户端），是上手成本最低的方案。ChromeOS专门做了一层ARC VPN同步机制：当Android端建立VPN隧道后，宿主机浏览器通常也会跟着走这条加密隧道。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不过在实际体验里，这套路径有三个很容易绊倒人的细节。首先，部分Android客户端的“绕过局域网”与ChromeOS虚拟网桥地址段可能发生重叠，导致Linux容器与宿主机之间的文件共享或SSH失联；其次，Chromebook合盖休眠再唤醒时，ARCVM有时会延迟恢复VPN接口，造成前几十秒页面打不开；第三，如果你想让Linux容器里的终端也顺畅访问，单纯打开Android VPN并不总能稳定接管容器内所有出站请求——有时需要检查客户端里的“允许局域网连接”以及ChromeOS设置中针对Linux的共享选项。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果Play商店找不到你需要的客户端，常规非开发者模式Chromebook无法直接随意安装第三方APK。相比强行开启会清空本地数据的开发者模式，更稳妥的做法是走Linux容器方案或依赖局域网网关。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">ChromeOS三层网络栈的代理入口与常见隔离特征对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">网络层级</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心载体与隔离方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">默认代理读取入口</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">127.0.0.1互通情况</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">宿主机ChromeOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生系统与Chrome浏览器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Wi-Fi高级设置（手动/PAC）或ARC VPN同步</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅指向宿主机自身回环接口</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Linux容器（Crostini）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Termina虚拟机内的penguin容器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">环境变量（http_proxy等）与apt配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">与宿主机隔离，不能默认互访回环</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Android子系统（ARCVM）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">虚拟机容器运行安卓App</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Android VPNService或系统同步策略</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受虚拟机边界限制，需注意局域网开关</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网网关/旁路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外部路由器或局域网代理主机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DHCP下发网关或统一手动代理IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">三层均通过物理局域网可达，最一致</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同ChromeOS版本对Linux端口转发至宿主机localhost的默认策略略有差异，请以本机“Linux开发环境-端口转发”页面为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">路径二：在Crostini Linux容器里运行核心并反向服务宿主机</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你买Chromebook是用来写代码、跑Python、管理云端仓库或者偶尔在容器里跑sing-box这类命令行轻量核心，那么把代理核心直接部署在Linux容器里，往往比依赖Android子系统更透明、可控、日志也更好查。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">关键操作在于两点：第一，核心的入站监听地址不能只绑127.0.0.1，而要按需绑定到容器内网地址或0.0.0.0并限制好防火墙来源，同时确认ChromeOS的“设置 - 开发者 - Linux开发环境 - 端口转发”或容器直达地址；第二，宿主机ChromeOS的Wi-Fi代理设置里，填写的并不是127.0.0.1，而是penguin容器实际获得的IP（或localhost，视系统版本对localhost转发的支持情况而定——较新的ChromeOS支持把Linux监听端口安全转发回宿主机localhost，但反向从容器访问宿主机仍需借助虚拟网关）。</p>
+
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">注意上面no_proxy里的100.115.92.0/24网段，它正是ChromeOS长期用于Termina/Crostini容器内部通信的常见保留地址段。把这类内部网段排除在代理之外，可以避免VS Code远程插件、容器文件挂载或本地预览服务因为误绕代理而超时。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">别忘记ChromeOS终端里apt与sudo默认不读普通环境变量</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">很多开发者配好export https_proxy后，用curl测试一切正常，一运行sudo apt update却依然超时。原因是sudo出于安全默认会清空普通用户的环境变量。你可以改用sudo -E apt update，或者在/etc/apt/apt.conf.d/下单独写入一条Acquire::http::Proxy配置（记得用完按需调整或配合局域网地址）。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">路径三：局域网共享代理与ChromeOS手动Wi-Fi代理的省心组合</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">当你手头同时有手机、台式机或家庭软路由/旁路由，而且Chromebook主要在固定办公室或家里使用时，其实根本没必要把沉重的规则引擎塞进内存本就紧张的Chromebook。只要把局域网内另一台可靠设备作为统一网关或HTTP/SOCKS代理服务器，Chromebook三层网络栈就能变得异常清爽。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">具体操作上，如果家里有支持透明代理的旁路由，Chromebook连上对应Wi-Fi后零配置即可让宿主机、Linux容器和Android层全部按统一分流规则工作；如果只有一台普通电脑开启了“允许局域网连接”的客户端，你只需要在ChromeOS的Wi-Fi网络详情里选择“手动代理配置”填入那台电脑的局域网IP与端口，再在Linux容器环境变量里指向同一个局域网IP即可。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>在ChromeOS连接的目标Wi-Fi高级设置中，把代理模式从“直连”切换为“手动代理配置”。</li><li>勾选“对所有协议使用相同的代理”或分别为HTTP、HTTPS、SOCKS填入局域网主机IP与对应端口。</li><li>在绕过代理名单中添加localhost、127.0.0.1以及192.168.0.0/16等内网段，保证路由器后台与NAS访问直连。</li><li>回到Linux终端检查是否需要同步设置http_proxy/https_proxy，避免命令行工具继续直连超时。</li></ol>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">这套方案最大的好处是省电、免折腾ARCVM兼容性，而且无论ChromeOS怎么小版本升级修改虚拟网桥策略，局域网HTTP/SOCKS与标准网关协议的稳定性始终如一。唯一的短板是带着Chromebook出门连接手机热点时，需要记得把手动Wi-Fi代理切回直连，或者改用本机独立客户端。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">三种Chromebook代理部署路径的适用人群与维护成本比较</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">部署路径</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">覆盖范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要优点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要短板</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Android层VPN客户端</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">安卓App及多数宿主机网页流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">图形界面成熟，移动外出随时可开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Linux容器常需额外排查，休眠唤醒偶发滞后</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Linux容器运行轻量核心</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开发命令行全覆盖，可反哺浏览器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置透明、日志清晰、无需侧载APK</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需懂基础终端命令、端口转发与sudo变量</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网代理机/旁路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">三层统一接入，兼顾家中其他设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本机零资源负担，跨版本升级最稳</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强依赖固定局域网，出门需另行切换</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器扩展独立代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限Chrome浏览器标签页</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则切换极快，不影响系统其他应用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全管不到Linux终端与Android应用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">若同时存在办公网页、开发命令行与安卓软件需求，建议按固定场景和移动场景各保留一套清晰方案，避免同时叠开两套VPN。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">高频断流与端口失联自检清单</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">Chromebook三层网络报错的迷惑性很高，往往表现得像节点故障。动手重装软件前，建议先按层次逐一做最小化验证：先在宿主机Chrome浏览器打开chrome://net-export或普通内网管理页，确认当前Wi-Fi代理到底指到了哪里；再进Linux终端用curl -v测试具体端口是否可达；最后检查Android客户端是否因为ChromeOS省电策略被后台挂起。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你希望进一步统一管理多台不同系统的设备，可以参考sing-box跨平台客户端入门了解轻量JSON配置结构，或者去设备专柜按桌面与移动平台查齐对应客户端形态。若遇到局域网游戏主机或Steam Deck需要类似分流思路，也能从站内关联文章找到彼此印证的方法。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">一次只测一层、一次只验证一个目的地址。先分清是“端口没通（Connection refused）”、“DNS解析不了（Could not resolve host）”还是“代理已连通但目标站点超时”，比盲目切换全局模式高效得多。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/steam-deck-handheld-proxy-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Steam Deck掌机联网与下载分流配置</a>、<a href="/articles/nas-synology-fnos-docker-proxy" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">群晖与飞牛NAS环境变量代理设置</a>、<a href="/articles/sing-box-official-client-setup" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">sing-box跨平台客户端入门指南</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜多平台客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我在Android客户端里开了全局VPN，ChromeOS的Linux终端还是连不上外网？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为Linux容器运行在独立的Termina虚拟机里，它默认走宿主机维护的虚拟网桥转发，而不是直接挂载Android的VPN接口。根据ChromeOS版本和客户端路由表差异，容器出站可能被绕过或丢包。遇到这种情况，可以先测试浏览器是否已通，再考虑改用Linux容器内核心或局域网代理。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在Linux容器里给终端配了http_proxy，为什么ChromeOS浏览器没跟着生效？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Linux容器里的export环境变量只对当前终端会话及它启动的子进程有效，宿主机ChromeOS浏览器完全看不到这些变量。如果你想让浏览器也走Linux容器里的核心，需要在ChromeOS的Wi-Fi高级设置里手动填入对应的转发端口，并把Linux核心监听方式调整为允许访问。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Chromebook能不能像普通Android手机一样随意装第三方代理APK？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">默认受保护的常规模式下不能直接通过文件管理器随意侧载APK，只有Play商店里的官方应用可以直接安装。若要启用APK侧载，通常需要开启Linux调试选项或进入开发者模式，而后者会清空本地数据并降低系统安全等级，因此更推荐优先考虑Linux容器客户端或局域网代理。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在Wi-Fi手动代理里填了局域网IP后，怎么让内网路由器后台和NAS不绕路？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">务必在ChromeOS手动代理页面的绕过列表（排除主机名）中填入localhost、127.0.0.1以及常见的私网网段和本地域名。这样访问路由器管理页、群晖或飞牛NAS时浏览器会直接走本地局域网连接，既避免打不开网页，也不会白白消耗外部代理流量。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Linux容器里的sudo apt update总忽略我设置的代理环境变量怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是Linux安全机制的正常表现，sudo默认会重置大多数用户环境变量以防提权风险。最简单的临时办法是使用sudo -E apt update来保留当前终端变量；如果需要长期生效，可以在/etc/apt/apt.conf.d/目录里创建一个专用配置文件显式声明HTTP与HTTPS代理地址。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Chromebook同时连着两个代理客户端（Android一个、Linux一个）会怎样？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">非常不推荐同时开启两套代理。这会导致流量重复封装、DNS解析结果打架以及延迟骤增，更糟糕的是遇到断网时你完全分不清是哪一层阻断了连接。正确做法是明确选定一个主入口，让其他层按需指向它，并确保退出不用的客户端。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么Chromebook每次合盖睡眠再打开，Android代理连接要等很久才恢复？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">ARCVM虚拟机与宿主机Wi-Fi在唤醒后需要重新同步路由表和网络状态，同时如果系统对Android应用启用了后台节电优化，代理进程可能在睡眠期间被挂起甚至重置。你可以检查应用电池权限是否允许后台运行，或者在唤醒后手动重连一次开关确认。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>只在Chrome浏览器里装代理扩展，能覆盖PWA网页应用吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常可以。Chromebook上的绝大多数PWA应用本质上依然是由宿主机Chrome浏览器引擎驱动的独立窗口，会共享浏览器扩展管理的代理规则。但任何原生Android App以及Linux容器里安装的桌面GUI软件（例如VS Code Linux版）都不受浏览器扩展控制。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>100.115.92.0/24这个网段为什么经常出现在Chromebook代理配置教程里？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是ChromeOS在宿主机与Crostini Linux容器、ARC子系统之间内部桥接通信所常用的保留地址段。把它加入no_proxy或绕过名单，能确保宿主机和虚拟机之间的文件共享、窗口渲染以及本地开发端口转发不会被误导至外部代理节点而失联。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>出门用手机热点时，家里配好的Chromebook手动Wi-Fi代理要改掉吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不用手动每次重删。ChromeOS的Wi-Fi代理设置是按SSID网络名称单独保存的，也就是说你在家里Wi-Fi里填的局域网IP只会作用于家里那个热点；切换到手机热点后它默认仍是直连。不过若你在Linux容器里写死了全局~/.bashrc代理变量，出门后就需要手动unset取消。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/steam-deck-handheld-proxy-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Steam Deck掌机联网与下载分流配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">同属非传统桌面系统，了解Steam Deck如何在不同运行模式间切换代理并做分流。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/nas-synology-fnos-docker-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">群晖与飞牛NAS环境变量代理设置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">掌握Linux环境变量精确限定代理范围的思路，可同时复用于Chromebook开发容器。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/sing-box-official-client-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">sing-box跨平台客户端入门指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在Crostini Linux容器里部署轻量命令行核心时，sing-box的JSON结构非常清晰。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜多平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查阅Windows、macOS、iOS、Android及路由器的完整客户端适配建议。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估与排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若在设备端有联机延迟评估需求，可参考该篇的专项排查方法。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">初次接触订阅导入与规则分流概念的新手可先从此篇快速上手。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑与高频报错自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到证书报错、端口冲突或计费疑问时的速查手册。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

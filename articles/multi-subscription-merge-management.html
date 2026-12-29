@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多机场订阅合并管理：分组隔离切换与防冲突实战</title>
+  <meta name="description" content="手头同时持有两家机场订阅该如何在一个客户端有序调度？对比多Profile独立切换、proxy-providers聚合与本地规则分流三种方案，给出命名隔离与防环回策略。" />
+  <meta name="keywords" content="多机场订阅合并管理" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/multi-subscription-merge-management" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="多机场订阅合并管理：分组隔离切换与防冲突实战" />
+  <meta property="og:description" content="手头同时持有两家机场订阅该如何在一个客户端有序调度？对比多Profile独立切换、proxy-providers聚合与本地规则分流三种方案，给出命名隔离与防环回策略。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/multi-subscription-merge-management" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="多机场订阅合并管理：分组隔离切换与防冲突实战" />
+  <meta name="twitter:description" content="手头同时持有两家机场订阅该如何在一个客户端有序调度？对比多Profile独立切换、proxy-providers聚合与本地规则分流三种方案，给出命名隔离与防环回策略。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/multi-subscription-merge-management#article",
+      "headline": "同时买了两家机场怎么在一个客户端切换：分组隔离与防冲突建议",
+      "description": "手头同时持有两家机场订阅该如何在一个客户端有序调度？对比多Profile独立切换、proxy-providers聚合与本地规则分流三种方案，给出命名隔离与防环回策略。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/multi-subscription-merge-management",
+      "keywords": "多机场订阅合并管理",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/multi-subscription-merge-management#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "同时买了两家机场怎么在一个客户端切换：分组隔离与防冲突建议",
+          "item": "https://jichangbianli.org/articles/multi-subscription-merge-management"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/multi-subscription-merge-management#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "同时买了两家机场，有没有必要一定要合并成一个配置文件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全没有必要。如果你的需求只是一主一备，平时几乎不切换，那么直接导入两份独立 Profile 在客户端列表里按需点选反而最稳定、最省心，也彻底杜绝了两家节点重名和后台误跑流量的问题。只有当你每天都要高频让不同应用走不同机场时，才建议上本地聚合配置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用 proxy-providers 合并两家订阅后，为什么备用机场的流量也在减少？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见原因有两个：一是 health-check 没有开启 lazy 懒检测，客户端每隔几分钟就会主动经由备用节点去访问测速地址，长期积累下来也是一笔消耗；二是你把备用节点池混进了默认选中的 url-test 自动测速组，一旦它某次测速略快，大流量下载就会自动切过去。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "两家机场都有叫“香港 01”的节点，合并时怎样彻底避免冲突？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在 proxy-providers 的配置块里利用 override 下的 additional-prefix 字段，分别给两家节点加上简短且唯一的前缀，例如“[A主力] ”与“[B流量] ”。这样合并进客户端视图后，所有节点名称天然全局唯一，肉眼筛选和策略组正则匹配都不会再出错。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把两个订阅地址丢给网上免费的订阅转换网站合并安全吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "存在明显的隐私与盗用风险。订阅链接通常内嵌了你的专属身份令牌，发给不受信任的第三方转换服务，对方在服务端日志里就能看到完整 URL，随时可能拉取你的节点列表并消耗流量。稳妥的做法是在本地使用客户端原生的 proxy-providers 直接拉取两家订阅。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "合并配置里能不能让一个 fallback 组同时包含主力机场和备用机场？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "技术上完全可以，而且适合轻度网页浏览场景。但要注意两点：第一，务必合理设置 fallback 的探测 URL 与检测间隔，避免因一次瞬时丢包反复切换；第二，如果涉及登录态敏感的后台、网银或实时联机游戏，切忌在两家不同出口 IP 之间自动漂移，以免触发风控或掉线。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "其中一家机场的订阅域名突然打不开了，会影响本地聚合配置启动吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你配置了各自独立的本地缓存路径（path），即使某一家更新接口暂时超时，客户端通常仍会复用上次成功落盘的本地缓存节点，不会立刻让另一家机场跟着瘫痪。但如果两家共享了同一个缓存路径或首次创建时就从未成功拉取过，则可能触发加载报错。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "按用途分流时，为什么我把视频域名指给了 B 机场却还是在消耗 A 机场流量？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "请打开客户端的实时连接监控，找到对应的视频域名请求并查看它命中的规则条目。大多数情况下，是因为前面还有一条更高优先级的规则（例如泛关键词规则或内网直连以外的规则集）抢先捕获了这个请求，或者规则后面的目标策略组名称写错了一两个字导致回退到了默认组。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "同时挂载两家订阅会明显增加电脑或手机的耗电量吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在桌面端影响微乎其微，主要开销在于周期性健康检查请求。但如果把包含几十上百个节点的双机场聚合配置照搬到手机端，且没有开启 lazy 懒检测，后台测速就会频繁唤醒无线模块，确实会增加耗电和发热。移动端更建议只保留单份主力 Profile 切换使用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果两家机场给的原始格式不一样，比如一家是 YAML、一家是 Base64 链接怎么合？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先确认你使用的客户端内核是否已支持直接解析该类 Base64 节点列表。若支持，可直接将其作为独立的 proxy-provider 填入 url 并测试拉取；若格式不兼容，优先向服务商面板获取原生的 Clash/Mihomo 订阅格式链接，尽量不要借助来路不明的在线转码站。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我把两家订阅都切到同一个“香港”标签对比，测速结果却差很大？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "节点名称里的地区标签只代表面板标注，不代表物理入口、中转路由或出口质量完全一致；此外，如果两份配置里设置的测速 URL 不相同（例如一个测轻量 204，另一个测带大页面或跨洲域名），出来的毫秒数本身就缺乏横向可比性，应统一探针口径后再评估体验。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">多订阅管理策略</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">同时买了两家机场怎么在一个客户端切换：分组隔离与防冲突建议</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">为了防备单一服务商维护或晚高峰拥塞，不少用户会同时准备两家机场订阅。但把两条订阅粗暴揉进一个配置里，很容易引发节点重名覆盖、策略组错乱与主备流量双双偷跑。本文横向比较三种主流整合姿势，帮你建立清晰的隔离与切换秩序。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>为了防备单一服务商维护或晚高峰拥塞，不少用户会同时准备两家机场订阅。但把两条订阅粗暴揉进一个配置里，很容易引发节点重名覆盖、策略组错乱与主备流量双双偷跑。本文横向比较三种主流整合姿势，帮你建立清晰的隔离与切换秩序。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">双订阅并存先定分工：灾备兜底还是按业务分流</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">三种多机场订阅管理方案的维护成本与风险对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">管理方案</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心实现机制</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">隔离度与防冲突</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">流量可控性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">维护门槛</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐人群</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">独立 Profile 切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端导入两份订阅，手动点选激活</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高，规则与组完全隔离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，非激活订阅零消耗</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，开箱即用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">一主一备、平时少切换的绝大多数用户</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地 proxy-providers 聚合</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地主配置分别拉取两家节点集合</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，可通过前缀与组名隔离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中高，需合理配置测速策略</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，需写基础 YAML</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需要办公走A、追剧走B的精细化分流用户</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外部订阅转换合并</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">把两条链接交给转换服务拼接成一条</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低至中，易出现重名与字段丢失</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中，若混入自动测速易误耗</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，但有隐私泄露风险</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不建议用于含敏感凭证的正式订阅</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双端分设备使用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电脑主力用A，手机备用或出门用B</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高，物理上各自独立</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，账单归属一目了然</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，无需合并配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不想折腾配置且设备数允许的家庭用户</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">最稳妥的基准路线：客户端多 Profile 独立切换怎么用得顺手</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>重命名订阅卡片：不要保留“订阅 1”“new config”这类模糊名字，统一改为“主力-专线A（月付）”与“备用-轻量B（年付）”，紧急断网时能零思考选对入口。</li><li>区分更新周期：主力订阅可以设为每天自动更新一次，备用订阅设为较长间隔或仅在切换前手动刷新，避免后台长期对备用接口发请求。</li><li>统一本地覆写习惯：把自己的公司内网直连、常用开发域名白名单抽离成独立的全局覆写层，这样不管激活 A 还是 B，核心工作流都完全一致。</li><li>记录各自限制：在备注或本地笔记里写明两家订阅的设备数上限、账单重置日与是否支持局域网分享，避免误在多人设备上同时挂满备用账号。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">只有当你每天需要来回切 Profile 超过三次（例如写代码固定要专线低延迟，看 4K 视频又想走另一家大流量包），手动切开始打断节奏时，才值得花十分钟搭一份基于 proxy-providers 的本地聚合配置。</div>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">进阶聚合方案：用 proxy-providers 做前缀隔离与按用途派发</h2>
+        <div class="space-y-3">
+
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>proxy-providers:
+  airport_alpha:
+    type: http
+    url: &quot;https://example-alpha.invalid/sub/YOUR_TOKEN_A&quot;
+    path: ./providers/alpha.yaml
+    interval: 86400
+    health-check:
+      enable: true
+      url: &quot;https://www.gstatic.com/generate_204&quot;
+      interval: 600
+      lazy: true
+    override:
+      additional-prefix: &quot;[A主力] &quot;
+    exclude-filter: &quot;剩余|到期|官网|失联&quot;
+
+  airport_beta:
+    type: http
+    url: &quot;https://example-beta.invalid/sub/YOUR_TOKEN_B&quot;
+    path: ./providers/beta.yaml
+    interval: 86400
+    health-check:
+      enable: true
+      url: &quot;https://www.gstatic.com/generate_204&quot;
+      interval: 900
+      lazy: true
+    override:
+      additional-prefix: &quot;[B流量] &quot;
+    exclude-filter: &quot;剩余|到期|官网|失联&quot;
+
+proxy-groups:
+  - name: 办公低延迟
+    type: select
+    use:
+      - airport_alpha
+
+  - name: 影音大流量
+    type: select
+    use:
+      - airport_beta
+
+  - name: 应急兜底
+    type: fallback
+    url: &quot;https://www.gstatic.com/generate_204&quot;
+    interval: 300
+    proxies:
+      - 办公低延迟
+      - 影音大流量
+
+rules:
+  - DOMAIN-SUFFIX,youtube.com,影音大流量
+  - DOMAIN-SUFFIX,netflix.com,影音大流量
+  - DOMAIN-SUFFIX,github.com,办公低延迟
+  - MATCH,办公低延迟</code></pre>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>health-check 中的 lazy 务必设为 true：只有当该策略组真正被选中或被规则引用时才启动健康探测，可以大幅减少备用机场的无谓请求和带宽损耗。</li><li>path 必须各自独立命名（例如 alpha.yaml 与 beta.yaml），千万别把两个 provider 指向同一个本地文件名，否则后拉取的会瞬间冲掉先拉取的。</li><li>如果你有外服游戏或低延迟语音需求，可以单独再加一条带 filter 正则的子组（如仅匹配“香港|东京|狮城”），避免误选绕路节点。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">双订阅合并高频冲突现场：重名覆盖、回环探测与流量偷跑</h2>
+        <div class="space-y-3">
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">部分来历不明的在线订阅转换站点会在后端日志中记录请求参数，相当于同时交出了你两家服务的访问凭证。确实需要跨格式整合时，只建议使用本地开源客户端的 provider 机制，或自行在受控环境中完成转换。</div>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">多订阅合并常见冲突根因与止损方案</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">冲突症状</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">背后真实原因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">快速确认方法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">根治处理措施</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">某家节点莫名消失或错乱</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">两家订阅存在完全相同的节点名称</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看节点详情或内核重复命名警告日志</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">为每个 provider 加上唯一前缀标识</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">备用小流量包后台偷偷掉量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未开 lazy 探测或被塞进了全局 url-test 自动组</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核查连接面板与健康检查时间间隔</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启用 lazy、拉长探测间隔并把备用包移出默认自动组</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更新其中一个订阅导致整体失灵</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">共享了相同本地缓存 path 或直接依赖单点远程转换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看本地 providers 目录更新时间与报错日志</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拆分缓存文件路径，改回本地拉取直连原生订阅</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">策略组嵌套形成死循环报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">A 组引用 B 组，B 组又通过通配规则反向指回 A 组</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内核启动阶段提示 loop 或 cycle dependency</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">画清层级：底层节点池 → 业务选择组 → 顶层兜底组</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则写好了但流量仍从主力流出</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">前面的泛规则或订阅自带规则提前命中了同一域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在实时连接列表里查看该请求的命中规则行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将指定分流规则移至 rules 最顶端并核对组名拼写</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">长期运维与账单节奏：换机、多端与游戏场景的协同建议</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>固定“单写多读”的配置母版：把本地聚合 YAML 单独存放在受密码保护的备份目录里，包含的两条订阅令牌做好脱敏与加密归档，换新设备时参考加密备份与迁移原则统一恢复。</li><li>区分娱乐与竞技需求：如果晚上要打联机游戏，单独给游戏客户端或控制台域名锁定固定出口节点，切勿放进会在两家机场之间频繁漂移的 fallback 或 url-test 组，避免对局中途跳 IP 掉线；外服游戏节点评估思路可进一步核对低延迟专题指南。</li><li>善用 macOS 与桌面端菜单栏：像 Clash Verge Rev 在苹果电脑上的菜单栏快捷切换，能让你一眼看到当前激活的到底是哪个 Profile 或哪个策略组，配合清晰的命名规则几乎不需要打开主窗口。</li><li>定期复盘订阅价值：每个季度看一眼两家机场的流量余量与实际使用次数。如果备用订阅连续三个月消耗不到 5GB，下次续费就可以考虑降为更轻量的年付应急包，或只留一家口碑稳健的主力方案。</li></ul>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/client-url-test-latency-explained" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速 URL 选择与口径对齐指南</a>、<a href="/articles/client-backup-and-device-sync" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">配置加密备份与订阅脱敏原则</a>、<a href="/articles/slow-speed-only-at-evening-peak" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">晚高峰速度骤降的本地与线路排查</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台设备客户端指引专柜</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>同时买了两家机场，有没有必要一定要合并成一个配置文件？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全没有必要。如果你的需求只是一主一备，平时几乎不切换，那么直接导入两份独立 Profile 在客户端列表里按需点选反而最稳定、最省心，也彻底杜绝了两家节点重名和后台误跑流量的问题。只有当你每天都要高频让不同应用走不同机场时，才建议上本地聚合配置。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用 proxy-providers 合并两家订阅后，为什么备用机场的流量也在减少？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见原因有两个：一是 health-check 没有开启 lazy 懒检测，客户端每隔几分钟就会主动经由备用节点去访问测速地址，长期积累下来也是一笔消耗；二是你把备用节点池混进了默认选中的 url-test 自动测速组，一旦它某次测速略快，大流量下载就会自动切过去。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>两家机场都有叫“香港 01”的节点，合并时怎样彻底避免冲突？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在 proxy-providers 的配置块里利用 override 下的 additional-prefix 字段，分别给两家节点加上简短且唯一的前缀，例如“[A主力] ”与“[B流量] ”。这样合并进客户端视图后，所有节点名称天然全局唯一，肉眼筛选和策略组正则匹配都不会再出错。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把两个订阅地址丢给网上免费的订阅转换网站合并安全吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">存在明显的隐私与盗用风险。订阅链接通常内嵌了你的专属身份令牌，发给不受信任的第三方转换服务，对方在服务端日志里就能看到完整 URL，随时可能拉取你的节点列表并消耗流量。稳妥的做法是在本地使用客户端原生的 proxy-providers 直接拉取两家订阅。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>合并配置里能不能让一个 fallback 组同时包含主力机场和备用机场？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">技术上完全可以，而且适合轻度网页浏览场景。但要注意两点：第一，务必合理设置 fallback 的探测 URL 与检测间隔，避免因一次瞬时丢包反复切换；第二，如果涉及登录态敏感的后台、网银或实时联机游戏，切忌在两家不同出口 IP 之间自动漂移，以免触发风控或掉线。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>其中一家机场的订阅域名突然打不开了，会影响本地聚合配置启动吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你配置了各自独立的本地缓存路径（path），即使某一家更新接口暂时超时，客户端通常仍会复用上次成功落盘的本地缓存节点，不会立刻让另一家机场跟着瘫痪。但如果两家共享了同一个缓存路径或首次创建时就从未成功拉取过，则可能触发加载报错。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>按用途分流时，为什么我把视频域名指给了 B 机场却还是在消耗 A 机场流量？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">请打开客户端的实时连接监控，找到对应的视频域名请求并查看它命中的规则条目。大多数情况下，是因为前面还有一条更高优先级的规则（例如泛关键词规则或内网直连以外的规则集）抢先捕获了这个请求，或者规则后面的目标策略组名称写错了一两个字导致回退到了默认组。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>同时挂载两家订阅会明显增加电脑或手机的耗电量吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在桌面端影响微乎其微，主要开销在于周期性健康检查请求。但如果把包含几十上百个节点的双机场聚合配置照搬到手机端，且没有开启 lazy 懒检测，后台测速就会频繁唤醒无线模块，确实会增加耗电和发热。移动端更建议只保留单份主力 Profile 切换使用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果两家机场给的原始格式不一样，比如一家是 YAML、一家是 Base64 链接怎么合？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先确认你使用的客户端内核是否已支持直接解析该类 Base64 节点列表。若支持，可直接将其作为独立的 proxy-provider 填入 url 并测试拉取；若格式不兼容，优先向服务商面板获取原生的 Clash/Mihomo 订阅格式链接，尽量不要借助来路不明的在线转码站。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我把两家订阅都切到同一个“香港”标签对比，测速结果却差很大？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">节点名称里的地区标签只代表面板标注，不代表物理入口、中转路由或出口质量完全一致；此外，如果两份配置里设置的测速 URL 不相同（例如一个测轻量 204，另一个测带大页面或跨洲域名），出来的毫秒数本身就缺乏横向可比性，应统一探针口径后再评估体验。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-url-test-latency-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速 URL 选择与口径对齐指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">横向比较两家机场的延迟数值前，需确保两边使用一致的测速地址口径。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-backup-and-device-sync" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">配置加密备份与订阅脱敏原则</a>
+            <span class="text-xs text-[#6B6560] block mt-1">多订阅聚合文件同时包含两条敏感令牌，迁移前必须做好加密与脱敏。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/slow-speed-only-at-evening-peak" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">晚高峰速度骤降的本地与线路排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">确认晚高峰卡顿究竟源于本地 Wi-Fi 拥塞还是单一出口负载过高。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台设备客户端指引专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按操作系统查看支持多 Profile 或 proxy-providers 的客户端入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估专题</a>
+            <span class="text-xs text-[#6B6560] block mt-1">联机游戏应固定低抖动出口，避免放进双机场自动漂移组。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-verge-rev-macos-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">macOS 端 Clash Verge Rev 配置与菜单栏技巧</a>
+            <span class="text-xs text-[#6B6560] block mt-1">借助桌面菜单栏快捷入口降低多订阅切换时的操作成本。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手上手与订阅导入教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">从单订阅基础导入出发，先把主力链路验证稳定后再叠加备用订阅。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apple生态Stash配置教程：苹果三端复用Clash规则与同步实践全指南</title>
+  <meta name="description" content="面向苹果全家桶用户的Stash配置教程，深入对比小火箭在规则生态与扩展能力上的真实差异，详解Clash订阅复用、覆写文件无损叠加、iCloud跨端同步边界、移动端内存控制以及macOS增强模式排障要点，帮助你用一套清晰规则长期稳定管理多台设备。" />
+  <meta name="keywords" content="Stash配置教程, Stash iCloud同步, Clash配置复用, stoverride覆写, macOS增强模式, Apple生态代理客户端" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/stash-ios-macos-clash-config" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Apple生态Stash配置教程：苹果三端复用Clash规则与同步实践全指南" />
+  <meta property="og:description" content="面向苹果全家桶用户的Stash配置教程，深入对比小火箭在规则生态与扩展能力上的真实差异，详解Clash订阅复用、覆写文件无损叠加、iCloud跨端同步边界、移动端内存控制以及macOS增强模式排障要点，帮助你用一套清晰规则长期稳定管理多台设备。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/stash-ios-macos-clash-config" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Apple生态Stash配置教程：苹果三端复用Clash规则与同步实践全指南" />
+  <meta name="twitter:description" content="面向苹果全家桶用户的Stash配置教程，深入对比小火箭在规则生态与扩展能力上的真实差异，详解Clash订阅复用、覆写文件无损叠加、iCloud跨端同步边界、移动端内存控制以及macOS增强模式排障要点，帮助你用一套清晰规则长期稳定管理多台设备。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/stash-ios-macos-clash-config#article",
+      "headline": "Apple生态用Stash复用Clash配置：iPhone、iPad与Mac同步实践",
+      "description": "面向苹果全家桶用户的Stash配置教程，深入对比小火箭在规则生态与扩展能力上的真实差异，详解Clash订阅复用、覆写文件无损叠加、iCloud跨端同步边界、移动端内存控制以及macOS增强模式排障要点，帮助你用一套清晰规则长期稳定管理多台设备。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/stash-ios-macos-clash-config",
+      "keywords": "Stash配置教程, Stash iCloud同步, Clash配置复用, stoverride覆写, macOS增强模式, Apple生态代理客户端",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/stash-ios-macos-clash-config#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Apple生态用Stash复用Clash配置：iPhone、iPad与Mac同步实践",
+          "item": "https://jichangbianli.org/articles/stash-ios-macos-clash-config"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/stash-ios-macos-clash-config#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Stash可以直接导入Clash Verge或Clash for Windows正在用的配置文件吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数标准Clash YAML配置都可以直接导入Stash，包含常用的proxies、proxy-groups与rules结构。但如果你原配置依赖某些特定内核独有的新协议字段、本地相对路径外部文件或实验性参数，Stash可能会在解析阶段给出警告或跳过相关节点，建议导入后先在配置校验页面查看提示。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "iPhone和Mac都打开了iCloud同步，为什么节点切换状态没有一起变化？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是正常的设计行为。Stash的iCloud同步面向静态配置文件、覆写补丁、图标和脚本等资源，而当前选中哪个节点、代理开关是否打开以及实时延迟测速结果都属于单机运行态，刻意保持设备独立，这样可以防止你在手机切到移动网络节点时意外打断电脑上正在进行的下载或会议。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启Stash后iPhone隔几小时就自动断开，通常是什么原因？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "iOS对后台Network Extension进程设有严格的内存上限，一旦规则集条数过于庞大、同时启用了多个重写脚本或者开启了全量请求抓包记录，系统会直接回收扩展进程导致断连。建议改用精简版规则订阅，关闭不用的MITM解密域名与后台脚本，并在系统设置里保持足够的可用运行环境。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "自定义规则该直接改订阅文件还是写成.stoverride覆写？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "强烈建议单独写成.stoverride覆写文件。远端订阅一旦触发自动更新，原本直接写进订阅正文的规则会被服务器下发的新文件整份覆盖丢失。把个性化分流、内网绕过和DNS调整拆成独立的覆写补丁，不仅更新订阅后永久生效，也方便在iPhone、iPad和Mac之间按需开关。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS端开启增强模式后，AirDrop和局域网打印机连不上怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这种情况通常是虚拟网卡拦截了局域网私有地址或mDNS发现流量。你可以先在配置或覆写里确认192.168.0.0/16、10.0.0.0/8、172.16.0.0/12、169.254.0.0/16以及*.local都指向DIRECT并附加no-resolve，同时在增强模式的绕过设置里排除常用局域网段，保存后重新连接测试。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Stash和小火箭同时装在iPhone上会不会互相冲突？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "仅仅同时安装并不会冲突，因为iOS系统允许保存多个VPN配置档。但在同一时刻系统只允许一个网络扩展接管全局流量，你在Stash里点击启动时，小火箭会被系统自动挤下线。如果经常在两者间切换测试，记得每次只保留一个处于连接状态，避免误判是节点还是配置问题。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "从第三方社区下载的覆写和脚本安全吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "存在明显隐私与稳定性风险，尤其是声明了mitm和script字段的外部覆写。它们一旦配合根证书信任，就具备读取和修改指定域名明文请求的能力。普通用户如果只是想优化分流规则，建议只使用开源透明且不含抓包脚本的纯规则覆写，引入前尽量用文本编辑器快速浏览一遍内容。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Mac端Stash和Windows电脑上的v2rayN能共用同一个机场订阅吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要服务商后台提供多格式订阅转换或同时下发Clash YAML与通用节点列表，两端就能使用同一个账号额度。注意部分机场需要按客户端类型复制不同的订阅地址，不要把v2rayN专用的Base64订阅链接直接粘贴进Stash，否则会因为格式不匹配而提示解析失败。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Stash里的rule-providers更新失败会导致整个代理断网吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常只要本地还有上一次成功缓存的规则集文件，单次更新失败不会立刻导致断网，Stash会继续沿用旧缓存运行。但如果是首次导入且所有远程规则链接都因网络环境被拦截无法下载，对应规则组可能变成空集，此时应先切换到可直连或通过代理拉取的规则镜像源再重试。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在iPad分屏或外接显示器场景下用Stash有什么额外建议？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "iPadOS很适合充当配置管理终端，利用大屏编辑YAML覆写和查看连接日志比手机从容很多。建议开启按需连接（On Demand）策略，比如仅在蜂窝网络或陌生公共Wi-Fi下自动激活，回到已配置好路由规则的家庭Wi-Fi时按需切换，既省电又能避免与家里软路由重复套娃。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Stash同步教程</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Apple生态用Stash复用Clash配置：iPhone、iPad与Mac同步实践</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">如果你同时使用iPhone、iPad与Mac，又想直接复用熟悉的Clash YAML规则，Stash是目前衔接最顺手的方案之一。本文拆解它与小火箭的生态取舍、iCloud跨端同步边界、覆写叠加写法以及桌面端绕过局域网的常见踩坑。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Stash沿用Clash配置语义，可直接导入标准YAML订阅并通过.stoverride文件无损叠加自定义规则与DNS。</li>
+          <li>开启iCloud同步后，配置文件、覆写、脚本与图标可在iOS、iPadOS和macOS间联动，但节点延迟缓存与本地运行状态各自独立。</li>
+          <li>iOS系统对网络扩展进程存在较严格的内存约束，应优先使用精简rule-providers与按需覆写，避免堆叠超大规则集导致闪退。</li>
+          <li>Mac端启用增强模式后，需确认局域网段、AirDrop与公司内网域名已加入绕过清单，并留意与其他虚拟网卡软件的冲突。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">为什么苹果全家桶用户常从Clash转投Stash</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">并非所有新协议参数都会在同一个版本里立刻同步。导入订阅前，应确认服务商下发的YAML与你当前安装的Stash版本相匹配；如果订阅里包含较新的传输字段，解析报错时通常需要在应用内升级版本或改用对应兼容订阅。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">首次导入订阅与多端iCloud同步配置</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>在主设备（推荐Mac或大屏iPad）打开Stash，选择<strong class="font-semibold text-[#2E2A27]">添加配置 → 从URL下载</strong>，粘贴机场提供的Clash兼容订阅地址。</li><li>下载完成后点击配置文件名进入详情，核对策略组是否完整显示，再开启自动更新周期（例如每24小时拉取一次）。</li><li>前往应用设置开启iCloud同步，等待云端上传图标停止转动后，再打开另外两台设备启动同步拉取。</li><li>在各设备上分别切换一次活跃配置并执行连通性测试，确保每台设备的网络扩展权限都已单独授权。</li></ol>
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">iOS与macOS内存策略的差异</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Apple生态常见客户端定位对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Stash</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Shadowrocket（小火箭）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Clash Verge Rev（macOS）</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置语法体系</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼容Clash YAML与.stoverride覆写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自有conf格式及多协议URI直导</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Clash Meta / Mihomo YAML</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多端同步能力</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生支持iCloud联动iOS/iPadOS/macOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持iCloud同步配置与节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主要靠手动导出或外部同步盘</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">扩展与面板</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内置Tiles磁贴、脚本与抓包视图</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基础模块重写与简单日志查看</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">侧重桌面端内核控制与规则开关</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内存与轻量度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">功能丰富，移动端需控制规则体积</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极轻量化，老机型运行压力小</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅桌面端，资源充裕</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">典型适合人群</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">想把Clash规则搬到苹果全家桶的用户</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">只求快速导入即用的轻度手机用户</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅在Mac电脑上办公的开发者</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同客户端的版本迭代较快，具体支持的传输协议与新特性请以各自官方发布说明为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">用.stoverride覆写机制无损叠加规则</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">Mac端系统代理与增强模式切换及局域网共存</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">接管范围</strong>：日常只刷网页和用常规软件时开系统代理即可，排查资源占用也更直观；需要给终端和容器提供透明代理时再开启增强模式。</li><li><strong class="font-semibold text-[#2E2A27]">苹果连续互通</strong>：隔空投送（AirDrop）、通用剪贴板和随航依赖局域网mDNS与点对点地址，确认配置中已将<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">169.254.0.0/16</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.0.0/16</code>及<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*.local</code>设为直连或加入绕过列表。</li><li><strong class="font-semibold text-[#2E2A27]">多VPN软件冲突</strong>：同时安装公司零信任客户端、其他代理软件或游戏加速器时，两张虚拟网卡同时抢占默认路由会导致全网断流，切换前务必彻底退出另一款工具。</li></ul></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">常见断连自检顺序</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Stash覆写（.stoverride）常用字段速查</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">字段名称</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要作用</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否影响内存开销</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">日常使用建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">dns</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自定义上游DNS与域名解析策略</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先搭配国内DoH避免解析绕路</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">rules</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">置顶或追加分流匹配规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低至中（视条数而定）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯IP规则尽量附带no-resolve</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">proxy-groups</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">补充自定义策略组或调整测速参数</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精简组数量，避免频繁全量测速</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">tiles</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在首页展示流量、节点或出口状态卡片</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">只保留最常看的2至3个状态磁贴</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">mitm / script</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">解密特定域名并执行JS改写脚本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需精确限定hostname，用完即关</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">覆写文件会按顺序合并到主配置中，排错时建议逐项开关定位冲突。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">长期维护习惯与多端迁移建议</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">虽然iCloud同步很省心，但仍建议每季度把个人编写的<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.stoverride</code>文件手动导出存一份到网盘或本地仓库，避免误删或同步冲突时丢失长期积累的自定义规则。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/surge-macos-ios-advanced-workflow" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Surge抓包排障与Enhanced Mode进阶指南</a>、<a href="/articles/v2rayn-windows-complete-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Windows端v2rayN双内核与订阅设置教程</a>、<a href="/articles/tun-mode-wont-start-errors" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">TUN虚拟网卡启动失败排查清单</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台设备客户端指引专柜</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Stash可以直接导入Clash Verge或Clash for Windows正在用的配置文件吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数标准Clash YAML配置都可以直接导入Stash，包含常用的proxies、proxy-groups与rules结构。但如果你原配置依赖某些特定内核独有的新协议字段、本地相对路径外部文件或实验性参数，Stash可能会在解析阶段给出警告或跳过相关节点，建议导入后先在配置校验页面查看提示。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>iPhone和Mac都打开了iCloud同步，为什么节点切换状态没有一起变化？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是正常的设计行为。Stash的iCloud同步面向静态配置文件、覆写补丁、图标和脚本等资源，而当前选中哪个节点、代理开关是否打开以及实时延迟测速结果都属于单机运行态，刻意保持设备独立，这样可以防止你在手机切到移动网络节点时意外打断电脑上正在进行的下载或会议。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启Stash后iPhone隔几小时就自动断开，通常是什么原因？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">iOS对后台Network Extension进程设有严格的内存上限，一旦规则集条数过于庞大、同时启用了多个重写脚本或者开启了全量请求抓包记录，系统会直接回收扩展进程导致断连。建议改用精简版规则订阅，关闭不用的MITM解密域名与后台脚本，并在系统设置里保持足够的可用运行环境。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>自定义规则该直接改订阅文件还是写成.stoverride覆写？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">强烈建议单独写成.stoverride覆写文件。远端订阅一旦触发自动更新，原本直接写进订阅正文的规则会被服务器下发的新文件整份覆盖丢失。把个性化分流、内网绕过和DNS调整拆成独立的覆写补丁，不仅更新订阅后永久生效，也方便在iPhone、iPad和Mac之间按需开关。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>macOS端开启增强模式后，AirDrop和局域网打印机连不上怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这种情况通常是虚拟网卡拦截了局域网私有地址或mDNS发现流量。你可以先在配置或覆写里确认192.168.0.0/16、10.0.0.0/8、172.16.0.0/12、169.254.0.0/16以及*.local都指向DIRECT并附加no-resolve，同时在增强模式的绕过设置里排除常用局域网段，保存后重新连接测试。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Stash和小火箭同时装在iPhone上会不会互相冲突？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">仅仅同时安装并不会冲突，因为iOS系统允许保存多个VPN配置档。但在同一时刻系统只允许一个网络扩展接管全局流量，你在Stash里点击启动时，小火箭会被系统自动挤下线。如果经常在两者间切换测试，记得每次只保留一个处于连接状态，避免误判是节点还是配置问题。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>从第三方社区下载的覆写和脚本安全吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">存在明显隐私与稳定性风险，尤其是声明了mitm和script字段的外部覆写。它们一旦配合根证书信任，就具备读取和修改指定域名明文请求的能力。普通用户如果只是想优化分流规则，建议只使用开源透明且不含抓包脚本的纯规则覆写，引入前尽量用文本编辑器快速浏览一遍内容。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Mac端Stash和Windows电脑上的v2rayN能共用同一个机场订阅吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要服务商后台提供多格式订阅转换或同时下发Clash YAML与通用节点列表，两端就能使用同一个账号额度。注意部分机场需要按客户端类型复制不同的订阅地址，不要把v2rayN专用的Base64订阅链接直接粘贴进Stash，否则会因为格式不匹配而提示解析失败。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Stash里的rule-providers更新失败会导致整个代理断网吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常只要本地还有上一次成功缓存的规则集文件，单次更新失败不会立刻导致断网，Stash会继续沿用旧缓存运行。但如果是首次导入且所有远程规则链接都因网络环境被拦截无法下载，对应规则组可能变成空集，此时应先切换到可直连或通过代理拉取的规则镜像源再重试。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在iPad分屏或外接显示器场景下用Stash有什么额外建议？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">iPadOS很适合充当配置管理终端，利用大屏编辑YAML覆写和查看连接日志比手机从容很多。建议开启按需连接（On Demand）策略，比如仅在蜂窝网络或陌生公共Wi-Fi下自动激活，回到已配置好路由规则的家庭Wi-Fi时按需切换，既省电又能避免与家里软路由重复套娃。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/surge-macos-ios-advanced-workflow" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Surge抓包排障与Enhanced Mode进阶指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若你除日常代理外还需深度HTTP审查与Mac网关能力，可进一步对比Surge的定位与成本。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/v2rayn-windows-complete-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows端v2rayN双内核与订阅设置教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">苹果与Windows双平台办公用户可参考v2rayN的多协议分组与路由配置方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tun-mode-wont-start-errors" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">TUN虚拟网卡启动失败排查清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">macOS增强模式或虚拟网卡拉起失败时，可对照权限与安全软件拦截项逐一排查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台设备客户端指引专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查看iOS、iPadOS、macOS及路由器等不同设备的客户端选型矩阵。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/article" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境网络选型与稳定连接总纲</a>
+            <span class="text-xs text-[#6B6560] block mt-1">系统了解跨境线路架构、节点稳定性与客户端配合的底层逻辑。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零开始的订阅导入新手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">第一次接触订阅链接与分流概念的新手可先完成基础导入步骤。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到订阅解析失败、账户计费疑问或证书安全问题时可速查避坑答案。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

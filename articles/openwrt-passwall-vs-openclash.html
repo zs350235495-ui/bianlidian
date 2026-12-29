@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenClash、PassWall与HomeProxy软路由对比选型</title>
+  <meta name="description" content="横向比较软路由生态里三款主流代理插件，围绕内存与闪存占用、多内核调度、订阅规则维护、防火墙兼容以及排障难度逐项拆解，为不同硬件档位与使用习惯的家庭玩家提供客观清晰的选型参考与避坑建议。" />
+  <meta name="keywords" content="PassWall和OpenClash对比, HomeProxy, OpenWrt代理插件, 软路由分流, Mihomo内核" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/openwrt-passwall-vs-openclash" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="OpenClash、PassWall与HomeProxy软路由对比选型" />
+  <meta property="og:description" content="横向比较软路由生态里三款主流代理插件，围绕内存与闪存占用、多内核调度、订阅规则维护、防火墙兼容以及排障难度逐项拆解，为不同硬件档位与使用习惯的家庭玩家提供客观清晰的选型参考与避坑建议。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/openwrt-passwall-vs-openclash" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="OpenClash、PassWall与HomeProxy软路由对比选型" />
+  <meta name="twitter:description" content="横向比较软路由生态里三款主流代理插件，围绕内存与闪存占用、多内核调度、订阅规则维护、防火墙兼容以及排障难度逐项拆解，为不同硬件档位与使用习惯的家庭玩家提供客观清晰的选型参考与避坑建议。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/openwrt-passwall-vs-openclash#article",
+      "headline": "OpenClash、PassWall与HomeProxy怎么选：软路由三款插件横向对照",
+      "description": "横向比较软路由生态里三款主流代理插件，围绕内存与闪存占用、多内核调度、订阅规则维护、防火墙兼容以及排障难度逐项拆解，为不同硬件档位与使用习惯的家庭玩家提供客观清晰的选型参考与避坑建议。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/openwrt-passwall-vs-openclash",
+      "keywords": "PassWall和OpenClash对比, HomeProxy, OpenWrt代理插件, 软路由分流, Mihomo内核",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/openwrt-passwall-vs-openclash#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "OpenClash、PassWall与HomeProxy怎么选：软路由三款插件横向对照",
+          "item": "https://jichangbianli.org/articles/openwrt-passwall-vs-openclash"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/openwrt-passwall-vs-openclash#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "家里已经装了 OpenClash，还有必要再折腾换成 HomeProxy 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果当前 OpenClash 内存余量充足、规则分流稳定且晚高峰很少异常断连，完全没有必要为了追新强行迁移。只有在更换了新版 ImmortalWrt 固件、路由器内存告急或想彻底精简防火墙链路时，再考虑利用空闲时间在备用网关上试跑 HomeProxy。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PassWall 和 PassWall2 名字很像，我应该怎么区分它们？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "PassWall 保留了经典的黑白名单与透明代理勾选逻辑，上手更符合老玩家直觉；PassWall2 则进一步把分流能力收拢进核心内部，更接近按规则出站的现代化写法。如果你的订阅节点不多且只需简单中外分流，普通版足够清晰，复杂分流再看 PassWall2。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "软路由只有 128MB 内存，跑这三款插件哪个最不容易死机？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "128MB 内存无论装哪一款都比较吃紧，建议优先精简掉不用的 LuCI 主题和后台服务，再尝试只含单核心的 HomeProxy 或极简配置 PassWall，同时减少超大型规则集与 Geo 数据库加载。如果仍频繁重启，更稳妥的做法是改用电脑或手机端客户端。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么装完插件后国内 App 反而变慢，甚至打开网页提示解析失败？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的元凶是 DNS 策略错位或国内直连名单未及时更新，导致国内域名被送到远端服务器绕了一圈再回来。排查时先在插件里确认国内 DNS 是否指向本地运营商或可靠公共 DNS，并临时切换为直连模式对照测试响应差异。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "OpenClash 的 Fake-IP 模式和 Redir-Host 模式有什么实用区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Fake-IP 会立即返回一个虚拟内网地址，等流量到达核心后再做域名匹配和真实解析，因此打开网页干脆且不容易泄露真实查询；Redir-Host 则更接近传统直觉，遇到某些依赖真实 IP 缓存的局域网设备或特定应用时兼容性更高。家用一般先试 Fake-IP，异常再回退。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "同一台 OpenWrt 上可以同时保留 OpenClash 和 PassWall 方便切换吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "技术上可以同时安装在系统里，但绝不能同时开启代理开关和 DNS 接管，否则两条防火墙规则会互相打架导致全家断网。更稳妥的习惯是平时只保留一款常用插件，确实需要测试替代品时，先停用原插件并确认进程完全退出。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "升级 OpenWrt 大版本固件时，这些代理插件的配置会自动保留吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "跨大版本升级（例如从 fw3 跨到 fw4）往往涉及底层组件与防火墙重写，勾选保留配置有时反而带入旧参数冲突。最保险的做法是先把插件配置和自定义规则手动导出保存，刷完新固件后按对应架构重新安装插件，再逐项导入核对。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "插件里的“自动测速切换”是不是一直开着最省心？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定。测速 URL 只能反映单次小包握手通不通，不能代表晚高峰持续传输稳定，也看不出出口是否触发风控。开启过短的测速间隔还可能造成网页聊天、长连接会议或远程终端频繁断线重连，通常只对普通网页浏览组启用较宽的检测周期更稳妥。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "IPv6 在软路由代理环境下应该直接关掉还是保留？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你并不熟悉 IPv6 防火墙转发与 DNS64 机制，初期在局域网测试阶段适当限制代理设备的 IPv6 流量，能明显减少“明明选了节点却仍走直连出口”的困惑。等 IPv4 分流完全顺滑后，再按需研究 IPv6 的代理接管与防泄漏规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "给家里 Apple TV 或台式机用软路由代理，会不会比本机客户端更耗电？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果本来就有一台常开的软路由负责拨号或内网服务，增加轻量转发的额外功耗通常很小；但为了几台偶尔上网的设备专门多开一台高功耗旧电脑就不划算了。按需使用时间短、设备数量少时，直接在终端装原生客户端往往更省电也更好排障。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">软路由插件横评</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">OpenClash、PassWall与HomeProxy怎么选：软路由三款插件横向对照</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">给 OpenWrt 或 ImmortalWrt 挑代理插件，往往不是比谁功能堆得更满，而是看路由器闪存和内存扛不扛得住、日常更新订阅顺不顺手。本文把三款主流插件拆开比对，帮你按硬件和习惯定方案。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 6 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>OpenClash 依赖 Ruby 与 Mihomo 内核，规则生态最全，但对内存与闪存要求最高，低配硬路由慎用。</li>
+          <li>PassWall 界面直观、支持多种轻量内核混用，适合追求快速导入节点、少折腾 YAML 的家用场景。</li>
+          <li>HomeProxy 基于 sing-box 与 nftables 原生集成，契合新版 ImmortalWrt，防火墙冲突概率相对更低。</li>
+          <li>无论选中哪一款，都建议先在单台设备上跑通 DNS 与出口分流，再决定是否接管全家网络。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">先把底层差异理清：UI外壳、转发引擎与内核不是一回事</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">较新的 OpenWrt 22.03/23.05 及 ImmortalWrt 已转向 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fw4</code>（nftables），而老固件仍在使用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fw3</code>（iptables）。安装插件前务必确认固件分支与内核架构，混装不匹配的 ipk 包常导致依赖报错或重启后规则失效。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">资源占用与安装门槛：低配硬路由和x86主机不是一个玩法</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">闪存空间与插件更新时的常见瓶颈</h3>
+          <div class="space-y-3"><ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>OpenClash 更新 Geo 数据库与内核备份时，overlay 分区至少要留出 60MB 到 100MB 缓冲，否则容易出现覆盖失败。</li><li>PassWall 的分流规则与多核心包同样占空间，只保留自己用得到的协议核心能省下不少体积。</li><li>HomeProxy 本身非常精简，主要体积集中在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sing-box</code> 二进制文件上，适合固件空间紧张但内核版本较新的设备。</li></ul></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">OpenClash、PassWall 与 HomeProxy 核心架构与硬件门槛对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">OpenClash</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">PassWall（含分流模式）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">HomeProxy</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主力后端内核</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Mihomo（Clash.Meta）系</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可调度 Xray、sing-box 等多核心</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生绑定 sing-box</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常见运行依赖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Ruby 环境、Geo 数据与控制面板</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖所选内核与基础 DNS 组件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精简依赖，贴合 fw4 与 nftables</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">建议内存下限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">512MB 起步，1GB 及以上更从容</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">256MB 可轻量跑通，视并发调整</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">256MB 较为轻松，低配友好</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">订阅与规则体验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接兼容主流 YAML 策略组</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点管理直观，分流规则需自选</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偏向 sing-box 原生配置逻辑</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固件契合度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">老旧与新版固件皆可，需对准版本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">社区构建广泛，注意依赖包匹配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新版 ImmortalWrt 集成度最高</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">内存与闪存为日常家用轻量并发的经验参考值；实际占用会随规则条数、连接数及 Geo 数据库大小波动。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">规则生态与订阅兼容：日常省心程度决定你能不能用长久</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">DNS防泄露与排障体验：出了问题谁更好定位</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">多插件共存时的底线原则</h3>
+          <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>同一时间只启用一款代理插件的透明代理开关，绝不要让 OpenClash 与 PassWall 同时接管 53 端口或 TProxy。</li><li>切换测试另一款插件前，先在原插件点击停用并核对防火墙规则是否清理干净，必要时重启网络服务。</li><li>若只做对比评估，优先在虚拟机或备用旁路由上实验，避免家人正在开会或看剧时突然断流。</li></ol></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同用户与网络环境的软路由插件选型速查</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先推荐</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">关键原因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">避坑提示</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">x86 软路由且已习惯 Clash 规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">OpenClash</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">策略组、网页面板与桌面端思维一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免与多个 DNS 插件重复劫持 53 端口</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中低配硬路由想省内存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HomeProxy 或精简 PassWall</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常驻开销较低，减少频繁回收卡顿</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先删掉用不到的多余协议核心</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不想研究 YAML 语法的家用用户</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">PassWall</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">界面表单清晰，按需勾选分流列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更换服务商订阅后记得复查 DNS 策略</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新版 ImmortalWrt 追求结构干净</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HomeProxy</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生适配 nftables，规则链路短</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">提前确认现有订阅是否支持对应格式</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客厅影音设备与办公网混用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">三者皆可（建议旁路由隔离）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">只让指定终端走网关，减少牵连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切勿在未验证前全局接管 DHCP</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">选择没有绝对高低之分，能让你独立看懂日志并快速恢复直连的方案，才是适合长期使用的方案。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">落地选型与迁移建议：从单设备验证到稳定长跑</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">每次升级插件或核心前，先把当前可用的 LuCI 备份和分流配置文件导到本地电脑。社区插件迭代节奏快，偶尔会出现小版本兼容瑕疵，留一份稳定快照能在五分钟内恢复。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/side-router-bypass-gateway-topology" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">旁路由安全拓扑与单设备试跑方案</a>、<a href="/articles/apple-tv-tvos-proxy-setup-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Apple TV 代理方案与旁路由利弊对比</a>、<a href="/articles/clash-verge-rev-macos-setup" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">macOS 配置 Clash Verge Rev 指南</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜多平台客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>家里已经装了 OpenClash，还有必要再折腾换成 HomeProxy 吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果当前 OpenClash 内存余量充足、规则分流稳定且晚高峰很少异常断连，完全没有必要为了追新强行迁移。只有在更换了新版 ImmortalWrt 固件、路由器内存告急或想彻底精简防火墙链路时，再考虑利用空闲时间在备用网关上试跑 HomeProxy。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>PassWall 和 PassWall2 名字很像，我应该怎么区分它们？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">PassWall 保留了经典的黑白名单与透明代理勾选逻辑，上手更符合老玩家直觉；PassWall2 则进一步把分流能力收拢进核心内部，更接近按规则出站的现代化写法。如果你的订阅节点不多且只需简单中外分流，普通版足够清晰，复杂分流再看 PassWall2。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>软路由只有 128MB 内存，跑这三款插件哪个最不容易死机？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">128MB 内存无论装哪一款都比较吃紧，建议优先精简掉不用的 LuCI 主题和后台服务，再尝试只含单核心的 HomeProxy 或极简配置 PassWall，同时减少超大型规则集与 Geo 数据库加载。如果仍频繁重启，更稳妥的做法是改用电脑或手机端客户端。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么装完插件后国内 App 反而变慢，甚至打开网页提示解析失败？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的元凶是 DNS 策略错位或国内直连名单未及时更新，导致国内域名被送到远端服务器绕了一圈再回来。排查时先在插件里确认国内 DNS 是否指向本地运营商或可靠公共 DNS，并临时切换为直连模式对照测试响应差异。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>OpenClash 的 Fake-IP 模式和 Redir-Host 模式有什么实用区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Fake-IP 会立即返回一个虚拟内网地址，等流量到达核心后再做域名匹配和真实解析，因此打开网页干脆且不容易泄露真实查询；Redir-Host 则更接近传统直觉，遇到某些依赖真实 IP 缓存的局域网设备或特定应用时兼容性更高。家用一般先试 Fake-IP，异常再回退。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>同一台 OpenWrt 上可以同时保留 OpenClash 和 PassWall 方便切换吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">技术上可以同时安装在系统里，但绝不能同时开启代理开关和 DNS 接管，否则两条防火墙规则会互相打架导致全家断网。更稳妥的习惯是平时只保留一款常用插件，确实需要测试替代品时，先停用原插件并确认进程完全退出。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>升级 OpenWrt 大版本固件时，这些代理插件的配置会自动保留吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">跨大版本升级（例如从 fw3 跨到 fw4）往往涉及底层组件与防火墙重写，勾选保留配置有时反而带入旧参数冲突。最保险的做法是先把插件配置和自定义规则手动导出保存，刷完新固件后按对应架构重新安装插件，再逐项导入核对。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>插件里的“自动测速切换”是不是一直开着最省心？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定。测速 URL 只能反映单次小包握手通不通，不能代表晚高峰持续传输稳定，也看不出出口是否触发风控。开启过短的测速间隔还可能造成网页聊天、长连接会议或远程终端频繁断线重连，通常只对普通网页浏览组启用较宽的检测周期更稳妥。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>IPv6 在软路由代理环境下应该直接关掉还是保留？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你并不熟悉 IPv6 防火墙转发与 DNS64 机制，初期在局域网测试阶段适当限制代理设备的 IPv6 流量，能明显减少“明明选了节点却仍走直连出口”的困惑。等 IPv4 分流完全顺滑后，再按需研究 IPv6 的代理接管与防泄漏规则。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>给家里 Apple TV 或台式机用软路由代理，会不会比本机客户端更耗电？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果本来就有一台常开的软路由负责拨号或内网服务，增加轻量转发的额外功耗通常很小；但为了几台偶尔上网的设备专门多开一台高功耗旧电脑就不划算了。按需使用时间短、设备数量少时，直接在终端装原生客户端往往更省电也更好排障。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/side-router-bypass-gateway-topology" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">旁路由安全拓扑与单设备试跑方案</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在选定插件后引导读者采用旁路由单设备灰度验证，避免全屋断网。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/apple-tv-tvos-proxy-setup-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Apple TV 代理方案与旁路由利弊对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">衔接客厅大屏场景，解释软路由方案相比原生电视端 App 的取舍。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-verge-rev-macos-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">macOS 配置 Clash Verge Rev 指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照桌面端 Clash 生态体验，帮助用户决定是否沿用 OpenClash。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜多平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">为低配路由器或不想折腾软路由的用户提供多端客户端替代入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-airport-ladder-crossborder-ecommerce-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境电商与社媒运营稳连思路</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在多设备业务场景段补充更偏重稳定性的线路规划参考。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手订阅导入与基础上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">面向首次接触订阅与分流的新手，提供基础概念与操作衔接。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总软路由和客户端排查中常见计费、报错与安全风险提醒。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ipad-split-screen-proxy-tips" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPad生产力环境配置：与iPhone共享订阅规则及外接显示器注意事项</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CMFA安卓配置教程：覆写设置、访问控制列表与实时日志排查</title>
+  <meta name="description" content="深入讲解 Clash Meta for Android（CMFA）核心配置流程：从订阅导入与不丢失自定义参数的覆写技巧，到用访问控制列表排除微信、支付宝和手机银行，再到通过连接与日志面板精准定位分流和握手报错。" />
+  <meta name="keywords" content="CMFA安卓配置教程, Clash Meta for Android, 访问控制列表, 覆写配置, 日志排查" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/clash-meta-for-android-setup" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="CMFA安卓配置教程：覆写设置、访问控制列表与实时日志排查" />
+  <meta property="og:description" content="深入讲解 Clash Meta for Android（CMFA）核心配置流程：从订阅导入与不丢失自定义参数的覆写技巧，到用访问控制列表排除微信、支付宝和手机银行，再到通过连接与日志面板精准定位分流和握手报错。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/clash-meta-for-android-setup" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CMFA安卓配置教程：覆写设置、访问控制列表与实时日志排查" />
+  <meta name="twitter:description" content="深入讲解 Clash Meta for Android（CMFA）核心配置流程：从订阅导入与不丢失自定义参数的覆写技巧，到用访问控制列表排除微信、支付宝和手机银行，再到通过连接与日志面板精准定位分流和握手报错。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/clash-meta-for-android-setup#article",
+      "headline": "Clash Meta for Android上手指南：覆写配置、访问控制与日志查看",
+      "description": "深入讲解 Clash Meta for Android（CMFA）核心配置流程：从订阅导入与不丢失自定义参数的覆写技巧，到用访问控制列表排除微信、支付宝和手机银行，再到通过连接与日志面板精准定位分流和握手报错。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/clash-meta-for-android-setup",
+      "keywords": "CMFA安卓配置教程, Clash Meta for Android, 访问控制列表, 覆写配置, 日志排查",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/clash-meta-for-android-setup#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Clash Meta for Android上手指南：覆写配置、访问控制与日志查看",
+          "item": "https://jichangbianli.org/articles/clash-meta-for-android-setup"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/clash-meta-for-android-setup#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Clash Meta for Android 和早就停更的老版 Clash for Android 有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "老版 Clash for Android 使用的早期内核已停止维护，不支持较新的传输协议与 rule-set 规范，遇到新型订阅链接常常直接报错无法导入。CMFA 则改用活跃维护的 Mihomo 内核，兼容性更强、规则匹配性能更好，也持续修复了较新 Android 系统上的权限与网络兼容性问题，新装用户应优先选择 CMFA。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启访问控制后，需要把系统设置里的“阻止未经 VPN 的连接”关掉吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "是的，必须关闭该系统选项。如果你在 CMFA 中用黑名单把微信、支付宝和手机银行排除出去，同时又在安卓系统 VPN 设置里勾选了“阻止未经 VPN 的连接”，系统就会直接切断这些被排除应用的所有网络访问，导致表面看起来像客户端出 bug。只保留普通的 VPN 开关即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "CMFA 里的“全局模式”和“规则模式”有什么区别，平时开哪个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "规则模式会按照订阅里的分流表自动把国内域名和局域网走直连、海外请求走代理，兼顾速度与流量节省，适合作为日常长期默认选项；全局模式则让所有未被访问控制排除的流量全部绕道海外节点，只建议在排查某条分流规则是否写错、或者临时验证某个站点是否仅因走错线路打不开时短时间切换。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么把微信放进了“拒绝已选择的应用”，电脑扫码登录或小程序却变慢了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "将微信本身排除后，微信里绝大多数聊天和小程序流量都会走本地直连，通常反而更快；如果反而觉得某一个小程序加载慢，可以先确认它是不是调用了海外托管资源，或者检查当前运营商移动网络信号。同时记得查看微信本身的网络切换提示，修改完 ACL 后务必重启一次 CMFA 服务。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "订阅更新提示“配置格式错误”或找不到字段怎么解决？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "首先断开代理，用手机浏览器直接打开该订阅地址（确认没有在公共场合泄露），查看返回的内容是正常的 YAML 文本还是过期提示页面、HTML 错误页；其次确认服务商给的是 Clash/Mihomo 专用订阅而不是 Base64 或纯节点列表。如果依然报错，把报错截图中敏感链接遮挡后再联系客服核对。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "CMFA 的“日志”页一直空白、什么记录都没有是怎么回事？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "日志页只在代理服务处于运行状态且主动打开捕获时才会输出实时记录。先确认首页顶部按钮显示为“运行中”，再检查日志页右上角的级别筛选是不是不小心只勾了 error（没有报错时自然为空），切回 info 并刷新打开一个网页，就能立刻看到实时的规则命中和出口日志。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启 CMFA 后，某些游戏加速器提示“无法同时开启 VPN”怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是 Android 系统的底层限制：同一用户空间同一时刻只允许一个应用占用 VpnService 虚拟网卡通道。因此游戏加速器与 CMFA 无法并存运行。玩需要专门加速器的国服或外服手游时，建议先在 CMFA 首页点击停止，再启动对应加速器；日常网页和办公时再切回来即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在覆写里改坏了 DNS 或端口参数导致完全连不上网，怎么快速还原？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "进入“设置 → 覆写”，把你最近调整过的 DNS、IPv6 或网络相关选项逐项改回默认或关闭，然后停止并重启服务。如果已经记不清改了哪里，可以在“配置”页先记录好订阅链接，然后通过系统应用管理清除应用缓存或重新导入订阅配置，一般两分钟内就能恢复到初始可用状态。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么 CMFA 显示节点延迟只有几十毫秒，但打开海外网页还是明显发卡？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "代理列表上的测速数值通常只是向轻量接口发一次 HTTP 204 探测得到的单次 RTT，反映不出实际下载带宽、丢包率以及晚高峰拥塞情况。另外如果 DNS 解析本身慢了半拍，网页首屏同样会拖很久。遇到“低延迟但卡顿”时，打开连接页观察实际吞吐量，并对比切换不同地区节点体验。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "CMFA 可以像桌面端那样用外部规则链接做定期自动更新吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。只要你的订阅配置文件里使用了标准的 rule-providers 语法，Mihomo 内核就会按照配置的 interval 秒数自动从远端拉取规则集并缓存到手机本地。不过手机端不建议把更新周期设得过短，也不宜叠加太多体积庞大的全量规则，保持在合理范围既省流量也能加快冷启动速度。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">CMFA指南</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Clash Meta for Android上手指南：覆写配置、访问控制与日志查看</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">如果你在电脑端已经用惯了 Clash / Mihomo 的策略组与规则写法，安卓端最无缝的搭档就是 Clash Meta for Android（常简称为 CMFA）。掌握它的覆写机制、访问控制列表和实时日志面板，既不用反复手改订阅文件，也能让国内银行与支付软件稳妥绕开虚拟网卡。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>用“覆写”层管理个人定制参数，即使订阅定时自动更新，你追加的直连规则与 DNS 选项也不会被冲掉。</li>
+          <li>访问控制列表（ACL）是解决微信、支付宝和手机银行环境检测最干净的手段，切记修改后需要重连生效。</li>
+          <li>遇到页面加载失败时，先打开“连接”页确认命中的规则和出口节点，再去“日志”页筛选 warning 与 error 行。</li>
+          <li>在“网络”设置里优先保持“绕过私有网络”开启，避免家庭路由器、打印机和投屏功能被虚拟网卡吞掉。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">一、CMFA 的核心定位与首次导入流程</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>安装对应手机芯片架构（主流为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">arm64-v8a</code>）的官方安装包后打开主界面。</li><li>点击“配置 → 右上角加号 → 从 URL 导入”，粘贴服务商提供的 Clash 订阅地址，填入清晰名称，并将自动更新间隔设为 <strong class="font-semibold text-[#2E2A27]">1440 分钟（24 小时）</strong>。</li><li>保存后在列表里点选刚才导入的配置，回到首页点击顶部的启动卡片并允许系统建立 VPN 连接。</li><li>首次连上后先进入“代理”页，给主力地区组挑一个延迟正常的节点，打开浏览器验证海外网页和国内网站是否都能正常打开。</li></ol></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为何不建议直接改订阅缓存文件</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">二、覆写（Override）配置实战：在不破坏原订阅的前提下微调</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">DNS 覆写</strong>：当服务商默认下发的 DNS 指向偏慢或造成解析异常时，可开启覆写并填入更可靠的加密 DNS 与引导 DNS（<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">default-nameserver</code> 保持纯 IP 形式）。</li><li><strong class="font-semibold text-[#2E2A27]">模式与堆栈</strong>：一般场景保持 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Rule</code>（规则模式）即可；若手机出现部分游戏语音或 QUIC 连接断续，可在“网络”里留意 TUN 堆栈选项的兼容性。</li><li><strong class="font-semibold text-[#2E2A27]">IPv6 策略</strong>：如果当前运营商或家庭宽带并未提供稳定的公网 IPv6，或者发现部分海外服务因 IPv6 绕路而超时，在覆写中显式关闭 IPv6 解析往往能立刻提速。</li><li><strong class="font-semibold text-[#2E2A27]">端口与局域网监听</strong>：普通手机单机使用不需要打开“允许局域网连接”，保持关闭可以避免在公共 Wi-Fi 环境下被同一网段的其他设备蹭用本地代理端口。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果你需要追加几条固定的公司域名直连或特殊规则集，可以在覆写选项之外使用 Mihomo 支持的预处理/扩展配置方式，把自建条目放在订阅规则的最前方，避免被底部的通用规则提前截获。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">CMFA 常见覆写（Override）与网络设置项作用对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">设置项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议状态</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心作用</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">误配时的典型现象</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自动配置更新</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启（24小时）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自动同步远端节点变化与新规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设太频繁可能触发服务商拉取限流</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS 覆写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需开启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">覆盖有问题的默认 DNS，降低污染风险</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">引导 DNS 误填海外域名会造成冷启动死锁</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">绕过私有网络</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强烈建议开启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">放行 192.168/10 等内网地址直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭后无法打开路由器后台和局域网 NAS</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">允许局域网连接</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单机时关闭</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">向同一 Wi-Fi 的其他设备暴露代理端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公共 Wi-Fi 下开启存在端口被扫和蹭用风险</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">访问控制列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">建议启用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在系统层面直接隔离国内金融及支付软件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">修改后不重启连接则不会对当前会话生效</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">覆写菜单会随 CMFA 大版本略有文案调整，但底层对应字段均来自 Mihomo 内核规范。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">三、访问控制列表：把微信、支付宝和手机银行彻底剥离</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>进入“设置 → 网络”，找到“访问控制模式”与“访问控制应用列表”。</li><li>模式说明：<strong class="font-semibold text-[#2E2A27]">拒绝已选择的应用</strong>（黑名单）适合多数应用需要分流、只排除少数国内金融软件的用法；<strong class="font-semibold text-[#2E2A27]">允许已选择的应用</strong>（白名单）则让列表外的全部应用永远走系统默认网络，隔离最彻底。</li><li>在应用列表中勾选微信、支付宝、云闪付以及手机里装的所有商业银行客户端，必要时一并勾选外卖、打车、地图和高清视频等重度依赖本地定位与 CDN 的软件。</li><li>返回首页<strong class="font-semibold text-[#2E2A27]">停止并重新启动服务</strong>，访问控制列表才会下发给 Android 系统生效。</li></ol>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 供核对：规则模式与访问控制双保险示意（覆写理念）
+# 1) 银行/支付/微信/支付宝优先在“访问控制列表”中排除（不进 TUN）
+# 2) 未被排除的浏览器内嵌银行网页，再由域名规则兜底直连
+rules:
+  - DOMAIN-SUFFIX,icbc.com.cn,DIRECT
+  - DOMAIN-SUFFIX,alipay.com,DIRECT
+  - DOMAIN-SUFFIX,weixin.qq.com,DIRECT</code></pre>
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">常见容易漏勾的关联组件</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">四、看懂实时日志与连接面板：告别盲猜排障</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">在“连接”页抓现行</strong>：打开出问题的 App 触发一次请求，立刻切回 CMFA 连接列表并按域名筛选。你可以直接看到这条连接走的是哪个节点、命中了哪条规则（如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">RuleSet</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GeoSite</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">MATCH</code>），以及实时上传下载字节数。</li><li><strong class="font-semibold text-[#2E2A27]">在“日志”页查报错等级</strong>：点开日志后可先把过滤等级切到 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">warning</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">error</code>，屏蔽大量正常访问刷屏。若是节点握手失败或证书报错，日志里往往会明确写出超时节点名和具体协议错误码。</li><li><strong class="font-semibold text-[#2E2A27]">临时对比直连状态</strong>：若怀疑规则误伤导致国内网站卡顿，先看看它在连接页是不是误走了海外策略组；如果是，补一条直连规则或加进访问控制即可验证。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果你需要把报错日志截图或复制发给技术支持人员协助排查，务必先遮挡订阅地址、个人域名、节点真实服务器 IP 和鉴权密钥等敏感字段，避免凭证外泄。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">CMFA 实时日志高频提示词与对应排查方向速查</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">日志关键词</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见含义</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先排查动作</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否属于本地软件故障</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">context deadline exceeded</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP/TLS 建连或 DNS 查询超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换备用节点或检查本地移动网络/Wi-Fi 连通性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多数为链路或远端节点波动</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">i/o timeout</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">数据包发出后未在限定时间收到回应</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对系统时间是否准确，尝试换协议或节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常见于网络丢包或节点端口受限</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TLS handshake error</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">传输层加密握手校验失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同步手机自动网络时间，检查证书/SNI 配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常与时间漂移或中间干扰有关</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">resolve failed / DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名解析失败或上游 DNS 不可达</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭系统“私人 DNS”对比测试并核对引导 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常是 DNS 冲突或网络受阻</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">match RuleSet -&gt; DIRECT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">正常命中规则集并按直连放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">若该海外站打不开，说明误入了直连规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">正常分流记录，非报错</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">排查时建议配合“连接”页查看同一时间点的源应用与目标域名，能避免误判。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">五、日常维护习惯与跨端协作</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台客户端设备专柜</a>、<a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">外服游戏低延迟评估与排查指南</a>、<a href="/guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">新手从零导入订阅教程</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错与安全避坑问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Clash Meta for Android 和早就停更的老版 Clash for Android 有什么区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">老版 Clash for Android 使用的早期内核已停止维护，不支持较新的传输协议与 rule-set 规范，遇到新型订阅链接常常直接报错无法导入。CMFA 则改用活跃维护的 Mihomo 内核，兼容性更强、规则匹配性能更好，也持续修复了较新 Android 系统上的权限与网络兼容性问题，新装用户应优先选择 CMFA。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启访问控制后，需要把系统设置里的“阻止未经 VPN 的连接”关掉吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">是的，必须关闭该系统选项。如果你在 CMFA 中用黑名单把微信、支付宝和手机银行排除出去，同时又在安卓系统 VPN 设置里勾选了“阻止未经 VPN 的连接”，系统就会直接切断这些被排除应用的所有网络访问，导致表面看起来像客户端出 bug。只保留普通的 VPN 开关即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>CMFA 里的“全局模式”和“规则模式”有什么区别，平时开哪个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">规则模式会按照订阅里的分流表自动把国内域名和局域网走直连、海外请求走代理，兼顾速度与流量节省，适合作为日常长期默认选项；全局模式则让所有未被访问控制排除的流量全部绕道海外节点，只建议在排查某条分流规则是否写错、或者临时验证某个站点是否仅因走错线路打不开时短时间切换。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么把微信放进了“拒绝已选择的应用”，电脑扫码登录或小程序却变慢了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">将微信本身排除后，微信里绝大多数聊天和小程序流量都会走本地直连，通常反而更快；如果反而觉得某一个小程序加载慢，可以先确认它是不是调用了海外托管资源，或者检查当前运营商移动网络信号。同时记得查看微信本身的网络切换提示，修改完 ACL 后务必重启一次 CMFA 服务。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>订阅更新提示“配置格式错误”或找不到字段怎么解决？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">首先断开代理，用手机浏览器直接打开该订阅地址（确认没有在公共场合泄露），查看返回的内容是正常的 YAML 文本还是过期提示页面、HTML 错误页；其次确认服务商给的是 Clash/Mihomo 专用订阅而不是 Base64 或纯节点列表。如果依然报错，把报错截图中敏感链接遮挡后再联系客服核对。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>CMFA 的“日志”页一直空白、什么记录都没有是怎么回事？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">日志页只在代理服务处于运行状态且主动打开捕获时才会输出实时记录。先确认首页顶部按钮显示为“运行中”，再检查日志页右上角的级别筛选是不是不小心只勾了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">error</code>（没有报错时自然为空），切回 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">info</code> 并刷新打开一个网页，就能立刻看到实时的规则命中和出口日志。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启 CMFA 后，某些游戏加速器提示“无法同时开启 VPN”怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是 Android 系统的底层限制：同一用户空间同一时刻只允许一个应用占用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">VpnService</code> 虚拟网卡通道。因此游戏加速器与 CMFA 无法并存运行。玩需要专门加速器的国服或外服手游时，建议先在 CMFA 首页点击停止，再启动对应加速器；日常网页和办公时再切回来即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在覆写里改坏了 DNS 或端口参数导致完全连不上网，怎么快速还原？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">进入“设置 → 覆写”，把你最近调整过的 DNS、IPv6 或网络相关选项逐项改回默认或关闭，然后停止并重启服务。如果已经记不清改了哪里，可以在“配置”页先记录好订阅链接，然后通过系统应用管理清除应用缓存或重新导入订阅配置，一般两分钟内就能恢复到初始可用状态。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么 CMFA 显示节点延迟只有几十毫秒，但打开海外网页还是明显发卡？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">代理列表上的测速数值通常只是向轻量接口发一次 HTTP 204 探测得到的单次 RTT，反映不出实际下载带宽、丢包率以及晚高峰拥塞情况。另外如果 DNS 解析本身慢了半拍，网页首屏同样会拖很久。遇到“低延迟但卡顿”时，打开连接页观察实际吞吐量，并对比切换不同地区节点体验。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>CMFA 可以像桌面端那样用外部规则链接做定期自动更新吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">可以。只要你的订阅配置文件里使用了标准的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">rule-providers</code> 语法，Mihomo 内核就会按照配置的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">interval</code> 秒数自动从远端拉取规则集并缓存到手机本地。不过手机端不建议把更新周期设得过短，也不宜叠加太多体积庞大的全量规则，保持在合理范围既省流量也能加快冷启动速度。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台客户端设备专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总了 Windows、macOS、iOS、Android 和路由器端的主流客户端对照。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟评估与排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果用手机测试节点延迟来玩外服联机游戏，这篇说明了抖动与丢包的真实影响。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手从零导入订阅教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">还没弄清策略组、订阅和分流基本概念的读者，建议先看新手便当入门。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到订阅过期、握手报错或计费争议时，可对照清单快速排查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/surge-macos-ios-advanced-workflow" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Surge 抓包排障与规则管理入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若你同时使用苹果设备并需要更深入的抓包调试能力，可对比 Surge 的工作流。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-party-mihomo-party-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Clash Party（Mihomo Party）新手设置：界面分区、覆写模板与TUN开关</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-auto-update-best-practice" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅更新间隔设多久最合理：避免频繁拉取限流与及时同步节点</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/proxy-random-disconnect-every-hour" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">每隔半小时或一小时自动断连：排查订阅重载、休眠唤醒与路由器NAT超时</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/per-app-split-tunneling-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">如何让国内App彻底不走代理：Windows、macOS与Android分应用实操</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Surge网络工具指南：抓包排障、增强模式与规则管理选型入门</title>
+  <meta name="description" content="客观拆解Surge在macOS与iOS上的真实定位与适用边界，系统介绍文本配置与模块分离管理思路、增强模式和旁路由网关接管范围、本地证书抓包审查流程以及授权与升级成本考量，帮你理性判断是否真的需要购入这套专业网络调试工具。" />
+  <meta name="keywords" content="Surge网络工具指南, Surge Enhanced Mode, Surge抓包排障, sgmodule模块管理, Surge适合什么用户, macOS网络调试工具" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/surge-macos-ios-advanced-workflow" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Surge网络工具指南：抓包排障、增强模式与规则管理选型入门" />
+  <meta property="og:description" content="客观拆解Surge在macOS与iOS上的真实定位与适用边界，系统介绍文本配置与模块分离管理思路、增强模式和旁路由网关接管范围、本地证书抓包审查流程以及授权与升级成本考量，帮你理性判断是否真的需要购入这套专业网络调试工具。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/surge-macos-ios-advanced-workflow" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Surge网络工具指南：抓包排障、增强模式与规则管理选型入门" />
+  <meta name="twitter:description" content="客观拆解Surge在macOS与iOS上的真实定位与适用边界，系统介绍文本配置与模块分离管理思路、增强模式和旁路由网关接管范围、本地证书抓包审查流程以及授权与升级成本考量，帮你理性判断是否真的需要购入这套专业网络调试工具。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/surge-macos-ios-advanced-workflow#article",
+      "headline": "Surge适合什么用户：抓包排障、Enhanced Mode与规则管理入门",
+      "description": "客观拆解Surge在macOS与iOS上的真实定位与适用边界，系统介绍文本配置与模块分离管理思路、增强模式和旁路由网关接管范围、本地证书抓包审查流程以及授权与升级成本考量，帮你理性判断是否真的需要购入这套专业网络调试工具。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/surge-macos-ios-advanced-workflow",
+      "keywords": "Surge网络工具指南, Surge Enhanced Mode, Surge抓包排障, sgmodule模块管理, Surge适合什么用户, macOS网络调试工具",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/surge-macos-ios-advanced-workflow#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Surge适合什么用户：抓包排障、Enhanced Mode与规则管理入门",
+          "item": "https://jichangbianli.org/articles/surge-macos-ios-advanced-workflow"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/surge-macos-ios-advanced-workflow#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "买了Surge后访问海外视频和网站会比免费客户端更快吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会直接变快。决定延迟高低、丢包率与晚高峰带宽上限的核心因素是你选择的代理节点线路质量和本地宽带到入口服务器的路由情况。Surge的优势体现在精确分流、稳定接管系统流量、直观的请求诊断面板以及开发调试工具链，而非凭空提升服务器带宽。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "托管配置#!MANAGED-CONFIG更新时把我自己加的规则冲掉了怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "托管配置本身就是由远端服务器定期覆写管理的，不建议直接手工编辑它的正文。你应该把所有自定义Rule、Host映射或URL Rewrite写进独立的本地.sgmodule模块文件并启用。这样每次托管订阅自动更新后，你的模块都会自动重新挂载，完全不用重复劳动。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Mac版Surge有必要一直开着MITM解密功能吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "没有必要。MITM主要用于开发调试、接口审查或特定脚本重写，长期全量开启不仅会增加内存和CPU开销，还可能触发金融软件或自带证书绑定机制应用的连接拒绝。日常纯代理上网时只需关闭MITM，等真需要抓包排查问题时再临时打开并限定精确的hostname。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启Enhanced Mode后发现终端curl通了但某些公司软件断网，怎么排查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "首先查看Surge的Recent Requests面板，筛选该公司软件进程发出的请求，检查内网IP或办公域名是否被错误送入了代理出口。如果是内网访问异常，请把公司内网网段和专属后缀加入skip-proxy、always-real-ip或置顶DIRECT规则，必要时关闭冲突的第三方企业VPN驱动再测。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Surge的iOS版和macOS版授权是互通的吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不互通。Surge的iOS版和macOS版是分别独立上架与授权的产品，各自拥有不同的付费档位、设备数量限制以及版本更新机制。在决定购入前，建议先确认自己更常在哪一端做规则维护与抓包排障，也可以先利用官方试用或免费体验阶段验证需求，具体条款以官网最新公示为准。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "普通用户想在Mac上用增强模式，但预算不想花在Surge上，有替代吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全有。如果你只需要复用Clash规则、稳定开虚拟网卡接管终端流量且不涉及深度HTTP抓包，Stash、Clash Verge Rev或sing-box生态桌面端都能很好地胜任日常分流任务。选择工具应当围绕自己的高频痛点，而不是盲目追求功能最繁复的专业软件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "什么是Fake-IP模式，它和always-real-ip配置有什么关系？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Enhanced Mode下客户端常用虚拟IP占位来延迟真实域名解析，以加快规则匹配速度并减少DNS泄漏。但某些局域网服务、游戏联机或企业认证程序必须拿到真实IP才能正常工作，此时就需要在always-real-ip列表里把对应域名加进去，强制让Surge返回真实解析地址。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "导入远程RULE-SET时提示下载失败，会不会影响现有连接？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "一般如果本地存在上一次缓存成功的规则副本，单次更新失败只会记录告警，不会立刻切断已建立的会话。但如果规则集地址长期失效或被本地网络阻断，重启客户端时可能出现部分分流失效，建议定期检查仪表盘里的警告信息并替换为维护活跃的规则源。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Surge Dashboard里的规则命中耗时和节点延迟有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "节点延迟反映的是本地与目标代理服务器完成握手或请求测试的往返时间，而规则命中链路中的耗时还可能包含本地DNS解析等待与TLS建立时间。排查“打开某网站先卡顿一两秒才秒开”的现象时，重点看DNS与握手阶段通常比只盯着测速列表里的数字更有价值。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把旧Mac设为家庭Gateway Mode旁路由时需要注意哪些硬件细节？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "尽量使用网线直连主路由器，避免Wi-Fi休眠或信道波动放大全家延迟；在系统节能设置里关闭闲置睡眠，防止半夜所有设备集体断网；同时记得给需要直连的智能家居或监控设备排除网关指向，并做好路由器DHCP恢复方案，方便在需要重启维护Mac时一键切回主路由直出。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Surge进阶指南</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Surge适合什么用户：抓包排障、Enhanced Mode与规则管理入门</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">Surge在苹果玩家圈子里名气很响，但它的定价与学习门槛同样不低。与其被社区截图种草盲目购买，不如先看清它的真实定位：一套以网络调试与流量编排为核心的专业工具，而非单纯的代理开关。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Surge采用纯文本INI风格.conf配置与.sgmodule模块分离管理，适合对规则透明度与版本追踪有要求的进阶用户。</li>
+          <li>Enhanced Mode（增强模式）与网关能力能接管CLI、容器及局域网其他设备流量，但开启前需避开其他虚拟网卡软件冲突。</li>
+          <li>内置HTTP/HTTPS审查、请求重放与Map Local调试能力是其高溢价核心，只用于日常网页浏览的人往往用不到这些功能。</li>
+          <li>macOS与iOS采用不同的授权与更新机制，具体售价以官方当期公示为准；预算有限且无调试需求时，Stash或轻量客户端更划算。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">先泼一盆冷水：谁真的没必要买Surge</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">前端、移动端或后端开发者</strong>：需要频繁抓包定位HTTPS请求报错、模拟弱网延迟、做本地接口Mock或域名重定向。</li><li><strong class="font-semibold text-[#2E2A27]">强控制欲的多设备规则玩家</strong>：喜欢把所有分流、Host映射与模块都写进Git管理的可读文本文件，拒绝黑盒GUI开关。</li><li><strong class="font-semibold text-[#2E2A27]">把常开的Mac当家庭软网关</strong>：利用Gateway Mode让不支持安装客户端的电视盒子、游戏机或测试机统一经Mac分流。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">读懂.conf配置文件与.sgmodule模块叠加</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Surge与同类苹果/跨平台客户端定位边界对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">评估维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Surge（macOS / iOS）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Stash（苹果生态）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">sing-box官方客户端</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置语言格式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯文本INI分段（.conf / .sgmodule）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Clash YAML与.stoverride覆写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">结构化JSON与.srs二进制规则集</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">抓包与调试深度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完整Dashboard、MITM审查与重放</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基础请求列表与轻量脚本抓包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">以日志输出和命令行校验为主</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网网关能力</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Mac内置Enhanced Mode与Gateway</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持增强模式，侧重单机使用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持TUN路由，需自行规划配置</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">学习与维护门槛</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较高，需要理解规则优先级与模块</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，老Clash用户几乎零门槛</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偏高，适合熟悉JSON结构的用户</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">成本与推荐场景</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">授权成本高，适合开发者与重度调试</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">一次性投入较友好，适合日常同步</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开源免费，适合跨平台统一内核</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">具体授权形式与当期售价均以各官方商店与主页说明为准，此处仅对比功能定位差异。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">抓包排障入门：从Recent Requests到MITM解密</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>遇到页面异常时，先清空旧列表，再重现一次操作，按域名或应用进程筛选出失败请求。</li><li>观察状态栏：如果是连接超时或TLS握手失败，优先排查出口节点健康度或规则是否把国内域名错送出境。</li><li>只有在确实需要查看HTTP请求头、返回JSON或调试Webhook时，再前往<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">MITM</code>配置项生成并信任CA根证书。</li><li>严格在<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">hostname</code>白名单里只填写当前要调试的目标域名，切勿用通配符全量解密银行、支付与系统认证流量。</li><li>排查结束后顺手关闭MITM开关，既减少内存占用，也避免证书校验严格的应用误报网络异常。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">启用MITM后，客户端本质上是在本地充当受信任中间人。部分采用SSL Pinning机制的客户端会直接拒绝连接，这属于正常的安全保护，不要为了强行抓包去关闭系统级安全校验或安装来源不明的第三方模块。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">Enhanced Mode、网关模式与多软件冲突预防</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">授权成本与升级策略客观说明</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Surge核心配置段与排障映射速查</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置段落</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">负责职责</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见误用现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议排查方向</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[General]</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS、局域网绕过、监听端口与日志级别</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未排除内网网段导致局域网互访变慢</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对skip-proxy与bypass-tun清单</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[Rule]</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">决定请求直连、拒绝或走哪组策略</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">宽泛规则放在精确规则之前造成误判</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在Recent Requests中查看实际命中行</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[URL Rewrite]</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对特定HTTP/HTTPS路径执行重定向或拒绝</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误伤网页静态资源导致页面白屏</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">二分禁用相关.sgmodule模块验证</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[MITM]</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置本地根证书与需解密的目标域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通配符范围过宽引发App校验报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">收窄hostname并剔除金融支付域名</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[Script]</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">挂载JS脚本处理响应、面板或定时任务</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">脚本异常或超时拖慢整体请求响应</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看Script日志面板并清理失效脚本</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">修改配置后建议先通过面板语法校验或查看启动提示，再切换至日常工作环境。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">日常Rule管理与跨平台协同思路</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/v2rayn-windows-complete-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Windows端v2rayN双内核管理与路由指南</a>、<a href="/articles/sing-box-official-client-setup" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">sing-box跨平台JSON配置与SRS规则集入门</a>、<a href="/articles/vpn-software-conflict-matrix" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见VPN、加速器与杀软冲突矩阵</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台设备与客户端选型专柜</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>买了Surge后访问海外视频和网站会比免费客户端更快吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会直接变快。决定延迟高低、丢包率与晚高峰带宽上限的核心因素是你选择的代理节点线路质量和本地宽带到入口服务器的路由情况。Surge的优势体现在精确分流、稳定接管系统流量、直观的请求诊断面板以及开发调试工具链，而非凭空提升服务器带宽。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>托管配置#!MANAGED-CONFIG更新时把我自己加的规则冲掉了怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">托管配置本身就是由远端服务器定期覆写管理的，不建议直接手工编辑它的正文。你应该把所有自定义Rule、Host映射或URL Rewrite写进独立的本地.sgmodule模块文件并启用。这样每次托管订阅自动更新后，你的模块都会自动重新挂载，完全不用重复劳动。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Mac版Surge有必要一直开着MITM解密功能吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">没有必要。MITM主要用于开发调试、接口审查或特定脚本重写，长期全量开启不仅会增加内存和CPU开销，还可能触发金融软件或自带证书绑定机制应用的连接拒绝。日常纯代理上网时只需关闭MITM，等真需要抓包排查问题时再临时打开并限定精确的hostname。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启Enhanced Mode后发现终端curl通了但某些公司软件断网，怎么排查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">首先查看Surge的Recent Requests面板，筛选该公司软件进程发出的请求，检查内网IP或办公域名是否被错误送入了代理出口。如果是内网访问异常，请把公司内网网段和专属后缀加入skip-proxy、always-real-ip或置顶DIRECT规则，必要时关闭冲突的第三方企业VPN驱动再测。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Surge的iOS版和macOS版授权是互通的吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不互通。Surge的iOS版和macOS版是分别独立上架与授权的产品，各自拥有不同的付费档位、设备数量限制以及版本更新机制。在决定购入前，建议先确认自己更常在哪一端做规则维护与抓包排障，也可以先利用官方试用或免费体验阶段验证需求，具体条款以官网最新公示为准。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>普通用户想在Mac上用增强模式，但预算不想花在Surge上，有替代吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全有。如果你只需要复用Clash规则、稳定开虚拟网卡接管终端流量且不涉及深度HTTP抓包，Stash、Clash Verge Rev或sing-box生态桌面端都能很好地胜任日常分流任务。选择工具应当围绕自己的高频痛点，而不是盲目追求功能最繁复的专业软件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>什么是Fake-IP模式，它和always-real-ip配置有什么关系？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Enhanced Mode下客户端常用虚拟IP占位来延迟真实域名解析，以加快规则匹配速度并减少DNS泄漏。但某些局域网服务、游戏联机或企业认证程序必须拿到真实IP才能正常工作，此时就需要在always-real-ip列表里把对应域名加进去，强制让Surge返回真实解析地址。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>导入远程RULE-SET时提示下载失败，会不会影响现有连接？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">一般如果本地存在上一次缓存成功的规则副本，单次更新失败只会记录告警，不会立刻切断已建立的会话。但如果规则集地址长期失效或被本地网络阻断，重启客户端时可能出现部分分流失效，建议定期检查仪表盘里的警告信息并替换为维护活跃的规则源。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Surge Dashboard里的规则命中耗时和节点延迟有什么区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">节点延迟反映的是本地与目标代理服务器完成握手或请求测试的往返时间，而规则命中链路中的耗时还可能包含本地DNS解析等待与TLS建立时间。排查“打开某网站先卡顿一两秒才秒开”的现象时，重点看DNS与握手阶段通常比只盯着测速列表里的数字更有价值。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把旧Mac设为家庭Gateway Mode旁路由时需要注意哪些硬件细节？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">尽量使用网线直连主路由器，避免Wi-Fi休眠或信道波动放大全家延迟；在系统节能设置里关闭闲置睡眠，防止半夜所有设备集体断网；同时记得给需要直连的智能家居或监控设备排除网关指向，并做好路由器DHCP恢复方案，方便在需要重启维护Mac时一键切回主路由直出。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/v2rayn-windows-complete-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows端v2rayN双内核管理与路由指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果主力办公机为Windows，可参考v2rayN的订阅分组与核心切换方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/sing-box-official-client-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">sing-box跨平台JSON配置与SRS规则集入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">追求开源免费与跨平台统一内核的用户可进一步了解sing-box体系。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/vpn-software-conflict-matrix" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见VPN、加速器与杀软冲突矩阵</a>
+            <span class="text-xs text-[#6B6560] block mt-1">Enhanced Mode与公司VPN或安全软件同时启用异常时，可对照冲突矩阵排查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台设备与客户端选型专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查看macOS、iOS、Windows、Android与路由器的分端推荐方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">节点质量才是决定速度的根本，选型前可对照实测口径参考横评报告。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/nekobox-android-setup-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Android端NekoBox分应用代理与保活教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">搭配Android备用机使用时，可参考NekoBox的省电白名单与分应用设置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手从零导入订阅入门教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">还不熟悉托管订阅与分流基础概念的新手建议先阅读基础上手篇。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

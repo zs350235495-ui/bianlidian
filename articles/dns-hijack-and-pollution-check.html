@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>特定网站一直解析到错误IP：用dig命令排查域名污染与缓存</title>
+  <meta name="description" content="多数网页都能正常打开，偏偏特定域名一直连向错误地址或弹出证书告警？本文教你用查询命令对比本地默认解析与公共加密解析结果，快速区分链路抢答、路由器劫持与本地旧缓存，并附上多系统清缓存步骤。" />
+  <meta name="keywords" content="DNS污染排查方法, nslookup与dig教程, 特定网站解析错误IP, 清理系统DNS缓存, 加密DNS防劫持" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/dns-hijack-and-pollution-check" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="特定网站一直解析到错误IP：用dig命令排查域名污染与缓存" />
+  <meta property="og:description" content="多数网页都能正常打开，偏偏特定域名一直连向错误地址或弹出证书告警？本文教你用查询命令对比本地默认解析与公共加密解析结果，快速区分链路抢答、路由器劫持与本地旧缓存，并附上多系统清缓存步骤。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/dns-hijack-and-pollution-check" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="特定网站一直解析到错误IP：用dig命令排查域名污染与缓存" />
+  <meta name="twitter:description" content="多数网页都能正常打开，偏偏特定域名一直连向错误地址或弹出证书告警？本文教你用查询命令对比本地默认解析与公共加密解析结果，快速区分链路抢答、路由器劫持与本地旧缓存，并附上多系统清缓存步骤。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/dns-hijack-and-pollution-check#article",
+      "headline": "特定网站一直解析到错误IP：用nslookup与dig排查DNS污染与缓存中毒",
+      "description": "多数网页都能正常打开，偏偏特定域名一直连向错误地址或弹出证书告警？本文教你用查询命令对比本地默认解析与公共加密解析结果，快速区分链路抢答、路由器劫持与本地旧缓存，并附上多系统清缓存步骤。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/dns-hijack-and-pollution-check",
+      "keywords": "DNS污染排查方法, nslookup与dig教程, 特定网站解析错误IP, 清理系统DNS缓存, 加密DNS防劫持",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/dns-hijack-and-pollution-check#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "特定网站一直解析到错误IP：用nslookup与dig排查DNS污染与缓存中毒",
+          "item": "https://jichangbianli.org/articles/dns-hijack-and-pollution-check"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/dns-hijack-and-pollution-check#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "dig 查出来的 IP 和我朋友在不同城市查的不一样，是不是就被污染了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大概率不是。现代网站和视频平台普遍使用多节点 CDN，解析系统会根据你所在的省份、运营商甚至 DNS 服务器位置，就近分配不同的边缘服务器 IP。判断有没有真出问题，应该看这个 IP 能不能正常完成 HTTPS 握手并打开目标页面；只有返回完全不相干的错误网段、广告页或直接超时时，才算真正的异常解析。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows 系统默认没有 dig 命令，只用 nslookup 够不够排查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数日常排障只用 Windows 自带的 nslookup 就足够了。你可以分别运行不带参数的默认查询和指定 223.5.5.5 等公共服务器的对比查询，再看返回的 IP 是否明显矛盾。如果你想更细致地观察响应耗时、权威段或强制走 TCP 查询，也可以通过官方包管理器安装 BIND 工具包或直接使用 WSL 环境里的 dig。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我把域名写进 hosts 还是走原来的错 IP？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见原因有三个：一是编辑 hosts 时没有管理员权限导致保存失败，或误存成了 hosts.txt；二是你改完之后没执行刷新缓存命令，系统还在读取旧记录；三是代理客户端开启了远程解析或浏览器开启了独立安全 DNS，它们会直接跳过操作系统 hosts 逻辑。逐项确认文件后缀、刷新缓存并核对浏览器设置即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "看到域名解析出 198.18.0.x，是不是说明电脑中了劫持木马？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先别紧张，198.18.0.0/15 是标准文档与基准测试保留网段，也是当下几乎所有支持 fake-ip 模式的代理客户端最常用的虚拟映射池。只要你当前确实开着客户端且启用了该模式，出现 198.18.x.x 是完全正常的内部占位机制；只有确认所有代理和虚拟网卡都已经关闭后还解析出它，才需要刷一次 DNS 缓存。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "清除了系统 DNS 缓存，为什么 Chrome 打开那个网站还是报错？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为 Chromium 系浏览器自己维护了一层独立于操作系统的 DNS 缓存和连接池。你必须在浏览器地址栏里打开 chrome://net-internals/#dns 点击清除主机缓存，最好顺手到 sockets 标签页刷新连接池，或者彻底重启浏览器。同时也要检查浏览器隐私设置里的“使用安全 DNS”是否单独覆盖了系统规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "DoH 和 DoT 两个加密 DNS 到底该优先选哪一个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "从安全性和防篡改能力来看两者处于同一水准，核心差别在端口与环境兼容性。DoT 走独立的 853 端口，结构干净，很适合路由器或系统级设置，但在部分管控严格的办公或公共 Wi-Fi 下可能被封禁；DoH 复用标准的 443 端口，和普通 HTTPS 网页流量难以区分，穿透性和浏览器支持度通常更省心。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开了去广告 DNS 后个别正常 App 图片加载不出，是不是 DNS 污染？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "严格说这属于规则误杀而不是外部污染。去广告 DNS 的原理就是把已知追踪和广告域名统一返回 0.0.0.0 或空记录，如果规则清单过于激进，偶尔会把某些 App 的统计接口或图床域名一并拦掉。可以用 nslookup 查一下是不是返回了 0.0.0.0，确认后在去广告服务后台把对应域名加入白名单即可恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "国内网站打开特别慢，是不是因为不小心全走海外公共 DNS 了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "非常有可能。很多大型国内平台依靠 DNS 来源识别你所在的运营商和省市，一旦你把全部查询都扔给海外公共 DNS，对方可能会把你误判成境外用户，从而把你调度到跨海的 CDN 节点上，导致看视频或下载安装包明显变慢。正确策略是做好分流：国内域名走本地或国内加密 DNS，避免跨区绕路。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "家庭宽带里只有一台电脑解析异常，手机却好好的，先查哪里？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "同局域网只有单一设备出问题，基本可以排除光猫和运营商大面积故障，问题九成在这台电脑自己身上。按最快顺序排查：看该网卡的 IPv4/IPv6 DNS 是不是被手动改写过；看电脑上是否运行着残留代理工具、安全软件或开发容器改写了解析；最后检查 hosts 文件并刷新系统与浏览器缓存。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "频繁切换 IPv4 和 IPv6 时，为什么有时 nslookup 显示正常但网页还是慢？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为不少域名同时存在 A 记录（IPv4）和 AAAA 记录（IPv6），命令行默认可能只展示了其中一个，而浏览器会优先尝试 IPv6 或并行竞速。如果所在宽带的 IPv6 出口质量较差、存在丢包或解析不到位，就会造成明显的握手卡顿。查询时加上 -type=AAAA 或 dig AAAA 一并对比，很快就能看清真相。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">DNS污染排查</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">特定网站一直解析到错误IP：用nslookup与dig排查DNS污染与缓存中毒</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">网络明明满格，其他站点刷得飞快，偏偏某一个关键域名打不开，甚至跳出八竿子打不着的广告页或证书告警。别急着换线路，打开终端敲两行 nslookup 或 dig，答案十秒钟就能现形。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>DNS 劫持、DNS 污染与本地缓存中毒表现相似，但发生位置不同，只有对照多组解析结果才能准确归因。</li>
+          <li>用 nslookup 或 dig 指定不同公共 DNS 服务器对比返回值，同时留意响应耗时与非预期私网或海外保留地址。</li>
+          <li>清理系统 DNS 缓存和浏览器独立 DNS 缓存后必须复测，才能确认是不是历史旧记录卡住了页面。</li>
+          <li>合理配置 DoH/DoT 加密解析与客户端分流匹配，能明显减少明文 UDP 53 查询在中间链路上被篡改的概率。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">分清三个常被混用的词：劫持、污染与缓存中毒</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">用 nslookup 与 dig 做一组标准对照实验</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">别把正常的 CDN 就近调度误判成污染</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">DNS 异常类型、特征信号与对应修复位置对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">异常类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">nslookup / dig 典型特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">访问网页常见表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要排查位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐处理思路</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">明文链路抢答污染</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 查出陌生或无效 IP，+tcp 结果不同</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">连接超时、复位或证书报错</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认 UDP 53 查询路径</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改用 DoH/DoT 或匹配代理分流解析</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地或路由器劫持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多个无关域名返回同一广告或错误 IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">跳出导航页、宽带提醒页</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">路由器 DNS 设置与网卡配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改回可信公共 DNS 并检查路由器固件</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地缓存中毒残留</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">指定公共 DNS 正常，默认查询异常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅某台电脑打不开该域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统、浏览器或光猫旧缓存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">逐层刷新缓存并重启异常浏览器</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">hosts 文件历史遗留</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统 ping 走旧 IP，dig 指定外部正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固定连向已停用的测试地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">操作系统 hosts 配置文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">注释或清理过期的手工域名条目</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">fake-ip 未退出残留</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">返回 198.18.x.x 网段地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">软件关闭后网页短暂无响应</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理软件状态与系统缓存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启时属正常，退出后刷新 DNS 缓存</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">对比时应以能否通过真实 HTTPS 证书验证及业务连通性为准，切勿单凭 IP 地理位置与预期略有差异就断定遭遇攻击。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">遇到 fake-ip 网段不要惊慌：先认清客户端工作模式</h2>
+        <div class="space-y-3">
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">只有当代理核心处于开启状态且配置了 fake-ip 时，返回 198.18.x.x 才属于预期行为。如果软件都已经彻底退出、系统恢复直连后依然解析出 198.18.x.x，那通常是系统或路由器缓存还没刷新，执行一次清缓存命令即可。</div>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">逐层清理系统、浏览器与路由器的 DNS 缓存</h2>
+        <div class="space-y-3">
+
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>清理浏览器内置缓存：Chrome 或 Edge 地址栏打开 chrome://net-internals/#dns 点击清除主机缓存按钮，同时检查浏览器安全设置里是否开了与客户端冲突的安全 DNS。</li><li>检查本地 hosts 文件：Windows 位于 C:\Windows\System32\drivers\etc\hosts，macOS 与 Linux 位于 /etc/hosts，删除不再需要的陈旧测试条目并保存。</li><li>重启家用路由器与光猫缓存：如果你用的是局域网多台设备一起出错，断电十秒重启上游路由器往往比逐台刷电脑更见效。</li></ol></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">主流 DNS 查询方式与传输特征比较</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">协议类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">默认端口</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否加密传输</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">防篡改能力</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置复杂度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见适用场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">传统明文 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP / TCP 53</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">弱，易被劫持抢答</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最低（开箱即用）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受限内网或纯本地局域网域名解析</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DoT (DNS over TLS)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP 853</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强，防中间篡改</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">路由器、Android 私人 DNS 等系统级场景</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DoH (DNS over HTTPS)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP 443</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强，混入 HTTPS 端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器、桌面代理客户端加密上游解析</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DoQ (DNS over QUIC)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP 853</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强，连接建立更快</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对弱网恢复敏感且客户端明确支持的场景</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端 fake-ip 映射</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地内部拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视远端转发策略</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">减少明文泄露机会</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合虚拟网卡模式按域名高速分流</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">启用加密 DNS 后仍需关注域名分流规则与本地隐私软件的兼容性，避免国内服务绕远解析。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">日常防污染思路：加密 DNS 与分流配合</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">路由器与终端别叠两层复杂改写</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/tun-mode-wont-start-errors" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">TUN虚拟网卡模式启动失败排查：权限不足、Wintun驱动与安全软件拦截</a>、<a href="/articles/vpn-software-conflict-matrix" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">开了企业VPN、游戏加速器或杀软后代理失效：常见网络软件冲突矩阵</a>、<a href="/articles/loon-ios-routing-and-plugins" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Loon入门与策略组编排：订阅导入、自动测速与低功耗运行建议</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见避坑：高频报错、计费争议与安全自检问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>dig 查出来的 IP 和我朋友在不同城市查的不一样，是不是就被污染了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大概率不是。现代网站和视频平台普遍使用多节点 CDN，解析系统会根据你所在的省份、运营商甚至 DNS 服务器位置，就近分配不同的边缘服务器 IP。判断有没有真出问题，应该看这个 IP 能不能正常完成 HTTPS 握手并打开目标页面；只有返回完全不相干的错误网段、广告页或直接超时时，才算真正的异常解析。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows 系统默认没有 dig 命令，只用 nslookup 够不够排查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数日常排障只用 Windows 自带的 nslookup 就足够了。你可以分别运行不带参数的默认查询和指定 223.5.5.5 等公共服务器的对比查询，再看返回的 IP 是否明显矛盾。如果你想更细致地观察响应耗时、权威段或强制走 TCP 查询，也可以通过官方包管理器安装 BIND 工具包或直接使用 WSL 环境里的 dig。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我把域名写进 hosts 还是走原来的错 IP？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见原因有三个：一是编辑 hosts 时没有管理员权限导致保存失败，或误存成了 hosts.txt；二是你改完之后没执行刷新缓存命令，系统还在读取旧记录；三是代理客户端开启了远程解析或浏览器开启了独立安全 DNS，它们会直接跳过操作系统 hosts 逻辑。逐项确认文件后缀、刷新缓存并核对浏览器设置即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>看到域名解析出 198.18.0.x，是不是说明电脑中了劫持木马？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先别紧张，198.18.0.0/15 是标准文档与基准测试保留网段，也是当下几乎所有支持 fake-ip 模式的代理客户端最常用的虚拟映射池。只要你当前确实开着客户端且启用了该模式，出现 198.18.x.x 是完全正常的内部占位机制；只有确认所有代理和虚拟网卡都已经关闭后还解析出它，才需要刷一次 DNS 缓存。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>清除了系统 DNS 缓存，为什么 Chrome 打开那个网站还是报错？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为 Chromium 系浏览器自己维护了一层独立于操作系统的 DNS 缓存和连接池。你必须在浏览器地址栏里打开 chrome://net-internals/#dns 点击清除主机缓存，最好顺手到 sockets 标签页刷新连接池，或者彻底重启浏览器。同时也要检查浏览器隐私设置里的“使用安全 DNS”是否单独覆盖了系统规则。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>DoH 和 DoT 两个加密 DNS 到底该优先选哪一个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">从安全性和防篡改能力来看两者处于同一水准，核心差别在端口与环境兼容性。DoT 走独立的 853 端口，结构干净，很适合路由器或系统级设置，但在部分管控严格的办公或公共 Wi-Fi 下可能被封禁；DoH 复用标准的 443 端口，和普通 HTTPS 网页流量难以区分，穿透性和浏览器支持度通常更省心。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开了去广告 DNS 后个别正常 App 图片加载不出，是不是 DNS 污染？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">严格说这属于规则误杀而不是外部污染。去广告 DNS 的原理就是把已知追踪和广告域名统一返回 0.0.0.0 或空记录，如果规则清单过于激进，偶尔会把某些 App 的统计接口或图床域名一并拦掉。可以用 nslookup 查一下是不是返回了 0.0.0.0，确认后在去广告服务后台把对应域名加入白名单即可恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>国内网站打开特别慢，是不是因为不小心全走海外公共 DNS 了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">非常有可能。很多大型国内平台依靠 DNS 来源识别你所在的运营商和省市，一旦你把全部查询都扔给海外公共 DNS，对方可能会把你误判成境外用户，从而把你调度到跨海的 CDN 节点上，导致看视频或下载安装包明显变慢。正确策略是做好分流：国内域名走本地或国内加密 DNS，避免跨区绕路。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>家庭宽带里只有一台电脑解析异常，手机却好好的，先查哪里？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">同局域网只有单一设备出问题，基本可以排除光猫和运营商大面积故障，问题九成在这台电脑自己身上。按最快顺序排查：看该网卡的 IPv4/IPv6 DNS 是不是被手动改写过；看电脑上是否运行着残留代理工具、安全软件或开发容器改写了解析；最后检查 hosts 文件并刷新系统与浏览器缓存。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>频繁切换 IPv4 和 IPv6 时，为什么有时 nslookup 显示正常但网页还是慢？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为不少域名同时存在 A 记录（IPv4）和 AAAA 记录（IPv6），命令行默认可能只展示了其中一个，而浏览器会优先尝试 IPv6 或并行竞速。如果所在宽带的 IPv6 出口质量较差、存在丢包或解析不到位，就会造成明显的握手卡顿。查询时加上 -type=AAAA 或 dig AAAA 一并对比，很快就能看清真相。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tun-mode-wont-start-errors" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">TUN虚拟网卡模式启动失败排查：权限不足、Wintun驱动与安全软件拦截</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若 fake-ip 或虚拟网卡根本未能拉起，可直接对照 TUN 报错排查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/vpn-software-conflict-matrix" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开了企业VPN、游戏加速器或杀软后代理失效：常见网络软件冲突矩阵</a>
+            <span class="text-xs text-[#6B6560] block mt-1">多个加速或安全软件同时抢改 DNS 是冲突高发区，建议对照矩阵排查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/loon-ios-routing-and-plugins" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Loon入门与策略组编排：订阅导入、自动测速与低功耗运行建议</a>
+            <span class="text-xs text-[#6B6560] block mt-1">移动端配置策略组时同样需要注意分流域名与加密 DNS 的搭配逻辑。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑：高频报错、计费争议与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查阅更多高频报错、隐私与安全自检问答，快速排除常见误判。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/network-sla-cost-whitepaper-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 网络链路成本与 SLA 评测白皮书</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理解上游链路与解析调度成本差异，避免把普通 CDN 波动误当故障。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">修复解析路径后结合延迟与丢包测试，核实目标站点实际连通改善。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零开始的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">重新梳理规范配置流程，防止多层客户端与浏览器安全 DNS 相互冲突。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

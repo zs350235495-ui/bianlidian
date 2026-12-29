@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海外券商与实时行情连接要点：防断开与DNS一致</title>
+  <meta name="description" content="从网络工程视角解析海外券商与实时行情客户端的连接稳定性要点：为何严禁开启负载均衡乱跳IP、如何保障WebSocket/FIX长连接防断开与DNS解析一致性，附排查清单。" />
+  <meta name="keywords" content="行情软件稳定连接, 海外券商代理优化, 长连接防断开, DNS一致性, 代理负载均衡避坑" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/finance-market-data-stable-feed" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="海外券商与实时行情连接要点：防断开与DNS一致" />
+  <meta property="og:description" content="从网络工程视角解析海外券商与实时行情客户端的连接稳定性要点：为何严禁开启负载均衡乱跳IP、如何保障WebSocket/FIX长连接防断开与DNS解析一致性，附排查清单。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/finance-market-data-stable-feed" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="海外券商与实时行情连接要点：防断开与DNS一致" />
+  <meta name="twitter:description" content="从网络工程视角解析海外券商与实时行情客户端的连接稳定性要点：为何严禁开启负载均衡乱跳IP、如何保障WebSocket/FIX长连接防断开与DNS解析一致性，附排查清单。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/finance-market-data-stable-feed#article",
+      "headline": "海外券商与实时行情客户端连接要点：长连接防断开与DNS一致性",
+      "description": "从网络工程视角解析海外券商与实时行情客户端的连接稳定性要点：为何严禁开启负载均衡乱跳IP、如何保障WebSocket/FIX长连接防断开与DNS解析一致性，附排查清单。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/finance-market-data-stable-feed",
+      "keywords": "行情软件稳定连接, 海外券商代理优化, 长连接防断开, DNS一致性, 代理负载均衡避坑",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/finance-market-data-stable-feed#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "高频应用场景实操",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "海外券商与实时行情客户端连接要点：长连接防断开与DNS一致性",
+          "item": "https://jichangbianli.org/articles/finance-market-data-stable-feed"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/finance-market-data-stable-feed#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "海外券商与实时行情软件为什么绝对不能开代理客户端的“负载均衡”？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "负载均衡会把同一客户端发起的不同请求分散到多个不同节点出口，导致登录鉴权接口、账户查询接口和实时 WebSocket 行情推送呈现完全不同的来源 IP 甚至跨国地区。金融平台的安全机制会将其判定为异常会话变动，容易引发推送断开、强制退出登录甚至临时风控限制，因此务必使用手动固定单一节点。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "行情软件对网络速度的要求高吗？是不是百兆跑满节点就一定稳？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "并不是。实时报价和 K 线推送的数据量很小，通常只需几百 Kbps 就能顺畅传输，远不需要跑满百兆带宽。真正决定行情是否实时跟手的指标是丢包率、延迟抖动与长连接连续性；一条峰值 500Mbps 但晚高峰频发丢包和跳变的节点，在行情软件里的体验远不如一条稳定保持极低抖动与低丢包的专线节点。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "什么是金融客户端的 DNS 一致性，为什么要特别注意它？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "DNS 一致性指的是同一个平台的主站域、API 接口域与实时推送子域，应该通过同一条规范的解析链路获取目标地址并走同一出口区域连接。如果发生“国内 DNS 解析主站、海外 DNS 解析推送域”的劈叉情况，不仅会造成连接耗时激增、证书或握手异常，还会让两端区域不匹配而影响会话稳定。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "国内银行网银、本地券商和支付宝等应用应该怎么配分流？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "所有国内银行、本地券商客户端、第三方支付及政务网站都必须严格走直连（DIRECT）规则并使用国内 DNS 解析，绝对不能被划入海外代理策略组。误将国内金融应用走海外出口不仅会让页面变慢、触发安全校验弹窗，还可能造成短信验证码或安全控件无法正常运行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以在盘中让代理客户端自动更新订阅规则吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "强烈不建议。绝大多数代理客户端在更新订阅或热重载大版本规则集时，会短暂重建内核路由与连接表，直接切断正在运行的 WebSocket 或 TCP 行情长连接，让你在关键时刻失去数秒甚至数十秒的实时更新。建议将自动更新订阅设为非活跃时段执行，或者改为人工在盘前检查后再按需更新。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果在 proxy 里启用了 HTTPS 解密（MITM）功能，对行情软件有影响吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "风险很大且完全没有必要。多数金融客户端和桌面行情软件内置了严格的证书校验或证书固定（Certificate Pinning）机制，一旦本地代理尝试用自签名根证书拦截解密，客户端会直接拒绝建立连接并报错。务必在代理客户端中关闭针对任何金融与行情域名的重写、脚本和 HTTPS 解密。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用“故障转移（fallback）”组作为盘中备份是否安全？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "比负载均衡与短周期自动测速稳妥一些，但仍需谨慎配置健康检查参数。如果 fallback 的探测间隔过短、容忍失败次数过少，一次轻微的晚高峰抖动就可能误判主节点宕机并强行切往备用节点，从而引发无谓的断连与 IP 切换。更推荐保持手动 select 单节点为主，同时准备手机热点等物理备线以备不时之需。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "行情软件和浏览器网页端同时打开时，两者应该走不同节点吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "建议尽量走同一地区的同一个固定节点。很多用户习惯一边用网页查看宏观资讯和登录中心，一边开着桌面客户端盯盘；如果两者的出口地区不同，一旦桌面端调用系统浏览器完成二次授权或回调登录，不同 IP 区域很容易让校验环节出错或重复触发安全验证。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我连的节点平均延迟只有 35ms，但盘口报价偶尔还是会“停顿两秒后猛跳”？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "平均延迟无法暴露瞬时微突发丢包与排队抖动。比如局域网内有其他设备正在上传大文件把宽带缓冲塞满（Bufferbloat），或者代理链路出口存在周期性的数秒丢包尖峰，都会让 TCP 推送包暂时滞留在重传队列里，待恢复后一次性涌向客户端。可通过持续抖动监测和排查上行占用定位原因。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在本地调用券商或行情相关的 Python/API 脚本时，需要注意什么代理设置？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "命令行脚本与 Python SDK 往往不会自动读取图形界面的系统代理，需要显式设置 HTTPS_PROXY 或在代码 HTTP 会话里指定本地代理端口，并同步留意合理设置连接超时与指数退避重连机制，避免在网络瞬时波动时高频死循环请求触发接口限流。此外同样严禁通过负载均衡让同一套 API 凭证频繁变换出口 IP。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>高频应用场景实操</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">行情长连接要点</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-teal-50 text-teal-800 border-teal-200">
+          <span>高频应用场景实操</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">海外券商与实时行情客户端连接要点：长连接防断开与DNS一致性</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">用桌面行情软件查看海外报价时，最怕盘中曲线停跳、刷新延迟或突然弹出安全校验被迫下线。本文从网络工程视角，拆解长连接防断开、固定出口与 DNS 一致性的核心配置做法。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>金融与行情场景切忌开启代理客户端的“负载均衡”或高频“自动测速切换”模式，出口 IP 频繁跳变极易触发会话中断与风控复核。</li>
+          <li>桌面行情软件往往同时建立鉴权 HTTPS 接口与实时推送 WebSocket/TCP 长连接，必须将主站域与行情推送域归入同一固定节点组。</li>
+          <li>DNS 解析一致性同样关键：若鉴权接口解析出美东节点、推送接口却被解析到亚太节点或本地缓存失真，会导致延迟异常与证书/连接失败。</li>
+          <li>盘前务必完成连接状态核验与客户端时间同步，避免开盘后在活跃时段临时修改路由规则或切换节点。</li>
+          <li>本文仅讨论通用网络传输稳定性配置，不构成任何投资建议，所有账户使用均须遵守所在地区法规与服务商合规条款。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">一、为什么金融与实时行情客户端最忌讳“负载均衡”乱跳 IP</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>拒绝高频测速切线：哪怕某个节点瞬时测速比当前节点快 10ms，切换过程必然中断已有 TCP/TLS 长连接，盘中重连往往要消耗数秒。</li><li>避免混用多地区出口：登录鉴权与实时行情推送尽量固定在同一个国家或同一可用区的单条高质量专线上。</li><li>谨慎使用极低信誉度的共享节点：多人高频共用同一混乱出口，容易触发站点前端的额外人机验证或速率限制，影响正常报价刷新。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">二、行情长连接的网络特征：吞吐不大，但对抖动与丢包零容忍</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果本地电脑系统时钟与标准网络时间（NTP）偏差超过数秒，不仅会直接导致 TOTP 动态口令验证失败和 TLS 证书校验异常，还会让你误以为实时行情延迟了好几秒。建议开启操作系统自动校时并在重要盘前核对一次。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">三、DNS 一致性：防止鉴权域与推送域“各走各的路”</h2>
+        <div class="space-y-3">
+
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 金融与行情长连接专属策略组示意（以固定手动节点为核心）
+proxy-groups:
+  - name: MARKET_FEED_PINNED
+    type: select
+    proxies:
+      - SG-Dedicated-Stable-01
+      - HK-Dedicated-Stable-01
+    # 注意：此处刻意使用 select 手动锁定，严禁使用 load-balance 或短周期 url-test
+
+rules:
+  # 示例：将目标平台主站、API 与推送域统一归入同一固定组
+  - DOMAIN-SUFFIX,tradingview.com,MARKET_FEED_PINNED
+  - DOMAIN-SUFFIX,example-broker.com,MARKET_FEED_PINNED
+  # 国内金融与银行站点必须强制直连
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve</code></pre></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">代理策略模式在海外券商与实时行情场景下的风险对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">策略组模式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">出口 IP 行为</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">长连接稳定性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">风控/校验触发风险</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">行情场景建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手动固定（select）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全程保持同一节点出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最高，不主动打断长连接</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最低，会话特征高度一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强烈推荐作为默认方案</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自动测速（url-test）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">随延迟波动周期性切线</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中低，切换瞬间断开推送</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偏高，易跨区域跳变 IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不建议在盘中时段启用</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">负载均衡（load-balance）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">并发请求分散到多个出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最低，关联通道各走各路</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高，易触发会话异常踢出</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格禁止用于金融与行情</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">故障转移（fallback）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅主节点完全失效时切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中高，依赖合理的健康阈值</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，偶发短暂超时可能误切</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅建议作为长间隔低敏备份</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">四、客户端运行与冗余准备：盘前自检与备用通道隔离</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>盘前 15 分钟检查：确认系统自动校时准确、当前策略组处于手动锁定（select）模式且非负载均衡。</li><li>校验实际出口与 DNS：打开行情软件的连接状态灯或日志，确认主站与实时数据推送已连续稳定运行数分钟无重连。</li><li>冻结背景变更：在活跃查看时段内禁用代理订阅自动更新定时任务、关闭大体积文件上传与后台系统更新。</li><li>准备独立物理兜底：确保另一台设备（如已配置直连/备线的平板或手机热点）可以随时作为备用查价终端，避免单点硬件故障。</li></ol></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">五、常见断连症状与排查矩阵：先分清是本地、DNS 还是出口问题</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>症状一：报价灯变红但网页能秒开。重点检查桌面行情客户端是否使用了非 HTTP 专用端口而未经过代理规则，或者代理客户端误关闭了对应进程接管。</li><li>症状二：每隔几分钟就弹出重新验证提示。立刻检查代理模式是否误选为负载均衡、自动切换，或者是否后台另有浏览器扩展正在覆盖系统代理。</li><li>症状三：提示连接成功但数据延迟数秒跳一次。用连续延迟探测查看当前节点是否存在周期性丢包尖峰，或局域网是否有其他终端正在跑满上行带宽。</li><li>症状四：部分海外地区节点全部无法访问且报地域受限或安全错误。首先核对官方服务条款与自身合规资格，不要盲目高频更换出口 IP 尝试登录以免触发风控锁定。</li></ul>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">实时行情客户端常见异常与分层排查清单</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">异常现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先怀疑层面</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">关键核查动作</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐处理方式</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">盘中反复要求重新登录校验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">策略组切线 / 出口不一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看代理日志内是否出现多节点并发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改为手动 select 锁定单节点并统一子域</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">行情图标停跳但网页正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">长连接端口漏规则 / 空闲超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对桌面客户端真实连接地址与协议</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">补充进程或域名规则，避免策略重载</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">提示证书或时间校验错误</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地系统时钟偏差 / 中间解密干扰</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对 NTP 自动校时并排查抓包规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">立即校准系统时间，关闭对金融域的重写</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">K 线成批跳动且延迟明显</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚高峰丢包抖动 / 上行被占满</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比连续抖动值并查局域网上传占用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">暂停备份同步，切换经验证的低抖动专线</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">某子域报错而主站可达</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS 解析不一致 / 缓存污染</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比主域与推送域解析归属与命中策略</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">统一远程 DNS 与策略组后清理 DNS 缓存</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/email-gmail-outlook-imap-smtp" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Gmail与Outlook加密端口兼容排查</a>、<a href="/articles/freelance-design-figma-canva-adobe" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Figma与Adobe大资源缓存与联网优化</a>、<a href="/articles/tablet-stylus-overseas-course-setup" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">平板端分流与防断连配置</a>。实际部署或排查阶段也可延伸参考 <a href="/blog" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">便利店日志专栏</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-teal-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>海外券商与实时行情软件为什么绝对不能开代理客户端的“负载均衡”？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">负载均衡会把同一客户端发起的不同请求分散到多个不同节点出口，导致登录鉴权接口、账户查询接口和实时 WebSocket 行情推送呈现完全不同的来源 IP 甚至跨国地区。金融平台的安全机制会将其判定为异常会话变动，容易引发推送断开、强制退出登录甚至临时风控限制，因此务必使用手动固定单一节点。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>行情软件对网络速度的要求高吗？是不是百兆跑满节点就一定稳？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">并不是。实时报价和 K 线推送的数据量很小，通常只需几百 Kbps 就能顺畅传输，远不需要跑满百兆带宽。真正决定行情是否实时跟手的指标是丢包率、延迟抖动与长连接连续性；一条峰值 500Mbps 但晚高峰频发丢包和跳变的节点，在行情软件里的体验远不如一条稳定保持极低抖动与低丢包的专线节点。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>什么是金融客户端的 DNS 一致性，为什么要特别注意它？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">DNS 一致性指的是同一个平台的主站域、API 接口域与实时推送子域，应该通过同一条规范的解析链路获取目标地址并走同一出口区域连接。如果发生“国内 DNS 解析主站、海外 DNS 解析推送域”的劈叉情况，不仅会造成连接耗时激增、证书或握手异常，还会让两端区域不匹配而影响会话稳定。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>国内银行网银、本地券商和支付宝等应用应该怎么配分流？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">所有国内银行、本地券商客户端、第三方支付及政务网站都必须严格走直连（DIRECT）规则并使用国内 DNS 解析，绝对不能被划入海外代理策略组。误将国内金融应用走海外出口不仅会让页面变慢、触发安全校验弹窗，还可能造成短信验证码或安全控件无法正常运行。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>可以在盘中让代理客户端自动更新订阅规则吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">强烈不建议。绝大多数代理客户端在更新订阅或热重载大版本规则集时，会短暂重建内核路由与连接表，直接切断正在运行的 WebSocket 或 TCP 行情长连接，让你在关键时刻失去数秒甚至数十秒的实时更新。建议将自动更新订阅设为非活跃时段执行，或者改为人工在盘前检查后再按需更新。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果在 proxy 里启用了 HTTPS 解密（MITM）功能，对行情软件有影响吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">风险很大且完全没有必要。多数金融客户端和桌面行情软件内置了严格的证书校验或证书固定（Certificate Pinning）机制，一旦本地代理尝试用自签名根证书拦截解密，客户端会直接拒绝建立连接并报错。务必在代理客户端中关闭针对任何金融与行情域名的重写、脚本和 HTTPS 解密。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用“故障转移（fallback）”组作为盘中备份是否安全？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">比负载均衡与短周期自动测速稳妥一些，但仍需谨慎配置健康检查参数。如果 fallback 的探测间隔过短、容忍失败次数过少，一次轻微的晚高峰抖动就可能误判主节点宕机并强行切往备用节点，从而引发无谓的断连与 IP 切换。更推荐保持手动 select 单节点为主，同时准备手机热点等物理备线以备不时之需。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>行情软件和浏览器网页端同时打开时，两者应该走不同节点吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">建议尽量走同一地区的同一个固定节点。很多用户习惯一边用网页查看宏观资讯和登录中心，一边开着桌面客户端盯盘；如果两者的出口地区不同，一旦桌面端调用系统浏览器完成二次授权或回调登录，不同 IP 区域很容易让校验环节出错或重复触发安全验证。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我连的节点平均延迟只有 35ms，但盘口报价偶尔还是会“停顿两秒后猛跳”？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">平均延迟无法暴露瞬时微突发丢包与排队抖动。比如局域网内有其他设备正在上传大文件把宽带缓冲塞满（Bufferbloat），或者代理链路出口存在周期性的数秒丢包尖峰，都会让 TCP 推送包暂时滞留在重传队列里，待恢复后一次性涌向客户端。可通过持续抖动监测和排查上行占用定位原因。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在本地调用券商或行情相关的 Python/API 脚本时，需要注意什么代理设置？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">命令行脚本与 Python SDK 往往不会自动读取图形界面的系统代理，需要显式设置 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTPS_PROXY</code> 或在代码 HTTP 会话里指定本地代理端口，并同步留意合理设置连接超时与指数退避重连机制，避免在网络瞬时波动时高频死循环请求触发接口限流。此外同样严禁通过负载均衡让同一套 API 凭证频繁变换出口 IP。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/email-gmail-outlook-imap-smtp" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Gmail与Outlook加密端口兼容排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要稳定接收账户安全验证码与对账邮件通知时，可排查 IMAP/SMTP 端口兼容问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/freelance-design-figma-canva-adobe" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Figma与Adobe大资源缓存与联网优化</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比实时协作软件与大资源缓存型应用在分流策略与带宽调度上的差异。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tablet-stylus-overseas-course-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">平板端分流与防断连配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">用平板作为移动看盘或辅助会议终端时，可参考熄屏与低电量避坑策略。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">浏览更多围绕长连接稳定性、DNS 一致性与链路成本精算的技术笔记。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/network-sla-cost-whitepaper-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026网络链路成本与SLA白皮书</a>
+            <span class="text-xs text-[#6B6560] block mt-1">深入了解不同专线架构在 SLA 可用性、丢包控制与成本结构上的底层差异。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/openai-claude-api-cli-proxy-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">本地API调用HTTPS_PROXY与超时配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">编写本地自动化脚本读取海外接口时，可复用其中的代理变量与超时重试思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">学会通过晚高峰抖动与丢包曲线评估线路稳定性，而非只看单次测速峰值。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

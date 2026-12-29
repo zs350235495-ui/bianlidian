@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quantumult X基础配置指南：订阅分流、策略组编排与重写脚本安全边界</title>
+  <meta name="description" content="系统梳理苹果端圈X核心配置分区、远程分流与策略组搭配思路，重点讲解中间人根证书的工作机制以及来源不明远程重写脚本的安全风险，给出最小必要解密作用域、定时清理与本地备份的实用防护准则。" />
+  <meta name="keywords" content="Quantumult X入门教程, 圈X分流配置, 策略组设置, MitM解密风险, 远程重写脚本安全, iOS代理进阶" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/quantumult-x-setup-and-rewrite-basics" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Quantumult X基础配置指南：订阅分流、策略组编排与重写脚本安全边界" />
+  <meta property="og:description" content="系统梳理苹果端圈X核心配置分区、远程分流与策略组搭配思路，重点讲解中间人根证书的工作机制以及来源不明远程重写脚本的安全风险，给出最小必要解密作用域、定时清理与本地备份的实用防护准则。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/quantumult-x-setup-and-rewrite-basics" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Quantumult X基础配置指南：订阅分流、策略组编排与重写脚本安全边界" />
+  <meta name="twitter:description" content="系统梳理苹果端圈X核心配置分区、远程分流与策略组搭配思路，重点讲解中间人根证书的工作机制以及来源不明远程重写脚本的安全风险，给出最小必要解密作用域、定时清理与本地备份的实用防护准则。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/quantumult-x-setup-and-rewrite-basics#article",
+      "headline": "iOS端Quantumult X基础配置：订阅分流、策略组与重写风险提示",
+      "description": "系统梳理苹果端圈X核心配置分区、远程分流与策略组搭配思路，重点讲解中间人根证书的工作机制以及来源不明远程重写脚本的安全风险，给出最小必要解密作用域、定时清理与本地备份的实用防护准则。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/quantumult-x-setup-and-rewrite-basics",
+      "keywords": "Quantumult X入门教程, 圈X分流配置, 策略组设置, MitM解密风险, 远程重写脚本安全, iOS代理进阶",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/quantumult-x-setup-and-rewrite-basics#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "iOS端Quantumult X基础配置：订阅分流、策略组与重写风险提示",
+          "item": "https://jichangbianli.org/articles/quantumult-x-setup-and-rewrite-basics"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/quantumult-x-setup-and-rewrite-basics#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "新手使用 Quantumult X 一定要安装并信任 MitM 根证书吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全不需要。如果你只用圈X来导入节点订阅、按国内外规则分流和切换策略组，不启用任何 HTTPS 重写或脚本，就不需要生成也不需要信任根证书。保留未安装证书的状态，不仅省去配置步骤，还能从根源上避免应用 SSL Pinning 报错与解密带来的额外风险。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "导入订阅链接后提示解析失败或节点数为零，通常先查哪里？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先确认链接本身没有过期且可以在浏览器或备注工具中正常复制完整文本，不要夹带多余空格或中文引号。其次检查该链接返回的是否为圈X原生节点格式；如果是 Clash 或通用订阅，则需要确认后台是否有专门的 Quantumult X 链接，或在确实可信的前提下配置资源解析器转换格式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么不建议把教程里的 `hostname = *` 直接贴进 `[mitm]`？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "填入星号代表把手机上几乎所有经过圈X的 HTTPS 流量都尝试做解密，不仅会立刻触发手机银行、支付软件、即时通讯工具和部分海外流媒体的证书校验失败而断网，还会让任何已启用的重写脚本有机会触碰到你的敏感登录凭证。只填入确实需要且确认安全的精确域名才是规范做法。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "引用别人的远程分流或重写链接后，原作者以后偷偷改内容怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是远程引用机制的固有风险：客户端定时拉取最新文本时会自动覆盖旧版本，而你往往不会逐行对比变动。降低风险的办法是把关键规则或已审核通过的短小脚本保存为本地副本，减少对频繁变动陌生仓库的依赖，同时尽量不要给未知远程脚本开放敏感域名的解密权限。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "策略组里的 `available` 和 `url-latency-benchmark` 有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "available 会按照你在列表里的先后顺序依次探测，只要排在前面的节点连通正常就会一直使用它，只有它故障时才顺延切换到下一个，适合需要稳住出口 IP 的场景。url-latency-benchmark 则会对比组内所有节点延迟并倾向选择最快的一个，如果容差设得太小容易频繁跳节点。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启圈X后 iPhone 明显掉电发烫，最先该排查哪个设置？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "重点检查策略组自动测速频率与定时任务。把 check-interval 从几十秒调长到 600 秒以上、精简掉包含上百个节点的超大测速组，同时查看 [task_local] 里有没有卡死或高频轮询的签到与脚本任务。此外，如果 MitM 解密范围过大且开着调试日志，也会增加 CPU 与内存开销。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把导出后的圈X配置文件发给朋友帮忙排障安全吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "直接发送完整配置文件存在明显风险，因为里面可能包含你的节点订阅链接、个人账号凭据、Cookie 缓存甚至 MitM 根证书私钥与口令。若确实需要别人协助查看规则语法，只截取出现报错的那几行规则或策略片段，把订阅 URL、密码、密钥和证书段全部删掉或打码。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "遇到国内 App 误走代理时，是改远程规则文件还是写本地规则？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "应该写在本地 [filter_local] 里。因为远程规则文件在下次自动更新时会把你的手工修改覆盖掉，而且圈X在规则匹配时会优先参考本地条目。在 [filter_local] 添加一行对应域名的直连规则后重新测试，既能立刻生效，又不会在规则库更新后反复失效。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "圈X里的资源解析器到底扮演什么角色？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "资源解析器是一段在本地转换订阅与规则格式的辅助脚本，用来把 Clash、V2Ray 等异构订阅翻译成圈X能读懂的节点写法。但它本身同样能看到你的完整订阅内容与节点地址，因此优先选用服务商直出的原生格式，非要用解析器时也要选择来源公开透明、社区长期检验过的项目。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "已经很久不用重写脚本了，怎么彻底把设备的 HTTPS 解密关干净？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "需要做两步：先在 Quantumult X 应用内关闭 Rewrite 与 MitM 总开关，并删除不再使用的远程重写引用与证书；随后打开 iOS 的“设置 → 通用 → 关于本机 → 证书信任设置”，关闭对 Quantumult X 根证书的完全信任开关。完成后记得切回规则分流模式验证正常上网不受影响。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">圈X配置与安全</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">iOS端Quantumult X基础配置：订阅分流、策略组与重写风险提示</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">Quantumult X（常被称为圈X）在 iOS 进阶玩家里口碑不错，优势在于配置分区干净、重写与定时任务能力强。但也正因为权限给得足够细，一旦照搬来路不明的远程脚本和全局解密，安全隐患比普通分流大得多。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>圈X的核心骨架由节点订阅、分流规则、策略组、重写与 MitM 五个分区组成，新手先跑通前三项就足以满足日常使用。</li>
+          <li>资源解析器仅在格式不兼容时按需启用；尽量让订阅源直接输出原生格式，减少中间脚本对节点列表的二次加工。</li>
+          <li>启用 HTTPS 解密前必须看清 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">hostname</code> 列表，严禁填入 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*</code> 全量通配符，也不应包含银行、支付、邮箱或云盘登录域名。</li>
+          <li>任何带有 Cookie 读取或响应篡改能力的远程重写脚本，在未读懂逻辑与来源前都应视为高风险代码，切勿盲目信任。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">读懂圈X的配置分区：新手先碰哪三块，后碰哪两块</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[server_remote]</code>：存放机场或自建节点订阅链接，支持按标签筛选与定时刷新。</li><li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[filter_remote]</code>：引用外部域名或 IP 分流表，控制哪些流量走直连、代理或拒绝。</li><li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[policy]</code>：编排策略组，决定分流规则命中后实际交由哪一批节点承接。</li><li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[rewrite_remote]</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[mitm]</code>：属于高阶流量改写层，仅在确认安全与必要时逐项添加。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">只要你没有开启 HTTPS 重写或 JS 脚本注入，常规的域名分流、节点测速和国内直连完全不需要生成并信任圈X的 MitM 根证书。保持证书未启用状态，其实是最低风险的默认姿态。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">订阅链接与资源解析器的配合原则</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">策略组编排思路：别把所有节点塞进同一个测速池</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Quantumult X 核心配置分区职责与新手启用建议</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置分区</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心作用</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否需信任根证书</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议启用阶段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">日常维护频率</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[server_remote]</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">托管并定期刷新远程节点订阅</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">初次安装即配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需或自动同步</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[filter_remote] / local</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">定义直连、代理与拒绝分流规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">初次安装即配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">遇误判时补充 local</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[policy]</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">组合手动选择、测速与容灾策略组</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基础连通后精简</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">增减地区时调整</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[dns]</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置上游 DNS 及特定域名解析指向</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">遇慢解析或绕路时启用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低频改动</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[rewrite_remote]</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">注入请求改写、重定向与 JS 脚本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS 场景必需</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">进阶且确认源码可信后</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">定期审查与清理</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">[mitm]</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">管理自签根证书与解密主机名白名单</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是（系统完全信任）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅配合可信重写使用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严控 hostname 范围</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">仅使用订阅分流与策略组功能时，无需安装或信任 MitM 根证书，也不会触及 HTTPS 明文内容。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">分流规则优先级与 DNS 修正的几个易错细节</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>本地直连覆盖写在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[filter_local]</code> 顶部，命名习惯采用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">host-suffix, example.com, direct</code>。</li><li>检查底部 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">final</code> 策略是否指向你的“主力出口”而非单个已下线节点，防止订阅更新后全部断网。</li><li>开启“系统 DNS”或指定可靠的国内加密/常规 DNS 给直连域名，避免 CDN 把国内视频调度到绕路节点。</li><li>如果使用了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[dns]</code> 中的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">server</code> 指定映射，确保上游可用性，以免某一台公共 DNS 抖动拖垮全网解析。</li></ol>
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">分流模式三态切换的正确用法</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">重写与 MitM 的真实工作原理：为什么不能随便粘贴远程脚本</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>绝不使用无来源说明的“一键解锁”“会员脚本”或混淆加密后的 JS 文件，你无法判断里面有没有数据回传。</li><li>严禁在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[mitm]</code> 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">hostname</code> 中填写全局通配符 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*</code>，即便某些教程声称“省事”，它也会把整台手机的明文流量暴露给所有已启用的脚本。</li><li>任何涉及金融支付、工作邮箱、密码管理器、身份认证和即时通讯主域名的地址，一律禁止纳入解密作用域。</li><li>定期打开“重写 → 引用”逐条清理半年没用过的远程链接，并检查其指向域名是否已被原作者弃用或被他人抢注。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">生成的 MitM 根证书与私钥是高度敏感的凭据。绝对不要把导出的完整配置文件（包含 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[mitm]</code> 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">passphrase</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">p12</code> 私钥）上传到公开代码仓库、贴图求助或发给陌生人，否则对方可能具备伪造你设备受信任证书的条件。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见远程配置与重写操作的风险等级及安全准则</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">操作类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">可接触的数据范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">风险等级</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型隐患</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最低防护准则</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯域名分流规则表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅影响路由去向（无明文）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则被劫持导致部分站点绕路或拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">选用维护透明且可查看纯文本的来源</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">静态响应拦截 / 302 重写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">匹配路径与跳转目标</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误伤业务接口或跳转至钓鱼地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">限定具体 hostname，定期复核路径</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未混淆的去广告 JS 脚本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">指定域名下的请求与响应体</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">上游脚本被篡改或域名易主后植入逻辑</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">尽量自托管副本或仅信誉明确来源</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">混淆加密 / 抓取 Cookie 脚本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">登录凭证、请求头与用户会话</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">账号被窃取、会话外发、风控封号</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原则上一律拒绝加载与运行</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">hostname 填入通配符 *</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设备上几乎全部 HTTPS 明文</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全面扩大攻击面并导致银行 App 断连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格禁止，改用最小必要精确域名</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">风险等级基于可能触达的明文权限范围评估；任何外部链接内容均可被远端服务器随时变更。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">建立可持续的最小权限习惯：从配置到日常自检</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">什么时候应该直接撤销根证书信任</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/loon-ios-routing-and-plugins" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Loon 策略组与低功耗运行建议</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">多端客户端设备专柜</a>、<a href="/top3-airports-2026" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026 机场推荐深度横评</a>。实际部署或排查阶段也可延伸参考 <a href="/guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">新手订阅导入上手教程</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>新手使用 Quantumult X 一定要安装并信任 MitM 根证书吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全不需要。如果你只用圈X来导入节点订阅、按国内外规则分流和切换策略组，不启用任何 HTTPS 重写或脚本，就不需要生成也不需要信任根证书。保留未安装证书的状态，不仅省去配置步骤，还能从根源上避免应用 SSL Pinning 报错与解密带来的额外风险。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>导入订阅链接后提示解析失败或节点数为零，通常先查哪里？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先确认链接本身没有过期且可以在浏览器或备注工具中正常复制完整文本，不要夹带多余空格或中文引号。其次检查该链接返回的是否为圈X原生节点格式；如果是 Clash 或通用订阅，则需要确认后台是否有专门的 Quantumult X 链接，或在确实可信的前提下配置资源解析器转换格式。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么不建议把教程里的 `hostname = *` 直接贴进 `[mitm]`？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">填入星号代表把手机上几乎所有经过圈X的 HTTPS 流量都尝试做解密，不仅会立刻触发手机银行、支付软件、即时通讯工具和部分海外流媒体的证书校验失败而断网，还会让任何已启用的重写脚本有机会触碰到你的敏感登录凭证。只填入确实需要且确认安全的精确域名才是规范做法。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>引用别人的远程分流或重写链接后，原作者以后偷偷改内容怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是远程引用机制的固有风险：客户端定时拉取最新文本时会自动覆盖旧版本，而你往往不会逐行对比变动。降低风险的办法是把关键规则或已审核通过的短小脚本保存为本地副本，减少对频繁变动陌生仓库的依赖，同时尽量不要给未知远程脚本开放敏感域名的解密权限。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>策略组里的 `available` 和 `url-latency-benchmark` 有什么区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">available</code> 会按照你在列表里的先后顺序依次探测，只要排在前面的节点连通正常就会一直使用它，只有它故障时才顺延切换到下一个，适合需要稳住出口 IP 的场景。<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-latency-benchmark</code> 则会对比组内所有节点延迟并倾向选择最快的一个，如果容差设得太小容易频繁跳节点。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启圈X后 iPhone 明显掉电发烫，最先该排查哪个设置？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">重点检查策略组自动测速频率与定时任务。把 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">check-interval</code> 从几十秒调长到 600 秒以上、精简掉包含上百个节点的超大测速组，同时查看 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[task_local]</code> 里有没有卡死或高频轮询的签到与脚本任务。此外，如果 MitM 解密范围过大且开着调试日志，也会增加 CPU 与内存开销。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把导出后的圈X配置文件发给朋友帮忙排障安全吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">直接发送完整配置文件存在明显风险，因为里面可能包含你的节点订阅链接、个人账号凭据、Cookie 缓存甚至 MitM 根证书私钥与口令。若确实需要别人协助查看规则语法，只截取出现报错的那几行规则或策略片段，把订阅 URL、密码、密钥和证书段全部删掉或打码。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>遇到国内 App 误走代理时，是改远程规则文件还是写本地规则？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">应该写在本地 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[filter_local]</code> 里。因为远程规则文件在下次自动更新时会把你的手工修改覆盖掉，而且圈X在规则匹配时会优先参考本地条目。在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[filter_local]</code> 添加一行对应域名的直连规则后重新测试，既能立刻生效，又不会在规则库更新后反复失效。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>圈X里的资源解析器到底扮演什么角色？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">资源解析器是一段在本地转换订阅与规则格式的辅助脚本，用来把 Clash、V2Ray 等异构订阅翻译成圈X能读懂的节点写法。但它本身同样能看到你的完整订阅内容与节点地址，因此优先选用服务商直出的原生格式，非要用解析器时也要选择来源公开透明、社区长期检验过的项目。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>已经很久不用重写脚本了，怎么彻底把设备的 HTTPS 解密关干净？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">需要做两步：先在 Quantumult X 应用内关闭 Rewrite 与 MitM 总开关，并删除不再使用的远程重写引用与证书；随后打开 iOS 的“设置 → 通用 → 关于本机 → 证书信任设置”，关闭对 Quantumult X 根证书的完全信任开关。完成后记得切回规则分流模式验证正常上网不受影响。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/loon-ios-routing-and-plugins" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Loon 策略组与低功耗运行建议</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果觉得圈X手动编辑配置偏繁琐，可以对比看看界面更直观的 Loon 编排方式。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">多端客户端设备专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总各操作系统平台的主流客户端与基础适配指引，方便跨设备同步习惯。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">结合稳定度、协议兼容与透明度维度了解常见服务表现，避免只看宣传页盲选。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手订阅导入上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">从拿到订阅链接到成功连通第一条节点，适合新手按步核对基础设置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">覆盖常见连接报错、订阅失效、证书问题与计费争议的排查要点。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/stash-ios-macos-clash-config" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Apple生态用Stash复用Clash配置：iPhone、iPad与Mac同步实践</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clock-skew-tls-ss2022-failure" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">电脑时间差两分钟就会全线断连：NTP自动对时修复TLS与SS2022握手失败</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

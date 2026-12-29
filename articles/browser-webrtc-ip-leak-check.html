@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>浏览器WebRTC泄露IP检测与限制：Chrome/Edge/Firefox设置教程</title>
+  <meta name="description" content="开了代理却被网页检测出本地内网IP或宽带公网IP？本文聚焦浏览器端WebRTC检测方法，详解Chrome、Edge与Firefox内置策略、扩展限制与音视频通话兼容性折中方案。" />
+  <meta name="keywords" content="WebRTC泄露真实IP, Chrome关闭WebRTC泄露, Edge限制WebRTC, Firefox关闭WebRTC, mDNS隐藏本地IP, 浏览器IP泄露检测" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/browser-webrtc-ip-leak-check" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="浏览器WebRTC泄露IP检测与限制：Chrome/Edge/Firefox设置教程" />
+  <meta property="og:description" content="开了代理却被网页检测出本地内网IP或宽带公网IP？本文聚焦浏览器端WebRTC检测方法，详解Chrome、Edge与Firefox内置策略、扩展限制与音视频通话兼容性折中方案。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/browser-webrtc-ip-leak-check" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="浏览器WebRTC泄露IP检测与限制：Chrome/Edge/Firefox设置教程" />
+  <meta name="twitter:description" content="开了代理却被网页检测出本地内网IP或宽带公网IP？本文聚焦浏览器端WebRTC检测方法，详解Chrome、Edge与Firefox内置策略、扩展限制与音视频通话兼容性折中方案。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/browser-webrtc-ip-leak-check#article",
+      "headline": "怎么检测并限制浏览器WebRTC泄露本地或真实IP：Chrome/Edge/Firefox设置",
+      "description": "开了代理却被网页检测出本地内网IP或宽带公网IP？本文聚焦浏览器端WebRTC检测方法，详解Chrome、Edge与Firefox内置策略、扩展限制与音视频通话兼容性折中方案。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/browser-webrtc-ip-leak-check",
+      "keywords": "WebRTC泄露真实IP, Chrome关闭WebRTC泄露, Edge限制WebRTC, Firefox关闭WebRTC, mDNS隐藏本地IP, 浏览器IP泄露检测",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/browser-webrtc-ip-leak-check#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "怎么检测并限制浏览器WebRTC泄露本地或真实IP：Chrome/Edge/Firefox设置",
+          "item": "https://jichangbianli.org/articles/browser-webrtc-ip-leak-check"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/browser-webrtc-ip-leak-check#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "检测页WebRTC栏显示一串以.local结尾的随机字符，是不是IP泄露了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不是泄露，恰好相反，这是现代浏览器主动保护隐私的表现。Chrome、Edge和Firefox都已默认支持mDNS本地地址混淆机制，会把你真正的局域网内网IP（如192.168开头的地址）替换成随机生成的UUID加.local域名对外呈现。远端网站无法借此反推出你的内网网段或具体设备信息。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我已经开了系统代理，检测页HTTP显示海外IP，WebRTC却露出国内IP？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为常规的“系统代理”设置大多只接管浏览器发出的HTTP与HTTPS网页请求，而WebRTC收集公网候选地址时会直接通过底层UDP套接字对外探测。这部分UDP流量绕过了只处理TCP网页请求的代理端口，顺着你本地宽带直接发了出去，结果就把真实宽带公网出口同时汇报给了测试页面。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Chrome里把Anonymize local IPs设为Enabled，就能防止真实公网IP泄露吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能完全防止。这个选项保护的仅仅是“local IP”，也就是你的局域网私有网段地址（用.local随机串替代）。它并不会阻止浏览器向外部探测你的真实公网出口IP。要阻止公网IP绕过代理泄露，还需要配合disable_non_proxied_udp策略、可靠的隐私扩展，或者让代理客户端接管系统级UDP流量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "禁用WebRTC后，我平时用的微信电脑版、Zoom客户端或腾讯会议也会受影响吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会影响独立安装的桌面客户端。你在Chrome、Edge或Firefox里修改的WebRTC设置和安装的扩展，作用范围严格限定在该浏览器自身内部。不过，如果你习惯直接在浏览器标签页里打开Google Meet、网页版Teams、Discord网页端或在线客服语音，这些网页功能则会因为缺少WebRTC支持而无法正常工作。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在Chrome/Edge中限制WebRTC，装扩展和改管理策略哪个更推荐？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你只偶尔使用且不想碰注册表或配置文件，选用权限干净（仅需privacy权限）、口碑透明的开源扩展最省心，还能随时在工具栏一键切换开会模式。如果你长期追求纯净零扩展、或担心扩展更新变动，写入浏览器官方支持的WebRtcIPHandling策略更为稳定，生效后可在chrome://policy或edge://policy页直接核对状态。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Firefox的proxy_only_if_behind_proxy选项在什么情况下可能不生效？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "该选项依赖浏览器明确感知到“当前正在使用代理设置”。如果你是在Firefox里手动填了代理端口或通过代理扩展接管，它通常会如期收紧路径；但如果你依赖的是操作系统级透明代理或某些不向浏览器上报代理状态的软件模式，浏览器可能认为自己处于直连环境，因此修改后务必回检测页实测验证一遍。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启代理客户端的TUN模式后，为什么有的人WebRTC检测依然会漏出IPv6？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "很多家庭宽带已具备原生IPv6地址，但部分客户端配置默认只创建了IPv4虚拟网卡规则，或者明确放行了直连IPv6路由。当浏览器执行WebRTC候选探测时，IPv4请求被乖乖送进代理隧道，IPv6探测却顺着宽带裸奔了出去。解决方法是核对TUN配置是否完整接管IPv6，或在本地不需要时按需关闭无效的IPv6分流。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用浏览器的隐身/无痕模式访问网站，能自动防止WebRTC泄露IP吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。无痕模式主要作用是关闭会话后不保留本地历史记录、Cookie、缓存和表单输入，它默认不会自动禁用WebRTC，也不会改变浏览器的底层网络接口路由。更关键的是，大多数隐私扩展在无痕模式下默认不会自动启用，所以如果你依赖扩展限制WebRTC，记得去扩展详情里确认是否允许在无痕模式下运行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "限制了WebRTC后网页版视频会议黑屏连不上，最省事的日常习惯是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最实用的办法是“双Profile分流”，而不是每次开会都去翻设置开关。建一个专门用于日常隐私浏览的浏览器配置文件，把WebRTC限制调至最严；再保留一个专门用于工作协同、网页会议和登录常见办公服务的配置文件，保持默认兼容状态。两套书签、Cookie与隐私策略互不干扰，切窗口就能解决。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机上使用代理看网页，担心WebRTC泄露该怎么设置？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "手机端的Chrome、Safari等主流浏览器大多不开放完整的flags或扩展策略，很难像桌面端那样精细改写WebRTC行为。好在Android与iOS上的主流代理客户端通常直接基于系统级VPN虚拟接口工作，只要分流规则配置正确且启用了UDP转发、同时堵住DNS与IPv6漏网路径，就能在系统层覆盖大多数浏览器探测。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">WebRTC隐私设置</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">怎么检测并限制浏览器WebRTC泄露本地或真实IP：Chrome/Edge/Firefox设置</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">明明已经挂好代理、查IP首页显示的也是海外地址，但某些隐私检测站或风控页却依然能揪出你的宽带出口甚至局域网网段。问题往往不在代理节点本身，而是浏览器默认开放的WebRTC探针。本文只谈浏览器端怎么测、怎么改，以及如何在隐私保护与正常开会之间做好平衡。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>检测WebRTC泄露要分开看Host（本地内网）与Srflx（公网反射）两类候选地址，Chrome与Firefox默认已用mDNS混淆部分局域网地址。</li>
+          <li>Chrome与Edge没有一键彻底关闭WebRTC的总开关，通常借助官方策略IPHandlingPolicy或轻量化扩展把策略收紧至仅走默认或代理接口。</li>
+          <li>Firefox在about:config里直接提供media.peerconnection.enabled与相关ICE代理限制参数，可控粒度高于Chromium系浏览器。</li>
+          <li>彻底禁用WebRTC会让网页版Meet、Teams、Discord语音等即时通讯直接失效，日常更推荐分配置或仅屏蔽非代理UDP路径的折中方案。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">先分清网页检测到了哪一种IP：别把mDNS随机串当成泄露</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">打开任何一款浏览器IP泄露测试页时，很多人一看到WebRTC栏下面跳出一串字符就紧张起来。其实在动手改设置之前，先学会区分检测结果里的三类常见标签：第一类是形如a1b2c3d4-xxxx.local的随机字符串，这是现代浏览器为了遮蔽真实内网地址而引入的mDNS混淆别名，它不会暴露你家路由器网段或真实设备地址，属于正常保护现象。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">第二类是真实的私有网段地址（例如192.168.x.x、10.x.x.x），常见于旧版浏览器、特定扩展放行或局域网信任环境下；第三类则是真正值得警惕的公网反射地址（srflx候选地址）。由于浏览器执行WebRTC候选地址收集时，有时会绕过仅接管HTTP/HTTPS的系统代理设置，直接从本地物理网卡发出UDP探测，结果就把你的真实宽带公网IP连同代理IP一并呈现在检测页上。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">我们这里仅聚焦浏览器客户端的检测动作、三大主流内核的具体开关以及音视频兼容性取舍；不展开后端STUN/TURN服务器搭建或跨境P2P传输架构的底层调优。</div>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>结果只显示空白或仅含.local随机串：未暴露真实局域网或宽带公网IP，日常浏览安全。</li><li>WebRTC栏出现与代理节点一致的海外公网IP：说明UDP路径已被代理完整接管（例如开启TUN虚拟网卡模式），未泄露本地宽带地址。</li><li>WebRTC栏赫然出现国内宽带公网IP，而HTTP出口却是海外IP：确认发生真实公网IP泄露，需要立即收紧浏览器WebRTC策略或调整代理接管方式。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">三分钟完成自检：怎样才算做了一次可靠的WebRTC泄露测试</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">单靠某一个网页的“红灯/绿灯”结论很容易误判。做检测时最稳妥的做法是分两次对照：先在完全直连的状态下记下自己当前宽带的真实公网IP（至少记住前两段）和电脑内网IP；然后打开日常使用的代理模式，在隐身窗口与普通窗口分别访问支持展示完整ICE候选类型的检测页，仔细比对公网IPv4与IPv6两个字段。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">之所以特别提醒看IPv6，是因为不少家庭宽带已默认下发公网IPv6地址，而部分老旧代理配置只接管了IPv4路由。如果WebRTC同时收集了IPv4与IPv6候选地址，检测结果里往往IPv4看起来隐藏得很好，IPv6却把真实归属地暴露无遗。此外，改完浏览器策略或装完扩展后，一定要彻底关闭并重新启动浏览器标签页再复测，否则缓存的会话状态可能仍显示旧结果。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>记录直连状态下的本地公网IPv4、公网IPv6（如有）以及本机局域网IP。</li><li>开启代理后，分别在“仅系统HTTP代理模式”与“TUN虚拟网卡模式”下打开泄露测试页。</li><li>同时核查网页显示的HTTP请求IP、DNS解析归属以及WebRTC候选栏里的IPv4/IPv6结果。</li><li>若使用多套浏览器配置文件（Profile），务必对每一个需要隐私隔离的Profile单独重复测试，因为扩展和策略可能不会自动同步。</li></ol></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Chrome、Edge 与 Firefox 控制 WebRTC 泄露方式对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">浏览器</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">原生内置开关位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐折中配置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">彻底关停方式</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Google Chrome</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">chrome://flags（仅限mDNS匿名化等局部项）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">安装轻量扩展或设策略为disable_non_proxied_udp</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通过策略限制非代理UDP或结合TUN全接管</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Microsoft Edge</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">edge://flags 与 edge://policy</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同步启用匿名化并配置WebRtcIPHandling策略</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同Chromium策略机制，重启后核对policy页</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Mozilla Firefox</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">about:config 搜索 media.peerconnection</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启proxy_only_if_behind_proxy与default_address_only</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将media.peerconnection.enabled改为false</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">移动版主流浏览器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多数系统WebView与移动版不支持丰富标志位</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">优先依赖代理应用VPN/TUN全局接管UDP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅Firefox移动版可通过高级配置调整开关</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">Chromium系浏览器标志位名称与默认行为随版本更新略有变动，配置策略后请务必以实际检测页复测结果为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">Chrome与Edge设置方案：标志位、扩展与企业策略怎么选</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">Chrome与Edge同属Chromium内核，出于对网页音视频生态的兼容考虑，官方并没有在常规图形设置页里放一个“彻底关闭WebRTC”的勾选框。很多人会先想到打开chrome://flags或edge://flags搜WebRTC，不过那里能调的项随版本迭代频繁变化，主要集中在本地IP的mDNS匿名化（例如Anonymize local IPs exposed by WebRTC，建议保持Enabled）以及部分媒体调试开关，并不能直接封死所有非代理UDP公网候选地址。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">想要在Chrome和Edge里真正控制公网IP泄露，目前最稳妥的路径有两条：普通用户选用口碑透明、仅请求privacy权限的开源WebRTC限制扩展，把内部IP处理策略设为“禁用非代理UDP（disable_non_proxied_udp）”；进阶或长期固定环境的用户，则可以通过系统级浏览器管理策略WebRtcIPHandling写入同样的规则，无需常驻第三方扩展也能在每次启动时强制生效。</p>
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">部分免费扩展打着防WebRTC泄露旗号，却同时索要读取所有网站数据与修改代理权限。选择前务必核对扩展商店权限列表、开源仓库与更新记录，只需要privacy权限的轻量扩展就足够完成策略切换。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Edge 浏览器的额外排查点</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">新版Edge集成了内置安全DNS与侧边栏组件，检查时除了在edge://flags确认本地IP匿名化保持开启、在edge://policy核对是否存在策略覆盖外，还要留意是否同时启用了“Edge安全网络”类内置通道——双重叠加有时会让你分不清测试页显示的是你的代理节点还是浏览器自带服务。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">Firefox设置方案：about:config精细控制步骤</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">相比Chromium系，Firefox在原生可控性上大方得多，完全不需要安装任何扩展就能做到从温和收紧到彻底禁用。在地址栏输入about:config并确认风险提示后，搜索media.peerconnection即可看到一整组开关。如果你这个Firefox配置只用来查资料、登录敏感后台且绝不使用网页通话，直接把media.peerconnection.enabled双击设为false即可彻底关停WebRTC引擎。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">但如果平时还偶尔需要打开网页版会议或在线语音客服，更推荐保留主开关为true，转而收紧它的候选接口收集范围：例如启用media.peerconnection.ice.proxy_only_if_behind_proxy（仅在检测到代理时强制走代理路径），配合media.peerconnection.ice.no_host保持为true避免露出局域网主机信息，以及把media.peerconnection.ice.default_address_only设为true只使用系统默认路由接口，减少多网卡与虚拟机桥接网卡地址混入。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>彻底禁用：media.peerconnection.enabled = false（防泄露最彻底，但网页通话、屏幕共享与部分联机测试将直接不可用）。</li><li>代理友好折中：保持enabled为true，并将proxy_only_if_behind_proxy与default_address_only设为true，大幅压低非代理直连探测概率。</li><li>本地地址保护：确认media.peerconnection.ice.obfuscate_host_addresses保持true，确保局域网地址继续受随机别名混淆保护。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同WebRTC限制档位的防泄露效果与日常兼容性权衡</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">设置档位</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">内网IP保护</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">公网IP泄露风险</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">网页音视频/屏幕共享</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适合人群与场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认不做任何限制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖mDNS混淆</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅HTTP代理模式下偏高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅用直连或已开启稳定TUN模式</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅暴露默认公网接口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较高（减少多网卡）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等（仍可能走本地UDP）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">绝大多数正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双网卡办公机且重视通话兼容</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">禁用非代理UDP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低（阻止直连绕行）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖UDP直连的网页会议可能受阻</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">注重隐私的日常代理浏览主力</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">彻底禁用WebRTC引擎</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全阻断</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全阻断</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全部失效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">专用隐私隔离浏览器配置</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保留默认+开启TUN接管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合mDNS混淆良好</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低（前提是UDP规则未漏分流）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常正常（视UDP转发质量而定）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼顾海外语音会议与防泄露用户</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">若发现开启TUN后仍出现真实公网IP，请重点排查代理配置是否漏接管IPv6或把探测域名误分流到直连。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">隐私与可用性的折中：会议打不开声音和画面时怎么选</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">任何把防泄露做到极致的浏览器开关，都会立刻撞上一个现实痛点：当你临时需要加入Google Meet、网页版Zoom、Discord语音频道、Slack Huddle或在线英语私教课时，画面黑屏、麦克风一直连接中或提示网络不可达。这是因为禁用非代理UDP的同时，也把这些实时音视频应用赖以建连的媒体流通道一并卡住了。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">最舒服的长期解不是反复翻进设置里关了又开，而是采用双轨隔离：日常敏感浏览放在严格限制WebRTC的独立Profile（或Firefox隐私专用配置文件）中，把会议、协作办公单独放在另一个正常开放WebRTC的Profile甚至桌面独立客户端里；或者如果你本身使用支持完整接管系统流量的代理运行模式（如开启TUN模式让UDP一并进隧道），既能保留网页通话功能，又不会把本地真实宽带IP直接裸露给远端站点。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">WebRTC只是浏览器众多特征中的一环。DNS泄露、系统时区与语言差异、浏览器字体指纹、以及登录过的同源账号Cookie，都会暴露关联线索。把基础代理接管做好、按场景拆分浏览器配置文件，比单纯把某个开关拉满更务实。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/proxy-random-disconnect-every-hour" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">定时断连、订阅重载与NAT超时排查</a>、<a href="/articles/nekobox-android-setup-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Android端NekoBox与VPN接管配置</a>、<a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频隐私报错与安全自检问答</a>。实际部署或排查阶段也可延伸参考 <a href="/article" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">跨境网络选型与稳定连接总纲</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>检测页WebRTC栏显示一串以.local结尾的随机字符，是不是IP泄露了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不是泄露，恰好相反，这是现代浏览器主动保护隐私的表现。Chrome、Edge和Firefox都已默认支持mDNS本地地址混淆机制，会把你真正的局域网内网IP（如192.168开头的地址）替换成随机生成的UUID加.local域名对外呈现。远端网站无法借此反推出你的内网网段或具体设备信息。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我已经开了系统代理，检测页HTTP显示海外IP，WebRTC却露出国内IP？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为常规的“系统代理”设置大多只接管浏览器发出的HTTP与HTTPS网页请求，而WebRTC收集公网候选地址时会直接通过底层UDP套接字对外探测。这部分UDP流量绕过了只处理TCP网页请求的代理端口，顺着你本地宽带直接发了出去，结果就把真实宽带公网出口同时汇报给了测试页面。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Chrome里把Anonymize local IPs设为Enabled，就能防止真实公网IP泄露吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能完全防止。这个选项保护的仅仅是“local IP”，也就是你的局域网私有网段地址（用.local随机串替代）。它并不会阻止浏览器向外部探测你的真实公网出口IP。要阻止公网IP绕过代理泄露，还需要配合disable_non_proxied_udp策略、可靠的隐私扩展，或者让代理客户端接管系统级UDP流量。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>禁用WebRTC后，我平时用的微信电脑版、Zoom客户端或腾讯会议也会受影响吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会影响独立安装的桌面客户端。你在Chrome、Edge或Firefox里修改的WebRTC设置和安装的扩展，作用范围严格限定在该浏览器自身内部。不过，如果你习惯直接在浏览器标签页里打开Google Meet、网页版Teams、Discord网页端或在线客服语音，这些网页功能则会因为缺少WebRTC支持而无法正常工作。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在Chrome/Edge中限制WebRTC，装扩展和改管理策略哪个更推荐？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你只偶尔使用且不想碰注册表或配置文件，选用权限干净（仅需privacy权限）、口碑透明的开源扩展最省心，还能随时在工具栏一键切换开会模式。如果你长期追求纯净零扩展、或担心扩展更新变动，写入浏览器官方支持的WebRtcIPHandling策略更为稳定，生效后可在chrome://policy或edge://policy页直接核对状态。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Firefox的proxy_only_if_behind_proxy选项在什么情况下可能不生效？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">该选项依赖浏览器明确感知到“当前正在使用代理设置”。如果你是在Firefox里手动填了代理端口或通过代理扩展接管，它通常会如期收紧路径；但如果你依赖的是操作系统级透明代理或某些不向浏览器上报代理状态的软件模式，浏览器可能认为自己处于直连环境，因此修改后务必回检测页实测验证一遍。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启代理客户端的TUN模式后，为什么有的人WebRTC检测依然会漏出IPv6？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">很多家庭宽带已具备原生IPv6地址，但部分客户端配置默认只创建了IPv4虚拟网卡规则，或者明确放行了直连IPv6路由。当浏览器执行WebRTC候选探测时，IPv4请求被乖乖送进代理隧道，IPv6探测却顺着宽带裸奔了出去。解决方法是核对TUN配置是否完整接管IPv6，或在本地不需要时按需关闭无效的IPv6分流。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用浏览器的隐身/无痕模式访问网站，能自动防止WebRTC泄露IP吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能。无痕模式主要作用是关闭会话后不保留本地历史记录、Cookie、缓存和表单输入，它默认不会自动禁用WebRTC，也不会改变浏览器的底层网络接口路由。更关键的是，大多数隐私扩展在无痕模式下默认不会自动启用，所以如果你依赖扩展限制WebRTC，记得去扩展详情里确认是否允许在无痕模式下运行。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>限制了WebRTC后网页版视频会议黑屏连不上，最省事的日常习惯是什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最实用的办法是“双Profile分流”，而不是每次开会都去翻设置开关。建一个专门用于日常隐私浏览的浏览器配置文件，把WebRTC限制调至最严；再保留一个专门用于工作协同、网页会议和登录常见办公服务的配置文件，保持默认兼容状态。两套书签、Cookie与隐私策略互不干扰，切窗口就能解决。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机上使用代理看网页，担心WebRTC泄露该怎么设置？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">手机端的Chrome、Safari等主流浏览器大多不开放完整的flags或扩展策略，很难像桌面端那样精细改写WebRTC行为。好在Android与iOS上的主流代理客户端通常直接基于系统级VPN虚拟接口工作，只要分流规则配置正确且启用了UDP转发、同时堵住DNS与IPv6漏网路径，就能在系统层覆盖大多数浏览器探测。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/proxy-random-disconnect-every-hour" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">定时断连、订阅重载与NAT超时排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">收紧浏览器UDP策略后若仍遇到规律性掉线，可继续排查会话与NAT超时。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/nekobox-android-setup-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Android端NekoBox与VPN接管配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">手机端难以靠浏览器扩展防泄露，了解客户端VPN全接管与分应用设置更关键。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频隐私报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">收录更多关于DNS泄露、IPv6漏网与账号风控避坑的常见问答。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/article" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境网络选型与稳定连接总纲</a>
+            <span class="text-xs text-[#6B6560] block mt-1">跳出单一浏览器开关，从全局链路视角理解隐私保护与稳定性。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">延迟、抖动与线路质量评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">切换TUN模式以接管UDP时，可用科学评估方法确认吞吐与抖动变化。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零开始的订阅导入与客户端教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照核查系统代理与TUN基础运行模式是否切换正确。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ipv6-leak-and-disable-troubleshooting" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">分流规则全对但部分网站仍显示国内IPv6：排查IPv6泄露与客户端接管</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

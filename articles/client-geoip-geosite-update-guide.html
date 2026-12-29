@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoIP与GeoSite更新失败修复：手动替换与镜像源配置</title>
+  <meta name="description" content="解决代理客户端因 GeoIP/GeoSite 数据库国内直连拉取失败导致的无法启动、分流错乱与流量偷跑问题，覆盖内核文件对照、安全手动替换及 geox-url 镜像覆写。" />
+  <meta name="keywords" content="GeoIP GeoSite规则更新, geox-url镜像源, Country.mmdb更新失败, 分流数据库手动替换, Mihomo规则库配置" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/client-geoip-geosite-update-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="GeoIP与GeoSite更新失败修复：手动替换与镜像源配置" />
+  <meta property="og:description" content="解决代理客户端因 GeoIP/GeoSite 数据库国内直连拉取失败导致的无法启动、分流错乱与流量偷跑问题，覆盖内核文件对照、安全手动替换及 geox-url 镜像覆写。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/client-geoip-geosite-update-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GeoIP与GeoSite更新失败修复：手动替换与镜像源配置" />
+  <meta name="twitter:description" content="解决代理客户端因 GeoIP/GeoSite 数据库国内直连拉取失败导致的无法启动、分流错乱与流量偷跑问题，覆盖内核文件对照、安全手动替换及 geox-url 镜像覆写。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/client-geoip-geosite-update-guide#article",
+      "headline": "GeoIP与GeoSite数据库更新失败怎么办：手动替换与自动镜像源配置",
+      "description": "解决代理客户端因 GeoIP/GeoSite 数据库国内直连拉取失败导致的无法启动、分流错乱与流量偷跑问题，覆盖内核文件对照、安全手动替换及 geox-url 镜像覆写。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/client-geoip-geosite-update-guide",
+      "keywords": "GeoIP GeoSite规则更新, geox-url镜像源, Country.mmdb更新失败, 分流数据库手动替换, Mihomo规则库配置",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/client-geoip-geosite-update-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "GeoIP与GeoSite数据库更新失败怎么办：手动替换与自动镜像源配置",
+          "item": "https://jichangbianli.org/articles/client-geoip-geosite-update-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/client-geoip-geosite-update-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "GeoIP 和 GeoSite 两个文件有什么区别，少了一个能不能正常运行？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "GeoIP 根据目标 IP 地址判断国家或地区，而 GeoSite 根据域名后缀和内置列表给网站分类。如果某份订阅配置里同时引用了 GEOIP,CN 和 GEOSITE,cn 规则，那么少了任意一个文件，内核在启动解析阶段就会报错拒绝运行，或者在运行中跳过对应分流导致流量异常。因此建议按内核要求成套维护。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Geo 数据库多久更新一次比较合适，是不是每天都要手动点更新？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全不需要每天折腾。全球 IP 段归属和常见网站域名集合的变化速度并不快，对于绝大多数日常用户而言，每 48 到 72 小时自动更新一次，或者每个月顺手确认一次就非常够用了。把更新频率设得过于密集，不仅白白消耗带宽，还会更容易碰到托管源站限流或中途写入损坏。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "下载下来的 `geoip.dat` 只有几十 KB，放进去以后启动报错怎么回事？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "几十 KB 几乎可以确定不是真实的地理数据库，而是你在下载时遇到代理拦截、404 页面或跳转提示，浏览器或工具把一段报错 HTML 存成了 .dat 后缀。正常的完整版 GeoIP/GeoSite 文件体积一般在数 MB 以上。建议先删掉这个假文件，核对官方下载来源和文件大小后再重新替换。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我用的是新版 sing-box 配置，教程里却总在讲 `.dat` 文件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为很多教程还沿用着 Xray 或旧版 Clash 时代的习惯。新版 sing-box 已经转向更轻量、支持按需拉取的二进制规则集（.srs 格式），不再需要动辄下载整包巨大的 .dat 文件。如果你在用 sing-box 客户端，应该优先查看配置里的 rule_set 字段和 download_detour 参数，不要硬塞旧文件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在 Merge 覆写里填了第三方 Geo 镜像源，怎么判断它靠不靠谱？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "优先选择公开维护、知名内核项目官方文档推荐、或者你自己可控的节点代理直达原始发布页，并养成核对 SHA256 校验值的习惯。对于来路不明的个人论坛网盘链接或无任何信誉背书的陌生反代域名，尽量不要写入自动更新配置，因为规则库如果被篡改，可能导致敏感域名被误导至错误出口。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我的机场订阅自带规则，还需要本地的 GeoIP/GeoSite 文件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "机场订阅通常只写“引用哪些类别”（例如写 GEOSITE,cn、GEOIP,CN），而不会把几万条域名和几十万条 IP 段原封不动塞进每一次订阅下载里，否则订阅文件会变得极其庞大、拉取慢且耗费服务器带宽。真正存放明细名单的就是你客户端本地的 Geo 数据库，两者配合才能完成完整分流。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "更新完 Geo 数据库后，还需要把浏览器缓存或者旧连接重启一下吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常建议在更换完规则库后完整重启一次代理内核，让它重新加载内存里的字典；至于正在访问的网站，偶尔会因为浏览器保留了长连接或系统仍缓存着旧 DNS 解析结果而短暂沿用老路径。如果你在测试“国内网站是否恢复直连”，先刷新标签页或重启对应应用，看到的连接面板命中记录才最准确。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "精简版规则库（lite）和完整版规则库有什么差别，新手该选哪个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完整版覆盖的国家和冷门域名分类更全，体积相对大一些，但日常桌面端和现代手机完全毫无压力；精简版主要删减了大量罕见国家 IP 和偏门分类，只保留常见直连与主流海外分组，适合存储空间极小的路由器插件。新手除非是在低配老路由上部署，否则一般直接选标准完整版省得遇到漏判。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我已经手动替换了最新的 `Country.mmdb`，为什么客户端还是提示找不到文件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见有两个细节错误：第一是放错文件夹，很多软件区分安装目录和用户数据目录，务必从软件设置里的“打开配置目录”按钮进去放；第二是文件名大小写或格式不匹配，比如内核期待的是 geoip.metadb 而你只放了 Country.mmdb，或者 Linux/macOS 下不小心把首字母写成了小写。核对后重启即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果手机端经常因为直连更新 Geo 资源失败，最简单的解决办法是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先在手机客户端里确认能不能正常连上任意一个稳定节点，然后直接开启代理状态，再点击客户端设置里的“更新 Geo 资源 / 数据库”按钮，让这次下载本身通过已连通的节点完成。如果首次连节点都因为缺数据库而起不来，可以先暂时切换到精简基础规则或手动导入一份可信的新版文件过渡。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Geo规则更新</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">GeoIP与GeoSite数据库更新失败怎么办：手动替换与自动镜像源配置</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">代理客户端启动卡死、提示校验错误，或者国内网站莫名其妙开始消耗机场流量，背后常见元凶就是 GeoIP 或 GeoSite 数据库更新失败。本文梳理主流内核文件差异、安全手动替换步骤与长期镜像源覆写配置。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>GeoIP 负责判断 IP 归属地区，GeoSite 负责分类域名；两者任一缺失或损坏，都会让规则分流失效甚至阻止内核启动。</li>
+          <li>国内直连拉取默认托管仓库经常超慢或中断，留下一份 0 字节或半截损坏文件是引发反复报错的典型原因。</li>
+          <li>最快的应急办法是手动获取完整新版文件，先备份旧档再替换到对应内核的数据目录，避免混放不兼容格式。</li>
+          <li>长期省心靠在 Merge/Override 覆写中配置可信 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geox-url</code> 与合理更新周期（如 24–72 小时），同时防范来路不明的第三方镜像。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">GeoIP 与 GeoSite 到底管什么，为什么坏了就分流错乱</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">很多人把订阅配置当成“一切规则的全部”，其实客户端启动时还要靠两份基础字典来做实时查表：<strong class="font-semibold text-[#2E2A27]">GeoIP</strong>（例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.dat</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Country.mmdb</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.metadb</code>）记录了全球 IP 网段所属的国家或地区，负责判断 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOIP,CN,DIRECT</code> 这类规则；<strong class="font-semibold text-[#2E2A27]">GeoSite</strong>（例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geosite.dat</code>）则打包了成千上万个常见网站与服务的域名分类，负责支撑 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOSITE,cn</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOSITE,private</code> 等分流判断。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果这两份文件因为网络中断变成空文件，或者长期停留在两年前的旧版本，就会出现两种麻烦：轻则分流不准，国内新域名或 CDN IP 被误判成海外而绕道机场消耗流量；重则内核启动自检时直接报错退出，或者每次重启都卡在“正在下载 GeoData”界面转圈。想进一步了解不同客户端在规则生态上的差异，也可以对照全平台代理客户端选择表看看自己当前使用的内核处于哪种维护状态。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">先定位是哪一类更新故障，别盲目重装软件</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">碰到更新报错先别急着把整个客户端卸掉重装，因为很多时候卸了以后首次启动依然要去拉同一个地址。你可以先按以下四类原因快速自查：</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">直连源站超时或被限速</strong>：客户端刚启动还没接管代理时，默认尝试直连海外代码托管仓库下载几十 MB 的规则文件，极易超时中断。</li><li><strong class="font-semibold text-[#2E2A27]">下载半包导致文件损坏</strong>：上一次更新在 60% 处断开，磁盘上却留了一个不完整的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.dat</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Country.mmdb</code>，下次启动内核读取时抛出 EOF、解析异常或无效数据库报错。</li><li><strong class="font-semibold text-[#2E2A27]">目录权限不足或被安全软件拦截</strong>：软件装在受保护的系统目录且没有写入权限，或者杀毒软件误把新写入的临时数据库文件锁死、隔离。</li><li><strong class="font-semibold text-[#2E2A27]">内核格式混用</strong>：不同客户端生态要求的格式不一样，比如新版 sing-box 更强调 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.srs</code> 规则集（rule-set），不再直接吃旧版 Xray 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geosite.dat</code>；Mihomo 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geodata-mode</code> 也会决定优先读 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.mmdb</code> 还是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.dat</code>。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果报错信息里出现 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">403</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">User-Agent</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">YAML syntax</code> 或“无法获取远程订阅”，那多半属于订阅链接本身的问题而非 Geo 数据库；这种情况应转去排查订阅导入失败与语法修复方法，避免白忙一场。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">主流代理客户端与 Geo 地理/域名规则文件格式对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">客户端 / 内核</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见核心规则文件</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常用更新或替换位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">关键注意事项</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Clash Verge Rev / Mihomo</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">geoip.metadb、Country.mmdb、geoip.dat、geosite.dat</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设置内的配置/核心数据目录，支持 geox-url 覆写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">geodata-mode 开关决定优先读取哪类文件</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">v2rayN / Xray（桌面）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">geoip.dat、geosite.dat</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">软件目录下的 bin 或规则数据子文件夹</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持在软件内通过代理更新资源文件</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">v2rayNG / Android Xray</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">geoip.dat、geosite.dat</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用设置 → Geo 资源文件管理界面</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">尽量避免从来源不明的群文件直接导入</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sing-box（新版）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">二进制 rule-set（.srs）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置中 route.rule_set 指定远程地址或本地路径</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新版本逐步淡化旧版 db，优先迁移至 .srs</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Stash / Shadowrocket（iOS）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内置 GeoIP 库与远程规则集列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用内数据库更新按钮或配置托管链接</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常无需手工拷文件，保持应用更新即可</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同分支客户端的目录结构可能随版本迭代微调，请以软件自带的“打开配置目录”入口为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">应急修复：手动下载、校验完整性并安全替换</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">当客户端已经因为缺失规则库而起不来，或者内置更新按钮反复失败时，手动替换是最立竿见影的办法。操作原则是“先备份旧文件、确认文件大小合理、放对数据目录、最后冷启动内核”。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">通用手动替换 5 步法</h3>
+          <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">完全退出代理客户端</strong>：不仅是关掉窗口，也要确认系统托盘图标和后台内核进程已退出，防止文件正被占用无法覆盖。</li><li><strong class="font-semibold text-[#2E2A27]">打开真实数据目录</strong>：在客户端的“设置 → 核心/配置目录”或软件资料夹中定位存放 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.dat</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geosite.dat</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Country.mmdb</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.metadb</code> 的位置。</li><li><strong class="font-semibold text-[#2E2A27]">先给旧文件改名备份</strong>：把旧文件改成 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.bak</code> 结尾（例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.dat.bak</code>），万一新文件版本不兼容还能一秒还原。</li><li><strong class="font-semibold text-[#2E2A27]">获取对应内核的完整新版文件</strong>：通过你信任且可正常访问的渠道下载官方维护的规则库文件，并用命令行或属性核对文件体积是否正常（正常完整版通常有数 MB，若只有几 KB 肯定是报错网页内容或残包）以及提供的 SHA256 校验值。</li><li><strong class="font-semibold text-[#2E2A27]">放回目录并核对文件名大小写</strong>：确保文件名与客户端期望的完全一致（Linux/macOS 严格区分 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Country.mmdb</code> 首字母大写），再重新打开客户端检查日志有无报错。</li></ol></div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">常见客户端目录定位差异提醒</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在桌面端，<strong class="font-semibold text-[#2E2A27]">Clash Verge Rev / Mihomo</strong> 系列通常在软件界面里直接提供了“打开配置目录”按钮，里面就能看到内核读取的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.metadb</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Country.mmdb</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geosite.dat</code>；而 <strong class="font-semibold text-[#2E2A27]">v2rayN / Xray</strong> 通常在程序根目录的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">bin</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">binConfigs</code> 子文件夹下存放 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.dat</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geosite.dat</code>；至于移动端 <strong class="font-semibold text-[#2E2A27]">v2rayNG</strong>，一般可在设置内的“Geo 资源文件”界面直接从本地选取导入或触发走代理更新，比电脑找目录更直观。若更换完规则库后你顺带在多台设备间共享代理，也可以留意局域网共享代理的排查要点。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">长期省心方案：通过覆写配置 geox-url 与更新周期</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">手动替换一次能管用几个月，但每次更新都手动下载毕竟麻烦。对于支持 <strong class="font-semibold text-[#2E2A27]">Mihomo（Clash Meta）</strong> 内核的客户端，最优雅的做法是在独立的 Merge / 覆写配置里指定 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geox-url</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geo-auto-update</code>，这样哪怕机场订阅天天自动更新，你的规则库来源和更新频率也不会被冲掉——关于持久化覆写的更多写法，可以配合客户端覆写脚本基础一起看。</p>
+
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你用的是 <strong class="font-semibold text-[#2E2A27]">sing-box</strong> 生态，建议留意官方已经推进的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.srs</code> 二进制规则集（rule-set）模式：把远程规则集写进 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">route.rule_set</code> 并配置 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">download_detour</code> 走可用出站节点更新，比传统整包替换更容易按需增量更新。打算规划更长期的多设备分流架构时，还可以延伸阅读面向 2027 的跨境代理网络架构选型指南；如果同时买了两家机场，别忘了通过多订阅分组隔离防止不同模板里的规则参数互相覆盖。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Geo 数据库更新报错现象与快速修复路径表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">报错或异常现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最可能原因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核查方法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐修复动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启动一直卡在下载 GeoData 界面</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认源站直连超时或被限速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">观察软件日志是否长时间无进度增长</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先退出程序手动放入完整规则文件，再配覆写</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">提示 EOF、invalid db 或 checksum 异常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">下载中断留下半包或损坏的 HTML 错误页</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看文件大小是否明显异常（如只有几十 KB）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">删除残包或重命名备份后重新替换完整新版</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内网站突然大批走代理、流量飙升</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">GeoSite/GeoIP 过旧或精简包漏掉国内域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看客户端连接面板里国内域名的命中规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更换标准完整版规则库并重启内核刷新匹配</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改了 geox-url 但下次重启又变回默认</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接改在了会被订阅覆盖的临时配置里</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比订阅更新前后 YAML 的字段内容</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">把 geox-url 与更新间隔移到独立 Merge/Override</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更新时提示 Permission denied 或写入异常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">安装在受保护目录或杀毒软件锁定文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看软件所在路径权限及安全软件拦截日志</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">迁移至用户可写目录或确认白名单后重试</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">若手动替换后仍然提示节点全部超时，则问题可能不在规则库本身，建议排查网络与订阅可用性。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">防投毒与稳定性守则：别为了图快乱抄镜像源</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">网上一搜“GeoIP 镜像源”，会冒出大量个人搭建的反代域名。图省事直接往生产环境里填陌生地址，其实藏着不小的安全与稳定性隐患。长期维护规则库时记住四条原则：</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">只信任有公开构建链路与校验值的来源</strong>：GeoSite 直接决定哪些域名直连、哪些走代理。如果恶意镜像偷偷删改了某些支付、邮件或登录域名的分流归属，你的流量流向会在不知不觉中被劫持或暴露。</li><li><strong class="font-semibold text-[#2E2A27]">把更新周期拉长到 24–72 小时</strong>：IP 段和域名归属的变化非常缓慢，没必要每小时反复拉取几十 MB 的数据库；更新太频繁反而容易触发镜像限流，增加写坏文件的概率。</li><li><strong class="font-semibold text-[#2E2A27]">允许先代理再更新或保留兜底</strong>：在订阅已能正常联网的前提下，优先让规则更新本身走已有代理通道直达官方源站，既减少中间环节也更安全。</li><li><strong class="font-semibold text-[#2E2A27]">每次内核大版本升级前留一份旧目录快照</strong>：当你准备从老版本内核跨到新版本，或者尝试精简版规则库时，保留上一份确定可用的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.bak</code> 备份文件，遇到分流异常可以立刻回滚。</li></ul>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">日常使用如果只是想快速确认基础分流正不正常，也可以结合新手便当入门教程里的常规检查清单，先看常用国内与海外站点的连通状态，再决定是不是需要折腾规则库版本。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/client-config-override-script-basics" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">客户端覆写脚本基础</a>、<a href="/articles/multi-subscription-merge-management" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">多订阅分组隔离</a>、<a href="/articles/subscription-import-failed-fixes" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅导入失败与语法修复</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>GeoIP 和 GeoSite 两个文件有什么区别，少了一个能不能正常运行？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">GeoIP 根据目标 IP 地址判断国家或地区，而 GeoSite 根据域名后缀和内置列表给网站分类。如果某份订阅配置里同时引用了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOIP,CN</code> 和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOSITE,cn</code> 规则，那么少了任意一个文件，内核在启动解析阶段就会报错拒绝运行，或者在运行中跳过对应分流导致流量异常。因此建议按内核要求成套维护。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Geo 数据库多久更新一次比较合适，是不是每天都要手动点更新？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全不需要每天折腾。全球 IP 段归属和常见网站域名集合的变化速度并不快，对于绝大多数日常用户而言，每 48 到 72 小时自动更新一次，或者每个月顺手确认一次就非常够用了。把更新频率设得过于密集，不仅白白消耗带宽，还会更容易碰到托管源站限流或中途写入损坏。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>下载下来的 `geoip.dat` 只有几十 KB，放进去以后启动报错怎么回事？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">几十 KB 几乎可以确定不是真实的地理数据库，而是你在下载时遇到代理拦截、404 页面或跳转提示，浏览器或工具把一段报错 HTML 存成了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.dat</code> 后缀。正常的完整版 GeoIP/GeoSite 文件体积一般在数 MB 以上。建议先删掉这个假文件，核对官方下载来源和文件大小后再重新替换。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我用的是新版 sing-box 配置，教程里却总在讲 `.dat` 文件？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为很多教程还沿用着 Xray 或旧版 Clash 时代的习惯。新版 sing-box 已经转向更轻量、支持按需拉取的二进制规则集（<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.srs</code> 格式），不再需要动辄下载整包巨大的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.dat</code> 文件。如果你在用 sing-box 客户端，应该优先查看配置里的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">rule_set</code> 字段和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">download_detour</code> 参数，不要硬塞旧文件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在 Merge 覆写里填了第三方 Geo 镜像源，怎么判断它靠不靠谱？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">优先选择公开维护、知名内核项目官方文档推荐、或者你自己可控的节点代理直达原始发布页，并养成核对 SHA256 校验值的习惯。对于来路不明的个人论坛网盘链接或无任何信誉背书的陌生反代域名，尽量不要写入自动更新配置，因为规则库如果被篡改，可能导致敏感域名被误导至错误出口。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我的机场订阅自带规则，还需要本地的 GeoIP/GeoSite 文件？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">机场订阅通常只写“引用哪些类别”（例如写 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOSITE,cn</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOIP,CN</code>），而不会把几万条域名和几十万条 IP 段原封不动塞进每一次订阅下载里，否则订阅文件会变得极其庞大、拉取慢且耗费服务器带宽。真正存放明细名单的就是你客户端本地的 Geo 数据库，两者配合才能完成完整分流。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>更新完 Geo 数据库后，还需要把浏览器缓存或者旧连接重启一下吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">通常建议在更换完规则库后完整重启一次代理内核，让它重新加载内存里的字典；至于正在访问的网站，偶尔会因为浏览器保留了长连接或系统仍缓存着旧 DNS 解析结果而短暂沿用老路径。如果你在测试“国内网站是否恢复直连”，先刷新标签页或重启对应应用，看到的连接面板命中记录才最准确。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>精简版规则库（lite）和完整版规则库有什么差别，新手该选哪个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完整版覆盖的国家和冷门域名分类更全，体积相对大一些，但日常桌面端和现代手机完全毫无压力；精简版主要删减了大量罕见国家 IP 和偏门分类，只保留常见直连与主流海外分组，适合存储空间极小的路由器插件。新手除非是在低配老路由上部署，否则一般直接选标准完整版省得遇到漏判。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我已经手动替换了最新的 `Country.mmdb`，为什么客户端还是提示找不到文件？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常见有两个细节错误：第一是放错文件夹，很多软件区分安装目录和用户数据目录，务必从软件设置里的“打开配置目录”按钮进去放；第二是文件名大小写或格式不匹配，比如内核期待的是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.metadb</code> 而你只放了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Country.mmdb</code>，或者 Linux/macOS 下不小心把首字母写成了小写。核对后重启即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果手机端经常因为直连更新 Geo 资源失败，最简单的解决办法是什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先在手机客户端里确认能不能正常连上任意一个稳定节点，然后直接开启代理状态，再点击客户端设置里的“更新 Geo 资源 / 数据库”按钮，让这次下载本身通过已连通的节点完成。如果首次连节点都因为缺数据库而起不来，可以先暂时切换到精简基础规则或手动导入一份可信的新版文件过渡。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-config-override-script-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">客户端覆写脚本基础</a>
+            <span class="text-xs text-[#6B6560] block mt-1">用 Merge/Script 持久化你的 geox-url 与更新周期，避免机场订阅刷新后被还原。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/multi-subscription-merge-management" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">多订阅分组隔离</a>
+            <span class="text-xs text-[#6B6560] block mt-1">同时管理多条订阅时保持配置隔离，避免各模板的规则与 geodata 模式互相打架。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-import-failed-fixes" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅导入失败与语法修复</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若报错发生在拉取订阅阶段（如 403 或解析错误），先排查订阅问题而非规则库。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按 Windows、macOS、iOS、Android 与路由器分类查阅各端客户端安装与目录要点。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2027-crossborder-network-architecture-selection-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">面向 2027 的跨境代理网络架构选型指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理解规则集与现代内核演进趋势，规划更稳固的长期分流架构。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/choosing-client-by-user-level" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台代理客户端选择表</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比主流活跃客户端的内核生态与维护状态，避开停更老软件带来的规则不兼容。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当入门教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">配合基础教程核对规则模式开关与默认分流行为，快速验收规则库是否生效。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/lan-sharing-proxy-local-port" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">局域网共享代理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">用电脑共享代理给其他设备时，电脑端的规则库健康状态直接决定全家人分流是否准确。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

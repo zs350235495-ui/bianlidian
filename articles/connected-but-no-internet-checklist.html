@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>连上代理却打不开网页？按顺序执行7步排障清单一次定位</title>
+  <meta name="description" content="节点显示已连接但浏览器始终报错、白屏或无限转圈？按系统时钟校准、本地监听端口检查、浏览器扩展冲突排除、缓存清理、防火墙放行、双栈旁路与终端握手验证这七个顺序逐步排查，快速定位本机症结并恢复稳定访问体验。" />
+  <meta name="keywords" content="连上代理但打不开网页, 代理已连接无网络, 系统时间校准, DNS缓存清理, 本地端口冲突排查" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/connected-but-no-internet-checklist" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="连上代理却打不开网页？按顺序执行7步排障清单一次定位" />
+  <meta property="og:description" content="节点显示已连接但浏览器始终报错、白屏或无限转圈？按系统时钟校准、本地监听端口检查、浏览器扩展冲突排除、缓存清理、防火墙放行、双栈旁路与终端握手验证这七个顺序逐步排查，快速定位本机症结并恢复稳定访问体验。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/connected-but-no-internet-checklist" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="连上代理却打不开网页？按顺序执行7步排障清单一次定位" />
+  <meta name="twitter:description" content="节点显示已连接但浏览器始终报错、白屏或无限转圈？按系统时钟校准、本地监听端口检查、浏览器扩展冲突排除、缓存清理、防火墙放行、双栈旁路与终端握手验证这七个顺序逐步排查，快速定位本机症结并恢复稳定访问体验。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/connected-but-no-internet-checklist#article",
+      "headline": "节点显示已连接却完全打不开网页：按顺序执行这7步排障清单",
+      "description": "节点显示已连接但浏览器始终报错、白屏或无限转圈？按系统时钟校准、本地监听端口检查、浏览器扩展冲突排除、缓存清理、防火墙放行、双栈旁路与终端握手验证这七个顺序逐步排查，快速定位本机症结并恢复稳定访问体验。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/connected-but-no-internet-checklist",
+      "keywords": "连上代理但打不开网页, 代理已连接无网络, 系统时间校准, DNS缓存清理, 本地端口冲突排查",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/connected-but-no-internet-checklist#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "节点显示已连接却完全打不开网页：按顺序执行这7步排障清单",
+          "item": "https://jichangbianli.org/articles/connected-but-no-internet-checklist"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/connected-but-no-internet-checklist#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么节点测速显示绿色延迟，可打开网页还是提示无网络连接？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "客户端测速通常只发一个极小的 HEAD 或 204 探测包，哪怕系统代理没开启、浏览器插件把流量引向错误端口，或者本地 DNS 无法解析域名，节点卡片依然可能显示低延迟。因此看到绿灯只能证明内核到节点那一段通畅，本机浏览器到内核这一段仍需按端口和代理开关逐项核实。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "系统时间只差了三分钟真的会导致所有网页打不开吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全可能。许多主流传输协议在握手校验时会严格限制客户端和服务端的时间差，通常容忍窗口不超过 90 秒。另外 HTTPS 网站证书也包含生效和过期时间字段，一旦主板电池耗尽或双系统切换造成时区漂移，不仅代理握手会被静默丢弃，浏览器自身也会报证书无效。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "关闭代理软件后连国内百度和微信都上不了网，应该先点哪里？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是典型的系统代理或 Fake-IP 残留症状。先打开操作系统网络设置里的代理页面，手动把「使用代理服务器」开关拨回关闭状态；如果还不行，在终端执行一次 DNS 缓存刷新并检查网卡 DNS 是否被改成了 127.0.0.1。以后退出软件前尽量先关系统代理再结束进程即可避免。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "同时开启系统代理和 TUN 虚拟网卡模式是不是更稳妥？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "恰恰相反，同时启用这两种模式很容易制造重复转发和 DNS 解析回环，反而导致网页卡死或内存占用飙升。日常只用浏览器和常见聊天软件时单独开系统代理就够了；需要覆盖终端命令、游戏或不支持系统代理的应用时，关掉系统代理再单独打开 TUN 网卡。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么电脑插网线打不开网页，但连手机热点就能秒开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "说明客户端配置、订阅和系统设置本身基本正常，问题落在家庭或办公宽带侧。常见诱因包括路由器下发了错误的 IPv6 前缀、光猫 DNS 劫持返回了污染地址、运营商 PPPoE 拨号 MTU 设置过高造成 TLS 大包分片丢失，或者公司防火墙主动拦截了非标准加密端口。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "浏览器无痕模式能打开，普通窗口却一直转圈怎么解决？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "九成以上是某个扩展程序接管了代理接口，或者浏览器残留了损坏的 HSTS 与 HTTP/3 会话缓存。先逐个禁用名称里带有 proxy、switch、adblock 或隐私保护的插件；排查出元凶后再清空该站点的缓存和 Cookie，通常无需重装代理客户端即可恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows 安全中心或第三方杀软会无声拦截代理内核吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会的，尤其在内核版本升级或更换了软件安装目录后，防火墙和主机入侵防护模块会认为它是陌生可执行文件并阻断出站连接。建议先在杀软的拦截日志里核对是否有核心文件被隔离，确认来源可信后再把客户端目录加入排除项并放行专用与公用网络访问。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "修改配置文件里把 DNS 改成 8.8.8.8 会不会更快？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "未必，而且常常适得其反。在国内宽带环境下，直连境外公共 DNS 往往延迟偏高且容易丢包，结果连国内站点都被解析到海外节点甚至卡死。正确的做法是保持分流配置：默认国内域名走运营商或国内可靠 DoH 解析，仅在规则命中代理名单时再交给远程节点解析。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "按清单查到 curl -v 卡在 TLS 握手，下一步该换节点还是换订阅？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先在同份订阅里换两三个不同地区的节点再跑一次 curl -v。如果换了节点立刻通畅，说明只是原来那台入口服务器临时抖动或维护；如果所有地区都卡在同一个握手阶段，再去客户端重新拉取一次订阅更新，检查账号流量是否耗尽、端口是否已变更或订阅链接是否过期。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么每次从睡眠唤醒笔记本后都要重新关开一次代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "笔记本合盖休眠再唤醒时，网卡驱动会短暂重置 IP 和路由表，部分旧的 TCP 长连接仍挂在失效句柄上，导致虚拟网卡或系统代理状态不同步。除了更新到较新的客户端版本外，在「设置」里关闭休眠不断连冲突选项，或唤醒后等 Wi-Fi 完全连稳再切换一次代理开关通常就能稳定恢复。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">已连上无网排障</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">节点显示已连接却完全打不开网页：按顺序执行这7步排障清单</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">界面亮起绿灯、节点延迟也正常，浏览器却一直转圈或提示无法访问，这通常不是线路挂了，而是本机链路里某个开关打架。按从底层到应用层的七个动作逐项核对，绝大多数卡死都能在五分钟内恢复。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>先校准系统时钟并确认未同时开启两套代理扩展，这两项占了新手无法访问案例的很大比例。</li>
+          <li>用本地端口监听查询与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl -v</code> 直连对比，能立刻判断流量到底有没有送进代理内核。</li>
+          <li>修改过 DNS 或开过虚拟网卡的用户，退出前必须清空系统 DNS 缓存并检查残余系统代理。</li>
+          <li>如果七步走完仍无法建立握手，再把范围缩小到订阅状态或全部节点超时故障。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">第1步与第2步：先查系统时钟偏差和多重代理开关冲突</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Windows 与 macOS 的常见残留开关</h3>
+          <div class="space-y-3"><ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>打开浏览器无痕窗口测试：若无痕能打开而普通窗口不行，罪魁祸首几乎就是某个浏览器扩展或旧缓存。</li><li>检查系统代理地址：确认「自动检测设置」和手动 PAC 脚本没有指向已停用的端口。</li><li>留意公司内网或校园网环境：全局企业 VPN 客户端常与个人虚拟网卡抢占默认路由表。</li></ul></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">第3步与第4步：核实本地代理端口监听状态与真实分流路径</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">区分系统代理和 TUN 模式的接管盲区</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见症状与优先核对的排查层级对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型报错或现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最可能出问题的环节</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对应首选检查命令或动作</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">预期正常表现</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">界面绿色但所有站点秒报连接被重置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统时钟偏差或杀软劫持证书</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">date -u</code> 对比远端 Date 头</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">两侧时间差控制在 60 秒内</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器无响应但 Telegram 等软件正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器代理扩展或旧缓存冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">打开无痕窗口并禁用代理插件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无痕窗口可立即正常加载</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器提示无法连接代理服务器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地监听端口未启动或被占用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">netstat</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">lsof</code> 查看 7890 端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能看到内核进程处于 LISTEN 状态</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能访问 IP 地址但打不开任何域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Fake-IP 残留或 DNS 缓存异常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ipconfig /flushdns</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">nslookup</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名能返回有效 IP 且无超时</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">只有开 VPN 或热点时才能打开网页</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IPv6 旁路泄漏或光猫 MTU 过大</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">临时关闭客户端 IPv6 后重试</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换后网页 TLS 握手立刻完成</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">表格中的端口 7890 仅为常见示例，实际请以客户端设置面板内显示的混合端口数字为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">第5步：排查 DNS 缓存污染、Fake-IP 异常与解析卡死</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">Windows 在终端运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ipconfig /flushdns</code>；macOS 运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder</code>；Linux 若使用 systemd-resolved 则运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">resolvectl flush-caches</code>。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">第6步：防火墙、安全软件与 IPv6 双栈旁路干扰</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">路由器与局域网 MTU 异常提示</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Windows、macOS 与 Linux 三平台核心排障命令速查</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">排查目标</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Windows (PowerShell)</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">macOS (Terminal)</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Linux (Terminal)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看本机 IP 与 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ipconfig /all</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">scutil --dns</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">resolvectl status</code></td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">读取当前系统代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">netsh winhttp show proxy</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">scutil --proxy</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gsettings list-recursively org.gnome.system.proxy</code></td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查监听端口进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">netstat -ano \| findstr 7890</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">lsof -nP -iTCP:7890 -sTCP:LISTEN</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ss -lntp \| grep 7890</code></td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">刷新本地 DNS 缓存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ipconfig /flushdns</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sudo dscacheutil -flushcache</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">resolvectl flush-caches</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">Windows 平台下若使用 Clash 系客户端，桌面浏览器通常读取的是 HKCU 注册表用户级代理而非 WinHTTP。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">第7步：用一条 curl -v 命令做最小复现并确定归属</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>如果直连就失败，说明是本机宽带或路由器断网，和代理软件毫无关系。</li><li>如果直连正常、走端口报 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Connection refused</code>，代表内核没监听该端口，回去检查第3步。</li><li>如果 TCP 已连上本地端口但卡在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">TLS handshake</code> 或返回 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Empty reply from server</code>，多半是节点本身故障或流量耗尽，需要切换到其他地区或进一步核对是不是所有节点都已超时。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/all-nodes-timeout-diagnosis" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全部节点超时快速定界</a>、<a href="/articles/subscription-import-failed-fixes" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅导入报错修复指南</a>、<a href="/articles/clash-verge-rev-windows-quickstart" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Windows 端 Clash Verge Rev 上手教程</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错与安全自检问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么节点测速显示绿色延迟，可打开网页还是提示无网络连接？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">客户端测速通常只发一个极小的 HEAD 或 204 探测包，哪怕系统代理没开启、浏览器插件把流量引向错误端口，或者本地 DNS 无法解析域名，节点卡片依然可能显示低延迟。因此看到绿灯只能证明内核到节点那一段通畅，本机浏览器到内核这一段仍需按端口和代理开关逐项核实。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>系统时间只差了三分钟真的会导致所有网页打不开吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全可能。许多主流传输协议在握手校验时会严格限制客户端和服务端的时间差，通常容忍窗口不超过 90 秒。另外 HTTPS 网站证书也包含生效和过期时间字段，一旦主板电池耗尽或双系统切换造成时区漂移，不仅代理握手会被静默丢弃，浏览器自身也会报证书无效。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>关闭代理软件后连国内百度和微信都上不了网，应该先点哪里？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是典型的系统代理或 Fake-IP 残留症状。先打开操作系统网络设置里的代理页面，手动把「使用代理服务器」开关拨回关闭状态；如果还不行，在终端执行一次 DNS 缓存刷新并检查网卡 DNS 是否被改成了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code>。以后退出软件前尽量先关系统代理再结束进程即可避免。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>同时开启系统代理和 TUN 虚拟网卡模式是不是更稳妥？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">恰恰相反，同时启用这两种模式很容易制造重复转发和 DNS 解析回环，反而导致网页卡死或内存占用飙升。日常只用浏览器和常见聊天软件时单独开系统代理就够了；需要覆盖终端命令、游戏或不支持系统代理的应用时，关掉系统代理再单独打开 TUN 网卡。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么电脑插网线打不开网页，但连手机热点就能秒开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">说明客户端配置、订阅和系统设置本身基本正常，问题落在家庭或办公宽带侧。常见诱因包括路由器下发了错误的 IPv6 前缀、光猫 DNS 劫持返回了污染地址、运营商 PPPoE 拨号 MTU 设置过高造成 TLS 大包分片丢失，或者公司防火墙主动拦截了非标准加密端口。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>浏览器无痕模式能打开，普通窗口却一直转圈怎么解决？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">九成以上是某个扩展程序接管了代理接口，或者浏览器残留了损坏的 HSTS 与 HTTP/3 会话缓存。先逐个禁用名称里带有 proxy、switch、adblock 或隐私保护的插件；排查出元凶后再清空该站点的缓存和 Cookie，通常无需重装代理客户端即可恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows 安全中心或第三方杀软会无声拦截代理内核吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会的，尤其在内核版本升级或更换了软件安装目录后，防火墙和主机入侵防护模块会认为它是陌生可执行文件并阻断出站连接。建议先在杀软的拦截日志里核对是否有核心文件被隔离，确认来源可信后再把客户端目录加入排除项并放行专用与公用网络访问。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>修改配置文件里把 DNS 改成 8.8.8.8 会不会更快？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">未必，而且常常适得其反。在国内宽带环境下，直连境外公共 DNS 往往延迟偏高且容易丢包，结果连国内站点都被解析到海外节点甚至卡死。正确的做法是保持分流配置：默认国内域名走运营商或国内可靠 DoH 解析，仅在规则命中代理名单时再交给远程节点解析。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>按清单查到 curl -v 卡在 TLS 握手，下一步该换节点还是换订阅？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先在同份订阅里换两三个不同地区的节点再跑一次 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl -v</code>。如果换了节点立刻通畅，说明只是原来那台入口服务器临时抖动或维护；如果所有地区都卡在同一个握手阶段，再去客户端重新拉取一次订阅更新，检查账号流量是否耗尽、端口是否已变更或订阅链接是否过期。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么每次从睡眠唤醒笔记本后都要重新关开一次代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">笔记本合盖休眠再唤醒时，网卡驱动会短暂重置 IP 和路由表，部分旧的 TCP 长连接仍挂在失效句柄上，导致虚拟网卡或系统代理状态不同步。除了更新到较新的客户端版本外，在「设置」里关闭休眠不断连冲突选项，或唤醒后等 Wi-Fi 完全连稳再切换一次代理开关通常就能稳定恢复。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/all-nodes-timeout-diagnosis" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全部节点超时快速定界</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若第7步确认所有地区节点都无法建立握手，继续按超时定界步骤区分本地断网与服务侧故障。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-import-failed-fixes" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅导入报错修复指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当本地排障无异常且重新拉取配置时出现 403、404 或语法报错，可转入该指南修复订阅问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-verge-rev-windows-quickstart" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows 端 Clash Verge Rev 上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要重新核对 Windows 端系统代理与 TUN 开关规范设置时，参考这份分步图解教程。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到计费争议、账号异常或常见客户端提示语时，先对照问答区完成快速自检。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 主流机场服务横向评测</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排除本机因素后若长期遇到节点大面积不稳定，可参考多维评估结果考量备用方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">恢复连通后想客观检验当前节点的延迟与抖动水平，可参照站内统一的评估维度。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零开始的订阅与配置入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若是首次配置客户端导致开关位置或规则模式混淆，建议回到入门流程完整走一遍。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/system-proxy-left-on-no-network" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">退出代理软件后全电脑断网怎么办：Windows与macOS残留系统代理清理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

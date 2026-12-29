@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shadowrocket分流规则与模块管理教程：国内直连、网银防误杀与广告拦截思路</title>
+  <meta name="description" content="深入拆解苹果端小火箭自定义分流规则的匹配优先级顺序、免提前解析参数的实际作用与模块叠层管理方式，帮助手机用户理清国内银行、小程序支付与广告拦截的边界，减少误杀报错、异常跳转与长期维护折腾。" />
+  <meta name="keywords" content="小火箭分流规则配置, Shadowrocket模块管理, iOS代理分流顺序, no-resolve防误杀, 国内直连白名单, 去广告模块排查" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/shadowrocket-module-and-rules-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Shadowrocket分流规则与模块管理教程：国内直连、网银防误杀与广告拦截思路" />
+  <meta property="og:description" content="深入拆解苹果端小火箭自定义分流规则的匹配优先级顺序、免提前解析参数的实际作用与模块叠层管理方式，帮助手机用户理清国内银行、小程序支付与广告拦截的边界，减少误杀报错、异常跳转与长期维护折腾。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/shadowrocket-module-and-rules-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Shadowrocket分流规则与模块管理教程：国内直连、网银防误杀与广告拦截思路" />
+  <meta name="twitter:description" content="深入拆解苹果端小火箭自定义分流规则的匹配优先级顺序、免提前解析参数的实际作用与模块叠层管理方式，帮助手机用户理清国内银行、小程序支付与广告拦截的边界，减少误杀报错、异常跳转与长期维护折腾。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/shadowrocket-module-and-rules-guide#article",
+      "headline": "Shadowrocket自定义分流规则与模块管理：国内直连与广告拦截思路",
+      "description": "深入拆解苹果端小火箭自定义分流规则的匹配优先级顺序、免提前解析参数的实际作用与模块叠层管理方式，帮助手机用户理清国内银行、小程序支付与广告拦截的边界，减少误杀报错、异常跳转与长期维护折腾。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/shadowrocket-module-and-rules-guide",
+      "keywords": "小火箭分流规则配置, Shadowrocket模块管理, iOS代理分流顺序, no-resolve防误杀, 国内直连白名单, 去广告模块排查",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/shadowrocket-module-and-rules-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Shadowrocket自定义分流规则与模块管理：国内直连与广告拦截思路",
+          "item": "https://jichangbianli.org/articles/shadowrocket-module-and-rules-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/shadowrocket-module-and-rules-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Shadowrocket 规则里把某条国内域名改成 DIRECT 了，为什么依然走代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的原因是这条规则写在靠后的位置，上方已经有一条更宽泛的 RULE-SET 或 DOMAIN-KEYWORD 提前命中并结束匹配了。请把它挪到 [Rule] 列表靠前的自定义区，保存后在首页断开再重连一次 VPN，避免旧的长连接继续复用原先的路由结果。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启广告拦截模块后网银提示网络环境异常，怎么快速恢复？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先在模块页把近期新增的去广告或脚本模块全部关闭，并确认没有把银行域名放进 HTTPS 解密主机名列表里。随后彻底划掉银行 App 进程重新打开测试；如果立刻恢复，再逐个开启模块并用日志功能定位具体拦截了哪一个子域名，给该域名加上置顶直连即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "`no-resolve` 到底要不要加在每一条 IP 规则后面？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "建议给绝大多数用于分流的 IP-CIDR、IP-CIDR6 和 GEOIP 规则加上 no-resolve，尤其是针对域名请求居多的日常浏览场景。这样能避免为了比对 IP 规则而提前发起额外 DNS 查询，降低白屏延迟和解析污染风险；只有明确针对纯 IP 流量时才不必担心它跳过。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "配置里同时存在 `GEOIP,CN,DIRECT` 和国内域名规则集，会不会重复？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不算坏事，反而是比较稳妥的双层搭配。域名规则集负责在不做提前解析的情况下快速把已知国内网站送去直连，而靠后且带 no-resolve 的 GEOIP,CN 负责承接那些直接用 IP 连接或漏掉域名收录的国内流量，两者分工明确且几乎不增加明显负担。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用远程模块会不会让机场订阅链接或个人信息泄露？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "纯粹只包含 [Rule] 的静态域名分流模块风险相对较低，最多影响路由走向；但如果模块包含 [Script]、[URL Rewrite] 且要求开启 MITM 解密，它就能在解密作用域内读取或修改请求头与响应内容。因此务必远离来源不明的脚本模块，不要对其授予敏感站点解密权限。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么同一个去广告模块刚装上管用，过两个月反而把页面弄坏了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "移动端应用会频繁调整接口路径与域名结构，把原本独立的广告接口并入主业务 API 或更换 CDN 后，旧模块里写死的正则和拦截规则就很容易误伤正常内容。遇到改版后显示异常，优先检查模块更新时间，长期无人维护的远程模块建议果断停用并清理。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "小程序打不开或图片裂开时，如何用小火箭日志定位具体域名？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "打开 Shadowrocket 底部的设置或数据页进入日志功能，先清空旧记录并确认捕获开关已打开。切回出问题的小程序重现一次白屏或报错，再回到日志里重点查看红色拦截（REJECT）条目以及本应直连却走了海外策略组的域名，把确认属于业务接口的域名加入白名单即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Shadowrocket 的全局路由选“配置”还是“代理”？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "日常使用强烈建议选“配置”（Config），此时客户端才会严格按照你的分流规则区分国内外流量与广告请求。只有临时怀疑某条直连规则写错、想对比强制全走节点是否能打开网页时，才短暂切换到“代理”（Proxy）模式做排查，排查结束记得马上切回配置模式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把所有常见规则合并成一个超大本地配置文件好不好？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不建议这样做。动辄数万行的单一本地文件在手机端编辑、检索和比对差异都很痛苦，而且只要误删一个逗号或写错一行格式，整个规则段都会解析异常。将主配置保持在百行以内的清晰骨架，动态域名集交给少量可信 RULE-SET 维护，后续排障和备份都会轻松许多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "更新 iOS 系统或重启手机后，小火箭的自定义分流规则会丢失吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "正常情况下保存在本地配置列表中的文件不会因为重启或系统升级而消失，但需要注意两点：一是远程订阅或托管配置在强制刷新时可能会覆盖你直接改在托管文件里的内容；二是若模块指向的外部链接失效，下次拉取更新可能会变空。建议把自己的定制条目独立存放在本地配置中并定期导出备份。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">小火箭规则与模块</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Shadowrocket自定义分流规则与模块管理：国内直连与广告拦截思路</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">小火箭用久了经常遇到网银转圈、小程序支付报错或广告没少却把正文屏蔽了。问题的根源通常不在节点速度，而在规则从上到下的匹配顺序、DNS解析时机与模块叠层冲突。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>规则引擎严格按自顶向下短路匹配，精确域名与直连白名单必须排在通用规则集和广告黑名单之前。</li>
+          <li>涉及 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">IP-CIDR</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">IP-CIDR6</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOIP</code> 的规则应视场景附加 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">no-resolve</code>，避免把国内域名提前触发本地或远端DNS查询。</li>
+          <li>模块适合做按需开关的功能插件，不要同时启用多份来源重叠的去广告模块，否则排障成本会成倍增加。</li>
+          <li>涉及银行、政务、医疗及电商支付回调域名，宁可放行直连，也不要盲目套用激进的 HTTPS 解密与脚本改写。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">先看懂自顶向下的匹配顺序：为什么改了一行规则却不生效</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>第一层：私有网段（如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.0.0/16</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">10.0.0.0/8</code>）与本地 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.local</code> 域名，全部指向 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DIRECT</code>。</li><li>第二层：个人排障白名单（银行 App 域名、小程序支付接口、单位 OA 系统），防止被第三方规则集误吞。</li><li>第三层：明确需要走特定区域的专用服务（如代码仓库、AI 接口、学术库），优先绑定独立策略组。</li><li>第四层：精简后的广告拦截规则集，遇到弹窗误伤时只需在第二层补一条更高优先级的直连放行。</li><li>第五层：大范围域名集合、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOIP,CN,DIRECT,no-resolve</code> 与末尾 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">FINAL,PROXY</code> 收尾。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DOMAIN-SUFFIX</code> 按后缀层级匹配，比如写 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">cmbchina.com</code> 会覆盖其子域名但不会撞上 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fakecmbchina.com</code>；而 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DOMAIN-KEYWORD</code> 只要字符串出现就命中，误伤率明显偏高，除非你非常确定该词具备极强唯一性，否则尽量少用。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">配置内直写与外置 RULE-SET 的分工</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">别小看 `no-resolve`：减少无谓DNS解析与连接卡顿</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Shadowrocket 常用规则类型、解析触发时机与适用场景对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">规则类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">匹配对象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否可能触发 DNS</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DOMAIN</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全一致的完整域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最前排例外区</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精确放行某个易被误杀的支付或认证接口</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DOMAIN-SUFFIX</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名及其所有子域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核心直连与代理区</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内银行、电商、视频主域名与常用海外服务</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DOMAIN-KEYWORD</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名包含指定子串</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">谨慎少量使用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">品牌词唯一性极高且子域分散的临时归类</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP-CIDR / IP-CIDR6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">目标 IP 网段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不加 no-resolve 会触发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网前置，其余靠后</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">私有内网直连、已知纯 IP 连接或特定机房段</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">GEOIP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP 归属国家或地区代码</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不加 no-resolve 会触发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">倒数第二层兜底</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">承接未收录进域名表的国内直连 IP 流量</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">FINAL</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">所有未命中上述规则的流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则表最后一行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">统一交给默认代理组或指定容灾策略组</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">匹配严格按配置文件由上而下的顺序执行；同一请求命中任意一条即停止向下扫描。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">模块（Module）与主配置的关系：怎么叠才不打架</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>单职能原则：一个模块只干一件事，例如“某视频 App 开屏净化”和“DNS 修正”分开管理，出问题才能逐个二分排查。</li><li>远离全家桶：标注“全网通杀去广告、解锁数百应用”的聚合模块，内部常常夹杂过期重写、激进通配符和失效 CDN 地址，维护风险远大于收益。</li><li>定期瘦身：iOS App 改版极快，半年前有效的广告模块可能已经失效，长期挂着只会白白消耗内存并增加请求匹配次数。</li><li>关注主机名作用域：查看模块内的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">hostname</code> 字段，若发现它试图对支付域名或系统登录域名启用解密，应立即停用。</li></ul>
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">本地备份与版本回滚习惯</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">国内网银、小程序与广告拦截的防误杀实操</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>复现问题前先清空日志，切换回受影响的网银或小程序执行一次失败操作。</li><li>回到 Shadowrocket 的日志面板，筛选状态为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">REJECT</code> 或走了代理策略组的国内域名。</li><li>留意带有 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">pay</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">auth</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">risk</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gateway</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">api</code> 字样却被模块拦截的请求，以及短时间内重复超时的 IP。</li><li>把确认属于正常业务的域名以 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DOMAIN-SUFFIX</code> 形式补到白名单顶部，指向 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DIRECT</code> 并复测。</li><li>如果仍报错，临时关闭全部 HTTPS 解密（MITM）和可疑模块；很多金融 App 启用了证书绑定，解密本身就会导致连接拒绝。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">依赖域名和 HTTP 改写的拦截方案，对独立广告 SDK 效果较好；但如今大量开屏和信息流广告与主业务共用同一域名和加密链路，强行拦截往往牵一发而动全身。把目标定在“拦掉明显外链广告且不伤主流程”，体验反而最稳定。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">典型业务异常、常见模块诱因与防误杀处理方式</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">业务场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见异常表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">高频诱因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐处理方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">HTTPS 解密建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机银行与证券 App</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">登录报错、转账验证转圈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误走代理触发风控或启用证书解密</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名置顶 DIRECT 并排除出解密列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严禁纳入 MITM</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">微信/支付宝小程序</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">白屏、无法拉起支付弹窗</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">子接口被去广告规则 REJECT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按日志放行 pay/auth 相关子域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认不开启</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内视频与网盘</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">缓冲慢、上传带宽骤降</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">缺少直连规则导致绕行海外节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">补齐 DOMAIN-SUFFIX 并检查 GEOIP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅按需极小范围测试</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外卖地图与打车</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">定位漂移、验证码频繁弹出</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">位置上报域名走了境外节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将定位与账号域名固定直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认不开启</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">App 开屏与资讯广告</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">屏蔽失效或正文图片空白</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">广告与正文共用同域名或规则过期</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">停用聚合模块，改用精简单 App 模块</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">评估风险后谨慎启用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">金融与支付类应用普遍部署了证书绑定（SSL Pinning），对其开启 HTTPS 解密不仅无效还可能导致彻底断联。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">配合稳定的DNS与路由习惯，减少长期维护成本</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">切换蜂窝数据与 Wi-Fi 后的规则检查点</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/quantumult-x-setup-and-rewrite-basics" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Quantumult X 基础配置与重写风险提示</a>、<a href="/articles/loon-ios-routing-and-plugins" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Loon 入门与策略组编排指南</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">多平台设备专柜</a>。实际部署或排查阶段也可延伸参考 <a href="/articles/2026-yuefu-zhuanxian-gaoxingjiabi-jichang-zhinan" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">月付与流量包选型指南</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Shadowrocket 规则里把某条国内域名改成 DIRECT 了，为什么依然走代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的原因是这条规则写在靠后的位置，上方已经有一条更宽泛的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">RULE-SET</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DOMAIN-KEYWORD</code> 提前命中并结束匹配了。请把它挪到 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[Rule]</code> 列表靠前的自定义区，保存后在首页断开再重连一次 VPN，避免旧的长连接继续复用原先的路由结果。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启广告拦截模块后网银提示网络环境异常，怎么快速恢复？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先在模块页把近期新增的去广告或脚本模块全部关闭，并确认没有把银行域名放进 HTTPS 解密主机名列表里。随后彻底划掉银行 App 进程重新打开测试；如果立刻恢复，再逐个开启模块并用日志功能定位具体拦截了哪一个子域名，给该域名加上置顶直连即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>`no-resolve` 到底要不要加在每一条 IP 规则后面？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">建议给绝大多数用于分流的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">IP-CIDR</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">IP-CIDR6</code> 和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOIP</code> 规则加上 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">no-resolve</code>，尤其是针对域名请求居多的日常浏览场景。这样能避免为了比对 IP 规则而提前发起额外 DNS 查询，降低白屏延迟和解析污染风险；只有明确针对纯 IP 流量时才不必担心它跳过。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>配置里同时存在 `GEOIP,CN,DIRECT` 和国内域名规则集，会不会重复？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不算坏事，反而是比较稳妥的双层搭配。域名规则集负责在不做提前解析的情况下快速把已知国内网站送去直连，而靠后且带 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">no-resolve</code> 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOIP,CN</code> 负责承接那些直接用 IP 连接或漏掉域名收录的国内流量，两者分工明确且几乎不增加明显负担。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用远程模块会不会让机场订阅链接或个人信息泄露？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">纯粹只包含 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[Rule]</code> 的静态域名分流模块风险相对较低，最多影响路由走向；但如果模块包含 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[Script]</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">[URL Rewrite]</code> 且要求开启 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">MITM</code> 解密，它就能在解密作用域内读取或修改请求头与响应内容。因此务必远离来源不明的脚本模块，不要对其授予敏感站点解密权限。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么同一个去广告模块刚装上管用，过两个月反而把页面弄坏了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">移动端应用会频繁调整接口路径与域名结构，把原本独立的广告接口并入主业务 API 或更换 CDN 后，旧模块里写死的正则和拦截规则就很容易误伤正常内容。遇到改版后显示异常，优先检查模块更新时间，长期无人维护的远程模块建议果断停用并清理。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>小程序打不开或图片裂开时，如何用小火箭日志定位具体域名？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">打开 Shadowrocket 底部的设置或数据页进入日志功能，先清空旧记录并确认捕获开关已打开。切回出问题的小程序重现一次白屏或报错，再回到日志里重点查看红色拦截（REJECT）条目以及本应直连却走了海外策略组的域名，把确认属于业务接口的域名加入白名单即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Shadowrocket 的全局路由选“配置”还是“代理”？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">日常使用强烈建议选“配置”（Config），此时客户端才会严格按照你的分流规则区分国内外流量与广告请求。只有临时怀疑某条直连规则写错、想对比强制全走节点是否能打开网页时，才短暂切换到“代理”（Proxy）模式做排查，排查结束记得马上切回配置模式。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把所有常见规则合并成一个超大本地配置文件好不好？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不建议这样做。动辄数万行的单一本地文件在手机端编辑、检索和比对差异都很痛苦，而且只要误删一个逗号或写错一行格式，整个规则段都会解析异常。将主配置保持在百行以内的清晰骨架，动态域名集交给少量可信 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">RULE-SET</code> 维护，后续排障和备份都会轻松许多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>更新 iOS 系统或重启手机后，小火箭的自定义分流规则会丢失吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">正常情况下保存在本地配置列表中的文件不会因为重启或系统升级而消失，但需要注意两点：一是远程订阅或托管配置在强制刷新时可能会覆盖你直接改在托管文件里的内容；二是若模块指向的外部链接失效，下次拉取更新可能会变空。建议把自己的定制条目独立存放在本地配置中并定期导出备份。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/quantumult-x-setup-and-rewrite-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Quantumult X 基础配置与重写风险提示</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果你计划在 iOS 上对比更细致的脚本与重写管理机制，可以延伸查看圈X的安全边界说明。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/loon-ios-routing-and-plugins" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Loon 入门与策略组编排指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">偏好直观界面和策略组自动化测速的 iOS 用户，可对照 Loon 的低功耗编排方式。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">多平台设备专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">覆盖 Windows、macOS、iOS、Android 与路由器的客户端选择清单，方便多端统一管理。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-yuefu-zhuanxian-gaoxingjiabi-jichang-zhinan" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">月付与流量包选型指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在配好分流规则后，按月付周期与流量口径合理挑选配套服务会更稳妥。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果尚未完成初次订阅导入与基础模式确认，可以先从零基础上手流程看起。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">日常遇到的证书信任、订阅失败、扣费争议等常见问题都汇总在这里方便速查。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/system-proxy-left-on-no-network" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">退出代理软件后全电脑断网怎么办：Windows与macOS残留系统代理清理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/v2rayn-windows-complete-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows用v2rayN管理多协议订阅：Xray/sing-box内核切换与路由设置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

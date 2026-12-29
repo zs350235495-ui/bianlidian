@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroOmega浏览器代理插件配置：配合本地端口轻量按域名分流</title>
+  <meta name="description" content="详解旧版扩展停用后的新一代浏览器代理插件如何对接本地客户端监听端口，手把手配置多情景模式、自动切换白名单规则与内网绕过地址，并排查与其他扩展的代理权限冲突，在不碰系统代理的前提下实现轻量按域名分流。" />
+  <meta name="keywords" content="浏览器代理插件配置, ZeroOmega配置教程, SwitchyOmega替代MV3, 自动切换白名单规则, 浏览器局部代理分流" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/browser-proxy-extension-switchyomega" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="ZeroOmega浏览器代理插件配置：配合本地端口轻量按域名分流" />
+  <meta property="og:description" content="详解旧版扩展停用后的新一代浏览器代理插件如何对接本地客户端监听端口，手把手配置多情景模式、自动切换白名单规则与内网绕过地址，并排查与其他扩展的代理权限冲突，在不碰系统代理的前提下实现轻量按域名分流。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/browser-proxy-extension-switchyomega" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ZeroOmega浏览器代理插件配置：配合本地端口轻量按域名分流" />
+  <meta name="twitter:description" content="详解旧版扩展停用后的新一代浏览器代理插件如何对接本地客户端监听端口，手把手配置多情景模式、自动切换白名单规则与内网绕过地址，并排查与其他扩展的代理权限冲突，在不碰系统代理的前提下实现轻量按域名分流。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/browser-proxy-extension-switchyomega#article",
+      "headline": "浏览器扩展ZeroOmega配合本地端口分流：不想开全局代理的轻量方案",
+      "description": "详解旧版扩展停用后的新一代浏览器代理插件如何对接本地客户端监听端口，手把手配置多情景模式、自动切换白名单规则与内网绕过地址，并排查与其他扩展的代理权限冲突，在不碰系统代理的前提下实现轻量按域名分流。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/browser-proxy-extension-switchyomega",
+      "keywords": "浏览器代理插件配置, ZeroOmega配置教程, SwitchyOmega替代MV3, 自动切换白名单规则, 浏览器局部代理分流",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/browser-proxy-extension-switchyomega#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "浏览器扩展ZeroOmega配合本地端口分流：不想开全局代理的轻量方案",
+          "item": "https://jichangbianli.org/articles/browser-proxy-extension-switchyomega"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/browser-proxy-extension-switchyomega#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "ZeroOmega 和原版 SwitchyOmega 是什么关系？安全吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "原版 SwitchyOmega 因长期停更且仍基于旧版 Manifest V2 架构，已被新版 Chromium 浏览器逐步停用。ZeroOmega 是社区基于开源代码继续维护并完成 Manifest V3 迁移的替代分支，保留了几乎一致的界面体验与备份文件格式。安装时务必认准官方浏览器扩展商店或开源项目正式发布页，避免来历不明的魔改打包版，同时定期导出规则备份以防重装丢失。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用了 ZeroOmega 之后，是不是就可以把电脑上的代理客户端关掉了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不行，两者分工完全不同。ZeroOmega 只是一个运行在浏览器内部的规则分发扩展，它本身没有海外节点服务器，也不提供代理协议加密。它负责把你指定的网页请求交给本机 127.0.0.1 的某个监听端口；真正把请求加密转发到远端节点并返回网页内容的，依然是后台运行的本地代理客户端。正确用法是“开着客户端但关掉它的系统代理与虚拟网卡开关”。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果客户端的规则模式已经是“智能分流”，还需要用 ZeroOmega 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这取决于你对“干净边界”的追求程度。如果你平时打开系统代理且没有任何银行、网盘或内网冲突，直接用客户端自带的系统代理就很方便；但如果你发现开启系统代理会导致某些敏感桌面软件弹出环境异常提醒，或者工作电脑不允许改动系统网络配置，那么关闭系统代理、改用 ZeroOmega 只接管浏览器特定域名，就能实现最彻底的零干扰隔离。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么在自动切换模式里加了网站域名，打开还是提示找不到图片或样式？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数现代网站会把 HTML 主页面、图片素材、脚本文件和身份认证拆分成多个不同域名托管，你只把主域名加入了白名单，其他静态资源域名依然走直接连接，一旦资源域名访问失败，页面就会显示错乱或一直转圈。此时点击浏览器右上角 ZeroOmega 图标，查看菜单里提示的未加载域名，把确属该站点依赖的资源域名勾选加入自动切换规则并刷新页面即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "浏览器选择 SOCKS5 协议时，ZeroOmega 会泄露本地 DNS 查询吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在现代 Chromium 内核浏览器（如 Chrome、Edge）中，通过扩展 API 指定的 SOCKS5 代理默认采用远端解析机制，浏览器会把域名交给代理端处理，不会提前在本机用明文 DNS 解析目标站点。需要注意的是，如果网页内部触发了某些未经过代理通道的特殊探测请求（例如部分扩展自身连接或特定 WebRTC 流量），仍需配合浏览器隐私设置或客户端自身配置共同留意。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Firefox 火狐浏览器也能使用 ZeroOmega 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以，Firefox 拥有独立且完整的浏览器级代理配置能力，不仅支持社区移植的 ZeroOmega（或原版 SwitchyOmega），甚至还可以在火狐自身“设置 → 网络设置”里不依赖系统代理单独填写手动代理地址。火狐的另一优势是它的代理配置天然与操作系统完全解耦，非常适合专门留一个火狐配置档来做海外资料检索，把日常国产办公和网银留给主力浏览器。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么 ZeroOmega 选项页提示“代理设置由其他扩展控制”？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为浏览器为了防止多个插件同时篡改网络出口引发死循环，只允许同一时间有一个扩展持有代理控制权。最常见的原因是你电脑里还留着旧版 SwitchyOmega、某款免费 VPN 扩展、抓包调试辅助插件或公司统一下发的浏览器策略扩展。进入 chrome://extensions（Edge 为 edge://extensions）逐一关闭其他涉及代理/网络重定向的扩展，重启浏览器后警告就会消失。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "只把代理配在 ZeroOmega 里，能解决终端命令行 `git clone` 超时吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。浏览器扩展的作用域严格局限在安装它的那个浏览器进程内部，操作系统上的其他桌面客户端、PowerShell、Bash、Git、npm 以及手机端 App 都完全读取不到 ZeroOmega 的规则与端口。如果你同时需要命令行偶尔走代理，最搭档的轻量化方案是在终端里按需启用临时 HTTP_PROXY 环境变量，两者加起来依然无需开启全局虚拟网卡。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在无痕（隐私）窗口里，ZeroOmega 的分流规则默认生效吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "出于隐私保护原则，Chromium 浏览器默认不会在无痕窗口里启用普通扩展，需要你手动授权：进入浏览器扩展管理页，找到 ZeroOmega 的详情设置，打开“在无痕模式下启用”开关后才会生效。不过要留意，无痕窗口和普通窗口共用同一套扩展代理控制权，开启后两个窗口会遵循同一套情景模式，而不会自动各自独立运行不同节点。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果我手动切到 LocalCore 全局情景能打开网页，切回自动切换却不行怎么查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这说明本地客户端和代理节点本身都是完全健康的，问题百分百出在你的“自动切换”规则匹配上。重点检查三处：第一，规则表最底部的默认情景是否设为了“直接连接”，而目标站点域名根本没匹配到上方任何条目；第二，是否把根域名漏掉了（例如只写了 *.domain.com 却访问了 domain.com）；第三，规则列表里上方是否有优先级更高的“直接连接”例外规则提前截胡了这个域名。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Omega分流</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">浏览器扩展ZeroOmega配合本地端口分流：不想开全局代理的轻量方案</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">如果你每天真正需要走代理的只有几个海外网页，根本没必要改动整台电脑的系统代理或安装虚拟网卡。在客户端里只留本地监听端口，再让 ZeroOmega 接管浏览器标签页，是最干净轻量的做法。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Chrome 迁移到 Manifest V3 后，原版 SwitchyOmega 已无法正常启用，ZeroOmega 延续了其情景模式与规则格式并适配新规范。</li>
+          <li>保持代理客户端“仅运行核心、关闭系统代理与 TUN”，把分流边界严格锁死在单一浏览器里，对国内桌面软件零干扰。</li>
+          <li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Auto Switch</code> 情景按从上到下的顺序匹配通配符或正则规则，把默认回退设为直接连接即可实现极简白名单。</li>
+          <li>浏览器扩展无法控制桌面软件与终端，也不能替代本地客户端提供加密隧道；若扩展图标提示被接管，需排查插件冲突。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">从 SwitchyOmega 到 ZeroOmega：为什么这套方案越来越省心</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不少老用户重装电脑后发现熟悉的 SwitchyOmega 在 Chrome 应用商店下架或提示“已不再受支持”。原因在于 Chromium 推进 Manifest V3 扩展标准后，旧版基于 MV2 的背景页机制逐步停用。ZeroOmega 正是在保留原有界面布局、情景模式逻辑和备份文件兼容性的前提下，完成 MV3 适配的社区维护分支。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">这套方案最迷人的地方在于“克制”。你依然在后台运行本地代理客户端，但不打开系统代理开关，也不开启虚拟网卡——客户端仅仅安静地在本机回环地址上开放一个监听端口。随后由浏览器里的 ZeroOmega 决定哪些域名转发进这个端口、哪些网站继续直连。电脑上的微信、网盘、网银、内网后台乃至开发终端都彻底蒙在鼓里，不受任何代理开关影响。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>工作电脑或受限办公环境：无需管理员权限安装虚拟驱动，也不会改动企业原本的网络设置。</li><li>多账号与多浏览需求：可只在某一个 Chrome 用户配置档里安装扩展，另一个配置档保持纯粹原生网络。</li><li>排查站点故障极快：点一下浏览器右上角插件图标就能临时切到“直接连接”或指定情景，不必来回切桌面窗口。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">新建本地代理情景：协议、端口与内网绕过填写要点</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">打开 ZeroOmega 选项页后，第一件事是在“情景模式”中点击新建，类型选择“代理服务器”（可命名为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">LocalCore</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">本地端口</code>）。接着填入本地客户端实际开放的监听地址：服务器填 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code>，端口填客户端界面展示的混合端口或 HTTP 端口（下文以常见示例 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code> 说明，操作时请核对自己的实际端口）。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">关于代理协议选择：如果你的客户端提供 HTTP 混合端口，浏览器里选 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP</code> 通常最省心且兼容性最好；若只开了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">SOCKS5</code> 端口，选择 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">SOCKS5</code> 也能使用，Chromium 内核会默认经由代理隧道转发域名交由远端解析。下方的“不代理的地址列表”建议保持并补充内网保留网段，避免以后把浏览器切到全局该情景时误伤路由器管理后台或本地开发服务。</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>127.0.0.1
+[::1]
+localhost
+192.168.0.0/16
+10.0.0.0/8
+172.16.0.0/12
+*.local</code></pre></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">常见误区：没启动本地客户端却只开插件</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">ZeroOmega 本身只是浏览器的“交通指挥员”，并不自带任何海外线路或加密能力。当你把网页切向 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">LocalCore</code> 却发现所有页面立刻报错拒绝连接时，十有八九是后台代理客户端未启动、端口改了号，或者电脑休眠唤醒后核心服务退出了。</p></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 1：ZeroOmega 常用情景模式类型与适用边界</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">情景模式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">底层行为</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否依赖本地客户端</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适用场合</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见误用</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接连接 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Direct</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">所有请求绕过代理原生直出</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">否</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">银行、政务、内网后台及排障对照</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">忘记切回导致常用外网全超时</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统代理 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">System Proxy</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">跟随操作系统网络代理开关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">取决于系统设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">平时仍习惯开关系统总代理的用户</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">与客户端关闭状态叠加导致混淆</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理服务器 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Proxy Profile</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器所有请求发向指定本地端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是（需监听存活）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">临时排查某个多域名站点缺哪个资源</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">长期挂着导致国内视频与内网也绕路</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自动切换 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Auto Switch</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按规则表分流，未命中走默认情景</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是（命中规则的流量）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常主力，只代理少量指定海外站点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">漏写根域名或附属 CDN 导致页面残缺</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则列表 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Rule List</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">定期拉取远程规则文件自动分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">是</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需要自动维护大批域名列表的进阶玩家</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">导入不可信第三方规则源带来维护风险</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：表中“代理服务器”情景常被当作临时全局排障开关，日常主力建议长期停留在“自动切换”。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">配置自动切换情景：用极简白名单实现无感分流</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">每次打开外网都要手动点图标切换太麻烦，真正的日常主力是“自动切换模式（Auto Switch）”。在选项页点击“auto switch”，把底部的默认情景设为“直接连接”，然后只在上方规则表里添加你真正需要走代理的少数站点。这样一来，未写进列表的所有国内站点、公司后台与日常资讯都会毫无延迟地直接联网。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">添加规则时有三种常用条件类型，最不容易出错的是“域名通配符”：例如填写 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*.example.com</code> 会同时匹配 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">www.example.com</code> 与二级子域名，但要留意，单独写 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*.example.com</code> 在部分场景下可能漏掉不带前缀的根域名 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">example.com</code>，因此习惯写 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*example.com</code> 或补一行根域名更稳妥。至于“URL 通配符”可以细化到路径级，“正则表达式”则留给需要复杂合并规则的进阶用户。此外，当你在网页上遇到某个图片、字体或登录校验脚本加载失败时，点开扩展图标可以看到“当前标签页未加载资源”的失败域名列表，一键勾选即可补齐依赖域。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6"><span class="font-bold text-[#2E2A27] mr-1">为什么一个网站加了主域名还是打不开？：</span>现代网页几乎都会引用外部静态资源 CDN、验证脚本或独立单点登录域名。比如主站是 A 域名，验证码和图片却放在 B 域名上。遇到样式错乱或转圈时，先点开 ZeroOmega 弹窗里的异常请求计数菜单，把被阻塞的关联子域名一并加入自动切换规则即可恢复完整加载。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">多情景进阶与与其他扩展的权限冲突排查</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">除了日常的一条本地代理端口，你还可以利用客户端支持的多监听入口（<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">listeners</code>），在 ZeroOmega 里建出两三个不同用途的情景——例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">WorkPort</code> 绑定工作常用节点组、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ResearchPort</code> 绑定另一地区出口，平时通过自动切换把不同业务站点分别送进不同端口。所有操作都在浏览器内部完成，互不干扰，也不必每次去客户端大菜单里反复改全局指针。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">Chromium 内核有一条硬性规则：同一时间只允许<strong class="font-semibold text-[#2E2A27]">一个</strong>扩展掌控浏览器代理设置（<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">chrome.proxy</code> 权限）。如果你装过其他免费代理扩展、企业内网助手、抓包工具插件或旧版未卸载的 SwitchyOmega，图标上往往会出现冲突警告，规则也不会按预期生效。遇到此类情况，应进入浏览器扩展管理页把多余的代理类插件彻底禁用，只保留 ZeroOmega 一个入口。此外，若是公司统一发放的受管浏览器，企业策略有时会直接锁定代理权限，此时扩展页面会提示“由管理员控制”。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">旧版 SwitchyOmega 规则如何平滑迁移</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果旧版扩展还能打开设置页，直接点击“导入/导出 → 生成备份文件”保存 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.bak</code> 文件；安装 ZeroOmega 后在相同位置“从备份文件恢复”即可无缝继承全部情景与规则列表。若旧版已被浏览器强制停用，也可在备份文件恢复或手动重建核心几个常用白名单条目，顺便清理掉多年不再访问的废弃域名。</p></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 2：ZeroOmega 规则匹配写法与浏览器侧轻重对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">条件类型或写法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">匹配示例</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否匹配根域名</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型优势</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">注意点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名通配符（带点）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*.example.com</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分情况下不匹配 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">example.com</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精准限定所有子域，误伤极少</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">建议同时检查根域名是否需另加一条</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名通配符（无点）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*example.com</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同时匹配根域与子域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">一条顶两条，白名单编写省心</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免过短词根误匹配无关域名</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">URL 通配符</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">https://example.com/docs/*</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限指定路径</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同一站内按目录精细分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无法处理页面加载的其他域名资源</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">正则表达式 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">RegExp</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">^https?://([a-z0-9-]+\.)?example\.org/</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">由表达式自主控制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可合并多组相似域名规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">写错符号会导致整条规则失效且难排查</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比客户端 TUN 模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">作用于浏览器标签页 vs 整机网卡</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限当前浏览器配置文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对桌面软件零打扰、无驱动提权开销</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不接管终端、桌面原生 App 与 UDP 流量</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：自动切换规则列表支持拖动调整先后顺序，越具体的例外规则越应该放在宽泛通配符上方。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">日常维护与“已配置却打不开”的快速核对步骤</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">用好 ZeroOmega 的核心思路就是“白名单保持短小、客户端保持干净、遇到异常先看图标”。当某个网页突然加载空白或提示代理连接失败时，按照以下顺序自查，通常很快就能水落石出。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>核对客户端模式与端口：确保客户端进程正在运行、监听端口与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">LocalCore</code> 一致，且关闭了可能产生双重接管的系统代理开关。</li><li>检查当前标签页命中的情景：点击扩展图标查看当前域名匹配的是“直接连接”还是本地代理情景；必要时先切至全局 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">LocalCore</code> 做对照验证。</li><li>排查隐藏的第三方依赖域名：利用弹窗里的未加载资源提示，补齐登录回调、CDN 静态资源或人机验证组件所依赖的附属域名。</li><li>留意扩展图标状态与冲突：确认浏览器的代理控制权未被抓包插件、其他 VPN 扩展或企业安全策略抢占。</li><li>对比节点本身是否可用：如果手动切至 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">LocalCore</code> 后仍完全无法打开任何海外页面，说明问题已经不在浏览器插件层，应按完整断连排障流程检查订阅、规则与节点健康度。</li></ol></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/connected-but-no-internet-checklist" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">已连接却打不开网页的7步排障清单</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜全平台客户端指引</a>、<a href="/top3-airports-2026" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026 机场推荐深度横评</a>。实际部署或排查阶段也可延伸参考 <a href="/guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">新手便当订阅导入与上手教程</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>ZeroOmega 和原版 SwitchyOmega 是什么关系？安全吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">原版 SwitchyOmega 因长期停更且仍基于旧版 Manifest V2 架构，已被新版 Chromium 浏览器逐步停用。ZeroOmega 是社区基于开源代码继续维护并完成 Manifest V3 迁移的替代分支，保留了几乎一致的界面体验与备份文件格式。安装时务必认准官方浏览器扩展商店或开源项目正式发布页，避免来历不明的魔改打包版，同时定期导出规则备份以防重装丢失。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用了 ZeroOmega 之后，是不是就可以把电脑上的代理客户端关掉了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不行，两者分工完全不同。ZeroOmega 只是一个运行在浏览器内部的规则分发扩展，它本身没有海外节点服务器，也不提供代理协议加密。它负责把你指定的网页请求交给本机 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code> 的某个监听端口；真正把请求加密转发到远端节点并返回网页内容的，依然是后台运行的本地代理客户端。正确用法是“开着客户端但关掉它的系统代理与虚拟网卡开关”。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果客户端的规则模式已经是“智能分流”，还需要用 ZeroOmega 吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这取决于你对“干净边界”的追求程度。如果你平时打开系统代理且没有任何银行、网盘或内网冲突，直接用客户端自带的系统代理就很方便；但如果你发现开启系统代理会导致某些敏感桌面软件弹出环境异常提醒，或者工作电脑不允许改动系统网络配置，那么关闭系统代理、改用 ZeroOmega 只接管浏览器特定域名，就能实现最彻底的零干扰隔离。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么在自动切换模式里加了网站域名，打开还是提示找不到图片或样式？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数现代网站会把 HTML 主页面、图片素材、脚本文件和身份认证拆分成多个不同域名托管，你只把主域名加入了白名单，其他静态资源域名依然走直接连接，一旦资源域名访问失败，页面就会显示错乱或一直转圈。此时点击浏览器右上角 ZeroOmega 图标，查看菜单里提示的未加载域名，把确属该站点依赖的资源域名勾选加入自动切换规则并刷新页面即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>浏览器选择 SOCKS5 协议时，ZeroOmega 会泄露本地 DNS 查询吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在现代 Chromium 内核浏览器（如 Chrome、Edge）中，通过扩展 API 指定的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">SOCKS5</code> 代理默认采用远端解析机制，浏览器会把域名交给代理端处理，不会提前在本机用明文 DNS 解析目标站点。需要注意的是，如果网页内部触发了某些未经过代理通道的特殊探测请求（例如部分扩展自身连接或特定 WebRTC 流量），仍需配合浏览器隐私设置或客户端自身配置共同留意。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Firefox 火狐浏览器也能使用 ZeroOmega 吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">可以，Firefox 拥有独立且完整的浏览器级代理配置能力，不仅支持社区移植的 ZeroOmega（或原版 SwitchyOmega），甚至还可以在火狐自身“设置 → 网络设置”里不依赖系统代理单独填写手动代理地址。火狐的另一优势是它的代理配置天然与操作系统完全解耦，非常适合专门留一个火狐配置档来做海外资料检索，把日常国产办公和网银留给主力浏览器。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么 ZeroOmega 选项页提示“代理设置由其他扩展控制”？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为浏览器为了防止多个插件同时篡改网络出口引发死循环，只允许同一时间有一个扩展持有代理控制权。最常见的原因是你电脑里还留着旧版 SwitchyOmega、某款免费 VPN 扩展、抓包调试辅助插件或公司统一下发的浏览器策略扩展。进入 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">chrome://extensions</code>（Edge 为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">edge://extensions</code>）逐一关闭其他涉及代理/网络重定向的扩展，重启浏览器后警告就会消失。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>只把代理配在 ZeroOmega 里，能解决终端命令行 `git clone` 超时吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能。浏览器扩展的作用域严格局限在安装它的那个浏览器进程内部，操作系统上的其他桌面客户端、PowerShell、Bash、Git、npm 以及手机端 App 都完全读取不到 ZeroOmega 的规则与端口。如果你同时需要命令行偶尔走代理，最搭档的轻量化方案是在终端里按需启用临时 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP_PROXY</code> 环境变量，两者加起来依然无需开启全局虚拟网卡。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在无痕（隐私）窗口里，ZeroOmega 的分流规则默认生效吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">出于隐私保护原则，Chromium 浏览器默认不会在无痕窗口里启用普通扩展，需要你手动授权：进入浏览器扩展管理页，找到 ZeroOmega 的详情设置，打开“在无痕模式下启用”开关后才会生效。不过要留意，无痕窗口和普通窗口共用同一套扩展代理控制权，开启后两个窗口会遵循同一套情景模式，而不会自动各自独立运行不同节点。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果我手动切到 LocalCore 全局情景能打开网页，切回自动切换却不行怎么查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这说明本地客户端和代理节点本身都是完全健康的，问题百分百出在你的“自动切换”规则匹配上。重点检查三处：第一，规则表最底部的默认情景是否设为了“直接连接”，而目标站点域名根本没匹配到上方任何条目；第二，是否把根域名漏掉了（例如只写了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*.domain.com</code> 却访问了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">domain.com</code>）；第三，规则列表里上方是否有优先级更高的“直接连接”例外规则提前截胡了这个域名。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/connected-but-no-internet-checklist" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">已连接却打不开网页的7步排障清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若切到浏览器全局代理情景后仍无法访问网页，可按 7 步顺序排查节点与本地环境。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜全平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查阅你所使用系统的客户端入口及本地监听端口设置方式。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排除扩展与本地端口问题后，若依然频繁超时丢包，可结合线路横评对比节点质量。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">尚未在本地安装客户端或导入订阅的用户，可先完成基础入门配置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到端口占用、订阅异常或安全警告时，可先查高频问答汇总。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/lan-sharing-proxy-local-port" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">用电脑给同一Wi-Fi下的手机或主机共享代理：Allow LAN设置与防火墙</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/client-geoip-geosite-update-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">GeoIP与GeoSite数据库更新失败怎么办：手动替换与自动镜像源配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

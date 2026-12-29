@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gmail/Outlook邮件收发失败排查：端口与代理</title>
+  <meta name="description" content="梳理Gmail与Outlook客户端在使用IMAP/SMTP收发邮件时遭遇465、587、993端口封锁、代理模式未接管及OAuth令牌失败的排查步骤，附端口兼容与客户端接管对照表。" />
+  <meta name="keywords" content="Gmail Outlook收发失败, IMAP SMTP端口封锁, 465 587 993 代理, 邮件客户端走代理, OAuth令牌续期失败, TUN模式邮件收发" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/email-gmail-outlook-imap-smtp" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Gmail/Outlook邮件收发失败排查：端口与代理" />
+  <meta property="og:description" content="梳理Gmail与Outlook客户端在使用IMAP/SMTP收发邮件时遭遇465、587、993端口封锁、代理模式未接管及OAuth令牌失败的排查步骤，附端口兼容与客户端接管对照表。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/email-gmail-outlook-imap-smtp" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Gmail/Outlook邮件收发失败排查：端口与代理" />
+  <meta name="twitter:description" content="梳理Gmail与Outlook客户端在使用IMAP/SMTP收发邮件时遭遇465、587、993端口封锁、代理模式未接管及OAuth令牌失败的排查步骤，附端口兼容与客户端接管对照表。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/email-gmail-outlook-imap-smtp#article",
+      "headline": "Gmail、Outlook客户端IMAP/SMTP收发失败排查：端口封锁与代理兼容",
+      "description": "梳理Gmail与Outlook客户端在使用IMAP/SMTP收发邮件时遭遇465、587、993端口封锁、代理模式未接管及OAuth令牌失败的排查步骤，附端口兼容与客户端接管对照表。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/email-gmail-outlook-imap-smtp",
+      "keywords": "Gmail Outlook收发失败, IMAP SMTP端口封锁, 465 587 993 代理, 邮件客户端走代理, OAuth令牌续期失败, TUN模式邮件收发",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/email-gmail-outlook-imap-smtp#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "高频应用场景实操",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Gmail、Outlook客户端IMAP/SMTP收发失败排查：端口封锁与代理兼容",
+          "item": "https://jichangbianli.org/articles/email-gmail-outlook-imap-smtp"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/email-gmail-outlook-imap-smtp#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么网页版 Gmail 能秒开，但 Thunderbird 或 Outlook 就是提示连接超时？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "核心原因在于端口与代理读取机制不同。网页版只走 HTTPS 443，会遵循系统 HTTP 代理或浏览器插件；桌面客户端走 IMAP 993 和 SMTP 465/587，很多软件忽略系统代理并直接本地出站。开启 TUN 模式或在客户端内单独填入 SOCKS5 并勾选远程 DNS，通常就能解决。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "收邮件一切正常，但点击发送永远卡在发件箱，是密码错了吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "多半不是密码问题，收信通说明认证基本正常。发信走独立的 SMTP 465/587 通道，常见卡点有两个：一是节点服务端出于反垃圾策略封禁了 465/587 出站；二是加密与端口配错（例如 465 选了 STARTTLS）。先核对配对，再换同地区节点复测。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "SMTP 发信时选 465 端口还是 587 端口更稳妥？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "两者安全性都符合现代加密标准，区别只在握手方式与防火墙放行习惯。465 为隐式 TLS，建连即加密；587 先建立会话再用 STARTTLS 升级加密。Gmail 与 Outlook 都支持这两种，若代理节点阻断 465，直接改用 587 即可，无需死磕单一端口。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "国内企业邮箱和海外 Gmail 放在同一个客户端里，开启 TUN 后国内邮箱被要求验证怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为开启 TUN 后若未配直连规则，国内企业邮和网易邮箱也会从海外出口登录，极易触发异地风控或短信验证。只需在分流规则里把国内常用邮箱域名显式置顶为 DIRECT 直连，仅让 Gmail 和 Outlook 走代理组即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用 Gmail 时输入正确密码仍一直报错，提示需要应用专用密码是怎么回事？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Google 已关停“安全性较低的应用”，禁止主密码直接走基础认证。较新客户端请改用 OAuth2 浏览器授权；若是老客户端、扫码打印机或命令行脚本不支持 OAuth，则需先开启两步验证再生成 16 位“应用专用密码”填入。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "OAuth 授权网页登录后显示无法访问 127.0.0.1 或授权卡死怎么处理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "OAuth 完成后浏览器会把令牌回调到本机 127.0.0.1 随机端口。若代理软件没把 localhost 和 127.0.0.1 设在绕过列表里，或扩展劫持了回环请求，授权就会卡死。确保本地回环直连并临时关闭激进拦截插件后重试即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "杀毒软件或企业终端安全软件会影响邮件客户端的 TLS 握手吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会。许多安全软件默认开启 HTTPS 或邮件扫描，充当中间人解密重签证书，严格校验 TLS 证书链的客户端在叠加代理时会直接报错断开。可先临时关闭邮件扫描做对照测试，确认为其所致后将邮箱域名加入排除名单。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么切换了另一个国家的节点后，Outlook 立刻锁账号或弹安全验证？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "微软与谷歌风控会监测登录 IP 的地理跨度和历史信誉。客户端若在日美欧间频繁跳变或命中高共用低信誉出口，会立即要求二次验证。日常办公请为邮件域名固定单一低波动策略组，禁用短周期自动测速切换。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用 PowerShell 的 Test-NetConnection 测 993 端口失败，一定说明代理坏了吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定。Windows 命令行默认不读取系统 HTTP 代理。若当时未开 TUN 模式，测到的只是本地宽带直连海外的结果，超时属正常。确认 TUN 已接管流量或用工具指定本地 SOCKS5 端口后，结果才真正具备故障排查意义。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "邮件同步带有几百兆大附件时，为什么会拖慢整个客户端甚至导致频繁断连？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大附件传输会挤占上行或下行带宽，若本地缺少队列调度，缓冲区堆积会拖慢心跳和确认包，触发远端超时断开。建议限制客户端附件同步时间窗（如仅缓存近三个月），并同步排查本地上行拥塞和节点丢包。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>高频应用场景实操</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">邮件端口排查</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-teal-50 text-teal-800 border-teal-200">
+          <span>高频应用场景实操</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Gmail、Outlook客户端IMAP/SMTP收发失败排查：端口封锁与代理兼容</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">网页端明明能正常收发 Gmail 或 Outlook，桌面客户端却反复提示连接超时、证书错误或认证失败。这类故障多半卡在 465、587、993 等非 HTTP 端口没有被代理软件接管，或者当前出口节点出于反垃圾策略限制了邮件发信出站。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>收信（IMAP 993）与发信（SMTP 465/587）是两条完全独立的 TCP 会话，必须分开验证，不要看到能收信就认为代理链路完全正常。</li>
+          <li>仅开启系统 HTTP 代理时，多数桌面邮件客户端不会自动把 IMAP/SMTP 流量送进隧道，需改为客户端内置 SOCKS5 或启用 TUN 虚拟网卡模式。</li>
+          <li>部分代理节点会主动阻断 25 甚至 465/587 出站以防垃圾邮件滥用，遇上收信正常但发信超时，先切换同地区其他出口验证端口出站权限。</li>
+          <li>Gmail 与 Microsoft 365 已全面收紧基础密码登录，浏览器 OAuth2 弹窗授权回调往往与邮件端口走不同分流，若弹窗和收发分属不同出口极易触发风控拦截。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">一、邮件客户端报错别先怪密码：拆解收信与发信的独立链路</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先在浏览器隐私窗口登录网页版邮箱，确认账号本身没有被临时锁定、没有触发异常地点安全验证。</li><li>观察客户端报错发生在拉取文件夹阶段还是点击发送阶段：前者指向 993 收信端口或授权令牌，后者多半是 465/587 出站被拦。</li><li>检查客户端内置的“账户日志”或“诊断控制台”，重点看停在 Resolving host（解析）、Connecting（TCP 三次握手）、TLS handshake（证书协商）还是 AUTH XOAUTH2（令牌验证）。</li><li>比对系统代理与全局/TUN 状态：只要停在 Connecting 阶段超时，八成是流量直接从本地宽带出去了，或者命中了屏蔽邮件端口的代理出口。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">很多团队排查时只点“接收邮件”，看到新邮件进来就以为线路没问题，结果写完正式报价单点发送才卡在发件箱。发信端口 465 与 587 在安全策略上远比收信 993 敏感，上线新环境或切换办公网络后，务必用测试邮件完成一轮收发闭环。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">二、465、587、993与143端口实操边界：运营商封锁与代理节点出站限制</h2>
+        <div class="space-y-3">
+
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>macOS 或 Linux 检查 993 与 465 握手：
+openssl s_client -connect imap.gmail.com:993 -servername imap.gmail.com
+openssl s_client -connect smtp.gmail.com:465 -servername smtp.gmail.com
+
+Windows PowerShell 检查端口连通：
+Test-NetConnection smtp.office365.com -Port 587
+Test-NetConnection imap.gmail.com -Port 993</code></pre>
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>遇到 465 端口超时时，可先尝试切换到 SMTP 587 配合 STARTTLS；某些防火墙只拦 465 而放行 587，反之亦然。</li><li>Outlook 或 Microsoft 365 企业账户在部分办公网上允许直连或使用微软亚太边缘节点，若走代理反而频繁断线，应对比直连与分流两条路径。</li><li>跨区切换邮件节点时尽量固定同一国家或地区，避免短时间内在日美欧多地跳动触发邮箱风控。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常用邮件协议端口、加密方式与代理链路兼容性对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">协议与端口</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">加密标准</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要用途</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">运营商常见策略</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">代理节点出站常见情况</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">排障优先级与建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IMAP 993</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隐式 SSL/TLS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">收信与文件夹双向同步</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基本放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">绝大多数节点默认放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">首选收信端口，若超时优先查是否漏走 TUN 或 DNS 污染</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IMAP 143</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">明文或 STARTTLS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旧式邮件收信</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偶有干扰或限速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">易触发服务商策略拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不建议继续使用，统一迁移至 993</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SMTP 465</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隐式 SSL/TLS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端加密发信</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分宽带放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分节点会出于反垃圾邮件封禁</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">与 587 互为备选；发信卡住先换节点再测</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SMTP 587</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">STARTTLS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主流客户端提交发信</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">相对友好但有抖动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分节点放行度高于 465</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Outlook 与 Gmail 推荐默认提交端口，需留意证书握手</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SMTP 25</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">明文或机会加密</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">服务器间投递</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家用宽带普遍封禁</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">几乎所有公共节点默认阻断</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端严禁使用，切勿因报错回退至 25</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">POP3 995</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隐式 SSL/TLS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单向下载邮件至本地</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基本放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多数节点放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅用于只下载备份的老式归档需求，多端同步改用 IMAP</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS 443</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TLS 1.2 / 1.3</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">OAuth2 登录及新版云同步</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全网放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全正常，等同网页流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">若 443 正常而 993/587 异常，基本可锁定非 HTTP 端口接管问题</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">三、代理模式、TUN虚拟网卡与规则分流冲突：客户端为何没走隧道</h2>
+        <div class="space-y-3">
+
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>单机优先方案：在代理客户端开启 TUN 虚拟网卡模式（或 Enhanced Mode），让操作系统路由表接管 IMAP/SMTP 的原生 TCP 包，并确认 DNS 解析走远程或 Fake-IP 模式。</li><li>不想开 TUN 时的替代方案：像 Thunderbird 这类支持独立代理设置的客户端，可手动把连接设置改为 SOCKS v5 指向本地代理端口（常见为 7890 或 10808），并务必勾选“使用 SOCKS v5 时通过代理转发 DNS”。</li><li>双邮箱共存策略：将国内企业邮箱域名（如 mxhichina.com、exmail.qq.com、163.com）显式置顶为 DIRECT 直连，将 Gmail、Outlook 及微软登录域指向稳定的低延迟办公代理组。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">四、OAuth 2.0令牌续期与系统证书校验：比账号密码更隐蔽的卡点</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">新版 Outlook（以及 macOS 版的云同步模式）在底层会先把邮箱账号同步到微软云端中转服务器，客户端与微软云之间主要通过 443 端口 HTTPS 通信；而经典版 Outlook 和 Thunderbird 则由本机直连 IMAP/SMTP 端口。前者在代理环境下更容易受浏览器登录态与 WebView2 影响，后者则直接考验非 HTTP 端口接管与节点出站策略。</div>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">主流桌面与移动邮件客户端代理接管行为对比矩阵</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">客户端名称</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">系统HTTP代理兼容性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">内置独立SOCKS5支持</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">认证机制特点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">高频翻车场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Mozilla Thunderbird</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分遵循，易受环境变量影响</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持，且可勾选远程代理 DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">OAuth2 弹出内嵌授权窗</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">忘记勾选 SOCKS5 远程 DNS 导致域名被本地污染</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">经典版 Outlook（Win）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IMAP/SMTP 默认忽略 HTTP 代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不支持原生 SOCKS5 配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Modern Auth 依赖 WebView2</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">未开 TUN 导致收发直连超时，或系统代理未绕过回环地址</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新版 Outlook（Win）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">跟随系统代理与 WebView2</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不支持独立代理字段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">云端托管同步，主要走 443</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器与系统代理不一致导致 OAuth 登录窗白屏</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Apple Mail（macOS/iOS）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受系统网络扩展与 VPN 控制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需依赖全局 VPN/TUN 接管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">调用系统账户框架授权</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分流规则漏写苹果推送或微软认证域导致间歇性断线</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Foxmail / eM Client</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅部分版本支持代理设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视版本而定，SOCKS5 覆盖有限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新版已支持 Gmail/M365 OAuth</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同时收发国内与海外邮箱时，全部塞进海外节点触发国内风控</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">五、分阶段故障复盘清单：从本地客户端到邮件网关的验证顺序</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>第 1 步（看范围）：网页版能否正常登录收发？如果网页版也不通，先查 DNS、代理连通性与账户安全通知。</li><li>第 2 步（分收发）：报错只在拉取新邮件还是只在发信？收信通、发信断，优先怀疑代理节点屏蔽了 465 或 587 出站端口。</li><li>第 3 步（核接管）：暂时切换为 TUN 模式并勾选绕过本地回环地址（127.0.0.1、localhost），若瞬间恢复，说明客户端先前忽略了系统 HTTP 代理。</li><li>第 4 步（查分流）：打开代理软件的实时连接日志，手动点击“发送/接收”，观察命中的域名规则与实际出站策略是 DIRECT 还是节点组，并检查有没有遗漏 login.microsoftonline.com、accounts.google.com 等认证域名。</li><li>第 5 步（清令牌）：确认时间同步正常后，移除失效的旧 OAuth 缓存或重新走一遍浏览器授权，若杀毒软件开启了邮件扫描或 SSL 检测，临时关闭该模块再测一次。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/freelance-design-figma-canva-adobe" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设计师联网优化与缓存策略</a>、<a href="/articles/scene-to-plan-quick-match-table" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">12 类常见场景配置总表</a>、<a href="/articles/home-multi-device-compat-checklist" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">手机、电脑、电视、主机与NAS全覆盖方案</a>。实际部署或排查阶段也可延伸参考 <a href="/blog" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">便利店日志</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-teal-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么网页版 Gmail 能秒开，但 Thunderbird 或 Outlook 就是提示连接超时？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">核心原因在于端口与代理读取机制不同。网页版只走 HTTPS 443，会遵循系统 HTTP 代理或浏览器插件；桌面客户端走 IMAP 993 和 SMTP 465/587，很多软件忽略系统代理并直接本地出站。开启 TUN 模式或在客户端内单独填入 SOCKS5 并勾选远程 DNS，通常就能解决。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>收邮件一切正常，但点击发送永远卡在发件箱，是密码错了吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">多半不是密码问题，收信通说明认证基本正常。发信走独立的 SMTP 465/587 通道，常见卡点有两个：一是节点服务端出于反垃圾策略封禁了 465/587 出站；二是加密与端口配错（例如 465 选了 STARTTLS）。先核对配对，再换同地区节点复测。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>SMTP 发信时选 465 端口还是 587 端口更稳妥？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">两者安全性都符合现代加密标准，区别只在握手方式与防火墙放行习惯。465 为隐式 TLS，建连即加密；587 先建立会话再用 STARTTLS 升级加密。Gmail 与 Outlook 都支持这两种，若代理节点阻断 465，直接改用 587 即可，无需死磕单一端口。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>国内企业邮箱和海外 Gmail 放在同一个客户端里，开启 TUN 后国内邮箱被要求验证怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为开启 TUN 后若未配直连规则，国内企业邮和网易邮箱也会从海外出口登录，极易触发异地风控或短信验证。只需在分流规则里把国内常用邮箱域名显式置顶为 DIRECT 直连，仅让 Gmail 和 Outlook 走代理组即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用 Gmail 时输入正确密码仍一直报错，提示需要应用专用密码是怎么回事？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Google 已关停“安全性较低的应用”，禁止主密码直接走基础认证。较新客户端请改用 OAuth2 浏览器授权；若是老客户端、扫码打印机或命令行脚本不支持 OAuth，则需先开启两步验证再生成 16 位“应用专用密码”填入。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>OAuth 授权网页登录后显示无法访问 127.0.0.1 或授权卡死怎么处理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">OAuth 完成后浏览器会把令牌回调到本机 127.0.0.1 随机端口。若代理软件没把 localhost 和 127.0.0.1 设在绕过列表里，或扩展劫持了回环请求，授权就会卡死。确保本地回环直连并临时关闭激进拦截插件后重试即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>杀毒软件或企业终端安全软件会影响邮件客户端的 TLS 握手吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会。许多安全软件默认开启 HTTPS 或邮件扫描，充当中间人解密重签证书，严格校验 TLS 证书链的客户端在叠加代理时会直接报错断开。可先临时关闭邮件扫描做对照测试，确认为其所致后将邮箱域名加入排除名单。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么切换了另一个国家的节点后，Outlook 立刻锁账号或弹安全验证？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">微软与谷歌风控会监测登录 IP 的地理跨度和历史信誉。客户端若在日美欧间频繁跳变或命中高共用低信誉出口，会立即要求二次验证。日常办公请为邮件域名固定单一低波动策略组，禁用短周期自动测速切换。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用 PowerShell 的 Test-NetConnection 测 993 端口失败，一定说明代理坏了吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定。Windows 命令行默认不读取系统 HTTP 代理。若当时未开 TUN 模式，测到的只是本地宽带直连海外的结果，超时属正常。确认 TUN 已接管流量或用工具指定本地 SOCKS5 端口后，结果才真正具备故障排查意义。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>邮件同步带有几百兆大附件时，为什么会拖慢整个客户端甚至导致频繁断连？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大附件传输会挤占上行或下行带宽，若本地缺少队列调度，缓冲区堆积会拖慢心跳和确认包，触发远端超时断开。建议限制客户端附件同步时间窗（如仅缓存近三个月），并同步排查本地上行拥塞和节点丢包。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/freelance-design-figma-canva-adobe" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设计师联网优化与缓存策略</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延伸了解办公协同场景下如何隔离长连接业务与大资源上传，避免互相抢占带宽。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/scene-to-plan-quick-match-table" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">12 类常见场景配置总表</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照跨境外贸、邮件与日常办公的客观流量、延迟与计费周期区间。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/home-multi-device-compat-checklist" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">手机、电脑、电视、主机与NAS全覆盖方案</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比单终端装软件与软路由网关方案，解决办公设备代理接管不一致的问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志</a>
+            <span class="text-xs text-[#6B6560] block mt-1">检索更多协议原理、客户端排障与流量精算专题内容。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/post-bufferbloat-aqm-cake" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">缓冲区膨胀与 AQM/CAKE 队列优化笔记</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查大附件上传引发的上行缓冲区拥塞与长连接心跳超时。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱</a>
+            <span class="text-xs text-[#6B6560] block mt-1">结合延迟、抖动与晚高峰评估方法核实当前办公节点的稳定性。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查找 Windows、macOS、iOS 与 Android 各端推荐客户端与接管指引。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

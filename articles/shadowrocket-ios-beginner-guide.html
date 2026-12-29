@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>苹果手机使用Shadowrocket小火箭入门：订阅更新、全局路由与基础设置</title>
+  <meta name="description" content="面向苹果手机新手的小火箭实用上手教程，讲清首次网络隧道授权弹窗、三种订阅导入与报错排查、配置与代理和直连及场景四种全局路由差异、自动更新节奏控制、连通性测试方法与精简清爽的轻量日常设置建议。" />
+  <meta name="keywords" content="Shadowrocket新手教程, iPhone小火箭配置, Shadowrocket全局路由, 小火箭订阅自动更新, iOS分流规则入门" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/shadowrocket-ios-beginner-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="苹果手机使用Shadowrocket小火箭入门：订阅更新、全局路由与基础设置" />
+  <meta property="og:description" content="面向苹果手机新手的小火箭实用上手教程，讲清首次网络隧道授权弹窗、三种订阅导入与报错排查、配置与代理和直连及场景四种全局路由差异、自动更新节奏控制、连通性测试方法与精简清爽的轻量日常设置建议。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/shadowrocket-ios-beginner-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="苹果手机使用Shadowrocket小火箭入门：订阅更新、全局路由与基础设置" />
+  <meta name="twitter:description" content="面向苹果手机新手的小火箭实用上手教程，讲清首次网络隧道授权弹窗、三种订阅导入与报错排查、配置与代理和直连及场景四种全局路由差异、自动更新节奏控制、连通性测试方法与精简清爽的轻量日常设置建议。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/shadowrocket-ios-beginner-guide#article",
+      "headline": "iPhone使用Shadowrocket小火箭入门：订阅更新、全局路由与省电设置",
+      "description": "面向苹果手机新手的小火箭实用上手教程，讲清首次网络隧道授权弹窗、三种订阅导入与报错排查、配置与代理和直连及场景四种全局路由差异、自动更新节奏控制、连通性测试方法与精简清爽的轻量日常设置建议。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/shadowrocket-ios-beginner-guide",
+      "keywords": "Shadowrocket新手教程, iPhone小火箭配置, Shadowrocket全局路由, 小火箭订阅自动更新, iOS分流规则入门",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/shadowrocket-ios-beginner-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "iPhone使用Shadowrocket小火箭入门：订阅更新、全局路由与省电设置",
+          "item": "https://jichangbianli.org/articles/shadowrocket-ios-beginner-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/shadowrocket-ios-beginner-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Shadowrocket 首页的“添加VPN配置”弹窗安全吗，会不会把手机密码交出去？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是苹果iOS系统本身的权限机制，并非Shadowrocket在窃取你的锁屏密码。在iPhone上，任何使用本地网络隧道框架的分流应用都必须向系统申请创建一条本地VPN描述文件，面容ID或密码校验也是直接交给iOS系统完成的。你只需确保自己下载的是正版App、并且导入的是可信的个人订阅即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么点开了顶部的连接开关，Safari里国内国外网站还是跟没开一样？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "首先核对节点列表左侧的小黄点是不是选中了真实有效节点，而不是停在空的“默认”栏；其次点开“全局路由”确认没有误停留在“直连”；最后检查当前选中的节点右侧是否能正常测出连通性延迟。如果刚刚改过订阅或导入新配置，可以先关掉顶部开关等两秒再重新开启，让系统隧道重载规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "刚买的新手该在全局路由里选“配置”还是“代理”？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "几乎所有日常使用场景都应该毫不犹豫地选“配置”。在配置模式下，Shadowrocket会自动区分国内主流服务和海外网站，让微信、淘宝、地图和高德保持本地高速直连，只有海外请求才走节点，既省套餐流量也不容易触发国内银行类应用的异地IP风控。“代理”模式仅适合用来临时排查某条冷门网址是不是没被规则覆盖。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Shadowrocket 里导入了两个不同机场的订阅，怎么把它们区分开或删掉其中一个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "导入时强烈建议把“备注”栏写成好辨认的名字（例如主备用途或简短标签），这样在首页列表里不同来源的节点就会折叠归类在各自的标题栏下面，点开即可切换或单独测速。如果某个试用订阅过期不用了，在首页找到该订阅条目向左滑动点击“删除”，即可一并清掉它底下的旧节点，保持界面清爽。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "订阅更新时报错“找不到服务器”或拉取成空白怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见原因有三个：一是复制订阅链接时末尾多带了空格或漏掉最后几个字符；二是所处Wi-Fi网络拦截或污染了订阅域名，此时先切到手机蜂窝网络再左滑重试更新往往立刻成功；三是该订阅本身已到期、重置或服务商更换了新的订阅地址，回到后台复制最新链接重新导入即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启“按需连接”以后，手动在首页关掉开关它怎么过一秒又自动打开了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这正是“按需连接”触发了你之前勾选的规则，系统认为当前网络环境仍符合“必须保持隧道开启”的条件，所以自动把连接重新拉起了。想彻底手动断开时，需要进入“设置 → 按需连接”先把对应触发开关关掉（或者在iOS系统“设置 → VPN”里临时关闭按需连接），平时刚上手不熟悉规则时建议先不要开这项功能。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么点“连通性测试”看到节点全是绿色数字，打开视频应用却一直转圈？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为简单的连通性测试只向节点发一次极小的握手包，它测不出当前节点在高并发下是不是被限速、带宽是否已打满，也测不出目标流媒体平台是否拉黑了这个出口IP。碰到绿灯卡顿时，先去设置里确认测试方式是否为 CONNECT 或 TCP，再手动切到同区另一个节点或者日本、新加坡等备选地区实测播放。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "新手有必要去网上到处找“去广告重写模块”和MITM证书装进小火箭吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不建议新手盲目安装。HTTPS中间人解密（MITM）需要你在系统里信任一张自定义根证书，如果加载了来源不明、夹带恶意逻辑的第三方远程重写脚本，不仅存在隐私与请求篡改风险，还经常把正常购物、银行支付或游戏登录页面改报错。入门阶段只使用干净的基础分流规则已经完全够用，确需扩展时务必只选开源透明且自己能看懂的规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "iPhone 上已经打开了Shadowrocket，为什么“个人热点”分享给电脑时电脑却没走代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是iOS系统本身的网络架构限制：手机开启个人热点共享网络时，连入热点的电脑或平板走的是独立蜂窝转发通道，默认不会经过iPhone上运行的Shadowrocket隧道。如果需要让电脑也走代理，最稳妥的做法是在电脑端直接安装对应桌面客户端（如Clash Verge Rev）并导入同一份订阅，比强行在手机上开局域网共享代理稳定得多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "长时间不用境外网页的时候，把Shadowrocket挂在“配置”模式一直开着好，还是随用随关好？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这取决于你的使用频率与偏好。如果每天隔十几分钟就要查消息、收海外邮件或用AI工具，保持“配置”模式常开最连贯省心；如果一天只偶尔点开一两次查资料，随手关掉顶部的连接开关也完全没问题，还能避免某些对本地网络极为挑剔的App偶尔受到隧道干扰。注意只要别误挂在“代理”模式，日常使用开销都很温和。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">小火箭入门教程</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">iPhone使用Shadowrocket小火箭入门：订阅更新、全局路由与省电设置</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">装好Shadowrocket后面对密密麻麻的英文参数无从下手，其实日常用顺只需要搞懂三件事：订阅怎么稳妥导入更新、全局路由到底该点哪个、以及别让无谓的后台轮询拖慢体验。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>95%的日常使用都应把“全局路由”保持在 <strong class="font-semibold text-[#2E2A27]">配置（Config）</strong>，切勿长期误挂在“代理（Proxy）”导致国内应用变慢并浪费流量。</li>
+          <li>导入订阅后及时核对“订阅自动更新”开关，并优先在Wi-Fi环境下按天更新，避免频繁拉取失败消耗蜂窝流量。</li>
+          <li>延迟测速建议在设置中改用更能反映真实握手的测试方式，不要只盯着纯ICMP Ping数字盲选。</li>
+          <li>保持单份主力配置、关闭不需要的旧模块与高频后台轮询，手机端连接反而更利落省心。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">首次启动与三种订阅导入方式：五分钟把节点列出来</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">首次在iPhone或iPad上打开Shadowrocket，系统会在你拨动顶部连接开关时弹出“Shadowrocket想添加VPN配置”的权限提示，这是iOS沙盒管理本地网络隧道的标准流程，点击“允许”并验证面容ID或锁屏密码即可，不必担心。在还没导入任何节点之前，首页是空荡荡的，接下来把机场提供的订阅接进来即可。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">手动粘贴URL导入（最稳妥）</strong>：点击右上角 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">+</code> 号，将“类型”改为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Subscribe</code>（订阅），把复制好的订阅链接粘贴进 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">URL</code> 栏，备注填上自己好认的服务名称后点击右上角“完成”，软件会自动拉取节点列表。</li><li><strong class="font-semibold text-[#2E2A27]">一键扫码导入</strong>：在电脑端机场后台打开订阅二维码，回到Shadowrocket首页点左上角扫描框直接识别，适合不想在手机上反复切换应用复制长链接的新手。</li><li><strong class="font-semibold text-[#2E2A27]">后台一键唤起导入</strong>：部分服务商网页提供“一键导入Shadowrocket”按钮，点击后Safari会询问是否打开该App。注意仅在确认网页确为自己购买的正规后台时才允许跳转，防止误导入陌生配置。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6"><span class="font-bold text-[#2E2A27] mr-1">拉取成功却显示为空列表？：</span>如果点击保存后节点区仍一片空白，先确认粘贴的是“Shadowrocket/通用订阅”而不是其他软件专属格式，其次检查是否处于受限Wi-Fi环境导致订阅域名被拦截，可以切到手机蜂窝网络左滑该订阅条点击“更新”重试一次。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">新手最容易点错的选项：彻底分清四种全局路由模式</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">Shadowrocket首页非常显眼的位置有一行 <strong class="font-semibold text-[#2E2A27]">全局路由（Global Routing）</strong>，点进去有四个选项：<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">配置</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">代理</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">直连</code> 和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">场景</code>。很多刚上手的朋友以为想上网更快就该选“代理”，结果微信发图转半天、外卖软件定位飘去香港，月底套餐流量还莫名其妙见底。弄懂这四个词，等于学会了小火箭一半的核心。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">日常绝大部分时间，你只需要稳稳停留在 <strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">配置（Config）</code></strong>。在这个模式下，小火箭会依据底部的本地配置文件规则自动分流——国内主流App、网银、地图导航与局域网设备直接走本地网络，境外目标才走选中的节点。而 <strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">代理（Proxy）</code></strong> 会无差别地把整部手机几乎所有流量塞进代理隧道，仅适合排查某款应用是不是因漏规则而打不开时的临时测试。<strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">直连（Direct）</code></strong> 则是让隧道保持挂载但不代理任何流量，方便临时绕开调试。至于 <strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">场景（Scene）</code></strong>，则是给进阶用户按Wi-Fi名称或蜂窝环境自动切换不同策略准备的联动开关。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Shadowrocket 首页四种“全局路由”模式的作用边界对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">全局路由选项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">国内App与网页走向</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">海外目标流量走向</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">流量消耗与速度影响</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐使用场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置 (Config)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按规则直连本地网络</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按规则走选中节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最节省，国内国外各得其所</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">95%以上的日常主力挂机状态</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理 (Proxy)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强制绕经海外节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">走选中节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">易耗光流量且国内App变慢</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限临时测试某个域名是否漏规则</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直连 (Direct)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">走本地网络</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">也走本地网络（不代理）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不消耗套餐代理流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排查网络故障或临时直连测试</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">场景 (Scene)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按Wi-Fi/蜂窝规则切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按预设场景自动调整</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">取决于自定义场景策略</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">进阶用户多网络环境自动联动</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">每次打开Shadowrocket后如果不确定当前为什么国内App卡顿，第一眼先看首页全局路由是不是被误点到了“代理”。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">订阅自动更新节奏与节点测速的正确打开方式</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">机场偶尔会维护入口机房、替换备用域名或下线过载节点，如果长期从不刷新订阅，某天突然连不上就会以为服务崩了。进入底部 <strong class="font-semibold text-[#2E2A27]">设置 → 订阅</strong>，打开 <strong class="font-semibold text-[#2E2A27]">打开时更新</strong> 或开启 <strong class="font-semibold text-[#2E2A27]">自动后台更新</strong> 即可省去手动刷新的麻烦；如果担心外出流量不够，保持“仅在连接Wi-Fi时更新”或把间隔调到每天一次左右，既能及时同步节点变更，也不会因为后台频繁发起请求产生无谓开销。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在首页挑选节点时，点击“连通性测试”后会看到每个节点右侧出现毫秒数值。这里有个实用小细节：默认测速方法有时受网络环境影响并不准确，可以去 <strong class="font-semibold text-[#2E2A27]">设置 → 延迟测试方法</strong> 里从纯ICMP切换为 <strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">CONNECT</code></strong> 或 <strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">TCP</code></strong>（实际发起一次轻量连接握手），更能过滤掉“能Ping通但实际握手超时”的假绿节点。不过还是要记住，毫秒数只代表一次轻探测，真遇到晚间突然变慢时，手动切到邻近备用地区实际刷一下网页才靠谱。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">轻量日常设置：减少无效后台开销与干扰</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">移动端和桌面电脑不同，它要频繁在蜂窝5G、地铁弱信号和家庭Wi-Fi之间来回切换，还要兼顾iOS严格的后台资源调度。相比折腾各种花哨参数，做好几项克制的轻量客户端设置就能让Shadowrocket既稳又安静。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">清理冗余旧订阅与失效节点</strong>：不再续费的试用订阅及时左滑删除，减少自动测速与启动更新时对着过期地址反复重试的开销。</li><li><strong class="font-semibold text-[#2E2A27]">按需启用“按需连接（On Demand）”</strong>：如果你经常进出电梯或切换固定办公Wi-Fi，可以在“设置 → 按需连接”里决定哪些受信任的内网Wi-Fi自动断开或保持连接，省去每次手动开关的烦恼。</li><li><strong class="font-semibold text-[#2E2A27]">关闭非必需的日志与重写模块</strong>：刚入门阶段尽量不要随手下载来路不明的第三方MITM解密与广告重写脚本。开启大量HTTPS解密不仅容易引发某些银行或支付App报错拒登，也会明显增加手机本地CPU转发负担。</li><li><strong class="font-semibold text-[#2E2A27]">保持基础iCloud配置同步或本地备份</strong>：如果只有一部iPhone，不必开复杂的同步选项；若有iPad联动，可适度通过手动导出/导入精简配置确保两端规则一致，避免各改一套越来越乱。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Shadowrocket 新手最值得关注的五项基础设置推荐值</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">设置路径</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐调整项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">解决的实际问题</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">新手避坑提醒</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">首页 → 全局路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保持在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">配置</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">防止国内视频/支付误走海外代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排障测试完“代理”后记得立刻切回</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设置 → 订阅</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">打开时更新 / 按天后台刷新</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">及时同步机场节点IP或域名变更</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">勿设过短高频刷新，过期订阅及时删</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设置 → 延迟测试方法</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">CONNECT</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">TCP</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">筛掉假绿Ping通却握手失败的节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">延迟仅作参考，不可替代真实网页体感</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置 → 本地文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">使用精简且来源清晰的默认分流规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保障基础国内直连与海外分流准确性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">谨慎加载陌生第三方MITM证书与重写</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设置 → 按需连接</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅在熟悉内网规则后按需配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">出入固定Wi-Fi时自动切换连接策略</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">首次上手先留空，避免出现关不掉的错觉</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">iOS 系统的实际后台驻留表现还受低电量模式、系统版本及蜂窝信号强弱影响，并非单一App开关能完全决定。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">常见新手操作误区与下一步进阶方向</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">当你用顺了订阅导入、全局路由和日常更新后，经常还会碰上两个小疑问：第一，“为什么我换了节点还是打不开某款海外应用？”——此时先核对首页顶部的蓝色开关是否真正亮起、确认全局路由不是误切在“直连”，再把该App彻底划掉后台重开以清除旧的地区缓存。第二，“为什么手机白天秒开、晚上八九点却明显变慢？”——这通常不是小火箭设置坏了，而是晚高峰出口拥塞或节点负载过高，建议排查本地Wi-Fi与运营商入口，或者对照晚高峰诊断思路逐一验证。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果日后你不再满足于默认基础分流，想自己添加国内直连白名单、管理轻量模块或了解iOS端其他进阶工具的策略组思路，可以继续阅读自定义分流规则与模块管理专题，或者参考同平台Quantumult X的基础配置与重写风险提示。记住，好用的移动端配置永远是“规则精简、节点可靠、少装来路不明插件”。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/shadowrocket-module-and-rules-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Shadowrocket自定义分流规则与模块管理</a>、<a href="/articles/quantumult-x-setup-and-rewrite-basics" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Quantumult X基础配置与重写风险提示</a>、<a href="/articles/slow-speed-only-at-evening-peak" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">白天快晚八点骤降的排查思路</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜全平台客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Shadowrocket 首页的“添加VPN配置”弹窗安全吗，会不会把手机密码交出去？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是苹果iOS系统本身的权限机制，并非Shadowrocket在窃取你的锁屏密码。在iPhone上，任何使用本地网络隧道框架的分流应用都必须向系统申请创建一条本地VPN描述文件，面容ID或密码校验也是直接交给iOS系统完成的。你只需确保自己下载的是正版App、并且导入的是可信的个人订阅即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么点开了顶部的连接开关，Safari里国内国外网站还是跟没开一样？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">首先核对节点列表左侧的小黄点是不是选中了真实有效节点，而不是停在空的“默认”栏；其次点开“全局路由”确认没有误停留在“直连”；最后检查当前选中的节点右侧是否能正常测出连通性延迟。如果刚刚改过订阅或导入新配置，可以先关掉顶部开关等两秒再重新开启，让系统隧道重载规则。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>刚买的新手该在全局路由里选“配置”还是“代理”？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">几乎所有日常使用场景都应该毫不犹豫地选“配置”。在配置模式下，Shadowrocket会自动区分国内主流服务和海外网站，让微信、淘宝、地图和高德保持本地高速直连，只有海外请求才走节点，既省套餐流量也不容易触发国内银行类应用的异地IP风控。“代理”模式仅适合用来临时排查某条冷门网址是不是没被规则覆盖。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Shadowrocket 里导入了两个不同机场的订阅，怎么把它们区分开或删掉其中一个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">导入时强烈建议把“备注”栏写成好辨认的名字（例如主备用途或简短标签），这样在首页列表里不同来源的节点就会折叠归类在各自的标题栏下面，点开即可切换或单独测速。如果某个试用订阅过期不用了，在首页找到该订阅条目向左滑动点击“删除”，即可一并清掉它底下的旧节点，保持界面清爽。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>订阅更新时报错“找不到服务器”或拉取成空白怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见原因有三个：一是复制订阅链接时末尾多带了空格或漏掉最后几个字符；二是所处Wi-Fi网络拦截或污染了订阅域名，此时先切到手机蜂窝网络再左滑重试更新往往立刻成功；三是该订阅本身已到期、重置或服务商更换了新的订阅地址，回到后台复制最新链接重新导入即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启“按需连接”以后，手动在首页关掉开关它怎么过一秒又自动打开了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这正是“按需连接”触发了你之前勾选的规则，系统认为当前网络环境仍符合“必须保持隧道开启”的条件，所以自动把连接重新拉起了。想彻底手动断开时，需要进入“设置 → 按需连接”先把对应触发开关关掉（或者在iOS系统“设置 → VPN”里临时关闭按需连接），平时刚上手不熟悉规则时建议先不要开这项功能。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么点“连通性测试”看到节点全是绿色数字，打开视频应用却一直转圈？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为简单的连通性测试只向节点发一次极小的握手包，它测不出当前节点在高并发下是不是被限速、带宽是否已打满，也测不出目标流媒体平台是否拉黑了这个出口IP。碰到绿灯卡顿时，先去设置里确认测试方式是否为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">CONNECT</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">TCP</code>，再手动切到同区另一个节点或者日本、新加坡等备选地区实测播放。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>新手有必要去网上到处找“去广告重写模块”和MITM证书装进小火箭吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不建议新手盲目安装。HTTPS中间人解密（MITM）需要你在系统里信任一张自定义根证书，如果加载了来源不明、夹带恶意逻辑的第三方远程重写脚本，不仅存在隐私与请求篡改风险，还经常把正常购物、银行支付或游戏登录页面改报错。入门阶段只使用干净的基础分流规则已经完全够用，确需扩展时务必只选开源透明且自己能看懂的规则。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>iPhone 上已经打开了Shadowrocket，为什么“个人热点”分享给电脑时电脑却没走代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是iOS系统本身的网络架构限制：手机开启个人热点共享网络时，连入热点的电脑或平板走的是独立蜂窝转发通道，默认不会经过iPhone上运行的Shadowrocket隧道。如果需要让电脑也走代理，最稳妥的做法是在电脑端直接安装对应桌面客户端（如Clash Verge Rev）并导入同一份订阅，比强行在手机上开局域网共享代理稳定得多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>长时间不用境外网页的时候，把Shadowrocket挂在“配置”模式一直开着好，还是随用随关好？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这取决于你的使用频率与偏好。如果每天隔十几分钟就要查消息、收海外邮件或用AI工具，保持“配置”模式常开最连贯省心；如果一天只偶尔点开一两次查资料，随手关掉顶部的连接开关也完全没问题，还能避免某些对本地网络极为挑剔的App偶尔受到隧道干扰。注意只要别误挂在“代理”模式，日常使用开销都很温和。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/shadowrocket-module-and-rules-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Shadowrocket自定义分流规则与模块管理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">掌握国内直连白名单、分流组与模块安全边界的进阶玩法。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/quantumult-x-setup-and-rewrite-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Quantumult X基础配置与重写风险提示</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解另一款iOS进阶工具的策略组思路与重写风险提醒。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/slow-speed-only-at-evening-peak" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">白天快晚八点骤降的排查思路</a>
+            <span class="text-xs text-[#6B6560] block mt-1">区分手机Wi-Fi拥塞、出口限速与节点负载导致的晚间掉速。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜全平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照iOS与Windows、macOS、Linux、路由器的客户端搭配。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-guoji-xianlu-chengben-zhuanxian-yuefu-jichang-zhinan" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">国际线路成本解析与月付选型指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">看懂跨境线路定价结构，搭配小火箭挑选合适月付订阅。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">串联套餐选购、订阅管理与多设备基础配置流程。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑高频报错与安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">速查移动与桌面端常见问题、计费疑惑与安全自检清单。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatGPT、Claude与Gemini节点选型：地区与风控排查</title>
+  <meta name="description" content="理性分析三大主流人工智能平台对节点地区清单、共享出口信誉以及浏览器环境一致性的敏感差异，给出独立策略组固定出口的分流方案、常见拦截报错排查顺序以及长期稳定的低风险使用习惯建议。" />
+  <meta name="keywords" content="AI工具节点选择, ChatGPT节点推荐, Claude防风控, Gemini地区限制, IP纯净度" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/ai-chatgpt-claude-gemini-node-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="ChatGPT、Claude与Gemini节点选型：地区与风控排查" />
+  <meta property="og:description" content="理性分析三大主流人工智能平台对节点地区清单、共享出口信誉以及浏览器环境一致性的敏感差异，给出独立策略组固定出口的分流方案、常见拦截报错排查顺序以及长期稳定的低风险使用习惯建议。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/ai-chatgpt-claude-gemini-node-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ChatGPT、Claude与Gemini节点选型：地区与风控排查" />
+  <meta name="twitter:description" content="理性分析三大主流人工智能平台对节点地区清单、共享出口信誉以及浏览器环境一致性的敏感差异，给出独立策略组固定出口的分流方案、常见拦截报错排查顺序以及长期稳定的低风险使用习惯建议。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/ai-chatgpt-claude-gemini-node-guide#article",
+      "headline": "ChatGPT、Claude与Gemini稳定访问指南：地区支持、IP纯净度与防风控",
+      "description": "理性分析三大主流人工智能平台对节点地区清单、共享出口信誉以及浏览器环境一致性的敏感差异，给出独立策略组固定出口的分流方案、常见拦截报错排查顺序以及长期稳定的低风险使用习惯建议。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/ai-chatgpt-claude-gemini-node-guide",
+      "keywords": "AI工具节点选择, ChatGPT节点推荐, Claude防风控, Gemini地区限制, IP纯净度",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/ai-chatgpt-claude-gemini-node-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "高频应用场景实操",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "ChatGPT、Claude与Gemini稳定访问指南：地区支持、IP纯净度与防风控",
+          "item": "https://jichangbianli.org/articles/ai-chatgpt-claude-gemini-node-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/ai-chatgpt-claude-gemini-node-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么同样叫“美国节点”，有的打开 AI 顺滑，有的却总弹验证？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为不同节点的出口 IP 归属和共享人数差别很大。即使地理标签都写着美国，如果某个热门低价入口背后挤着大量用户高频刷请求，它的地址信誉就容易被防护系统标记为异常，从而频繁弹验证；相对冷门、负载更均衡的节点体验通常会平稳不少。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "应该把 AI 工具放进客户端的“自动选择最低延迟”策略组吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "强烈不建议。最低延迟组会根据一次短时探测结果频繁更换出口，不仅可能把流量切到平台不支持的地区，还会造成账号在短时间内跨地域登录，增加异常拦截风险。给 AI 域名建一个独立的手动选择组并长期固定，反而更稳定可靠。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "感觉 ChatGPT 回答变短或变敷衍，一定是 IP 节点导致“降智”吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定。模型输出质量本身会受到提示词写法、上下文长度、平台当时的服务器算力调度以及版本灰度更新影响，不能一味归结为节点问题。如果你确实怀疑是网络出口触发了限制，可以在同一提示词下用不同地区节点做冷静对照，而不是轻信玄学传言。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用软路由给家里电脑做 AI 分流，需要注意哪些额外细节？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了把 AI 域名规则单独分到固定策略组外，还要确认客户端 DNS 不会抢走这些域名的解析结果，同时留意 IPv6 是否绕开代理直连出去了。此外，如果家里有人用同一软路由大流量看视频，尽量把视频规则组和 AI 规则组分开，互不干扰。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机开着 5G 蜂窝流量切换成公司 Wi-Fi 时，访问 AI 容易报错怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "网络切换会导致客户端重新建立代理隧道，期间如果正好发出请求，就可能带着旧连接或直连出口撞上平台校验。养成切完网络后等状态栏代理图标稳定、再刷新或发送消息的习惯，同时确保手机端客户端也配置了和电脑一致的 AI 固定地区。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "一定要花高价去买标榜“住宅家宽独享”的代理才能用 AI 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "并不绝对。如果你只是个人正常日常问答、写文档和辅助编程，选择信誉尚可、不过度拥挤且固定支持地区的普通优质线路往往已经够用。而且市面上所谓“家宽”鱼龙混杂，真假难辨，与其盲目追高价标签，不如优先关注线路稳定性与真实使用反馈。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我同时打开浏览器里的几个 AI 网站，只有一个提示地区受限？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这通常说明该平台恰好有某个子域名或登录鉴权域名没有被你的规则库覆盖到，结果走到了默认直连或其它分组；另一种可能是你当前所在的出口地区恰好在 A 平台支持列表内，却不在 B 平台的支持列表内。查一下客户端实时连接日志就能立刻看出来。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "网页端能正常聊，但桌面客户端或编辑器里的 AI 插件总连不上，为什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "很多桌面应用和命令行工具并不会自动继承浏览器的代理扩展，只看系统代理、TUN 虚拟网卡或自身的环境变量配置。遇到这种情况，先检查对应工具是否单独提供了代理设置选项，或对照客户端连接日志确认它的请求有没有真正进入代理核心。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为了防止某个 IP 出问题，我可以每隔几小时手动换一次节点吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全没有必要，这么做反而适得其反。风控系统通常偏好轨迹稳定、行为连贯的常规用户，你主动频繁更换国家或机房段只会显得更可疑。正确的做法是挑定一个稳定顺畅的出口就一直用下去，只有确实出现持续报错或节点维护不可用时再替换。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果不小心在不支持的地区打开了 AI 页面，会不会立刻导致账号被封？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "偶然一次规则漏配或忘记开代理打开首页，大多数时候只会看到地区不支持的拦截提示，并不会仅仅因为这一次误点就立刻封号。及时补好域名规则、切回你平时惯用的支持地区节点，清理浏览器站点缓存后重新访问即可，无需过度焦虑。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>高频应用场景实操</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">AI节点与风控</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-teal-50 text-teal-800 border-teal-200">
+          <span>高频应用场景实操</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">ChatGPT、Claude与Gemini稳定访问指南：地区支持、IP纯净度与防风控</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">用 AI 工具最扫兴的事，莫过于写代码或整理文档正到紧要关头，页面突然弹出人机验证、地区不可用，甚至莫名其妙被限流。三大平台对出口网络的脾气并不相同，盲目切“延迟最低”节点反而最容易踩雷。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>优先把 AI 相关域名放进独立策略组并固定在少数稳定地区，绝不要挂在高频自动切换的测速组上。</li>
+          <li>三大平台对机房 IP 共享污染的容忍度不同，通常 Claude 的风控阈值最紧，ChatGPT 与 Gemini 各有地区名单限制。</li>
+          <li>没有任何代理节点能承诺“百分之百不触发风控或永不封号”，降低风险靠的是环境一致性与合规使用习惯。</li>
+          <li>除了看节点出口，还要排查浏览器 WebRTC 泄漏、DNS 抢跑、频繁跨国瞬移登录等常见诱因。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">别再把延迟数字当成唯一标准：AI平台到底在看什么</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">平台风控规则会动态调整，除网络出口外还会综合评估邮箱信誉、支付卡段、手机号与异常调用行为。任何宣称“用某节点绝对不封号”或“彻底消除降智”的说法都不可靠，网络层优化的目标是减少无谓的误伤与报错。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">三大平台差异拆解：ChatGPT、Claude与Gemini的脾气</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">给三个平台拆开建策略组的实用好处</h3>
+          <div class="space-y-3"><ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>遇到某个地区出口临时被某个平台限制时，只需单独切换对应平台分组，不会影响其它工具正在进行的长对话。</li><li>避免让看 4K 视频的流量去挤占低负载 AI 出口，也减少因频繁换视频区误触 AI 账号异地跳转。</li><li>更方便排查问题：一旦出现 403 或提示异常，你能立刻对照该分组的节点名称复现与记录。</li></ul></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">ChatGPT、Claude 与 Gemini 出口环境敏感度与配置要点对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">平台</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">地区与账号特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见问题表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">节点配置建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ChatGPT（网页与 App）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受支持地区名单约束，关注高频并发出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">反复人机验证、报错或部分高级模式受限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固定在受支持且低拥挤节点，避开自动切换</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Claude（网页端）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对异常共享机房 IP 与跨区跳变通常最敏感</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">刚登录或对话期间触发严格验证与拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">尽量长期固定单一地区干净出口，减少换区</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Gemini（谷歌生态）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">与谷歌账号所在区及历史轨迹高度绑定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">提示所在地区暂不可用或界面功能不全</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保持与谷歌账号常用地区一致，慎用冷门跳板</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多端同时登录（手机+电脑）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">容易在不知情下产生双地区并发访问</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">会话频繁要求重新鉴权或安全提醒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">统一手机与电脑的 AI 分组出口地区</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">平台风控政策会随时间演进，本表总结的是常见网络层排查维度，不构成绝对可用或账号安全承诺。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">客户端分流落地：固定出口与避免环境自相矛盾</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">遇到403、反复验证或疑似降级时的排查顺序</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">日常养成四个低调但管用的习惯</h3>
+          <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>尽量固定同一国家或地区登录同一个 AI 主力账号，不要上午日本、下午欧洲、晚上北美反复切换。</li><li>手机端与电脑端协同使用时，提前确认两端各自走的 AI 策略组地区一致。</li><li>涉及网页版与办公协作软件并行时，做好流媒体与办公工具的分流隔离，保持核心工作节点干净。</li><li>严格遵守各平台使用条款，避免在不明第三方镜像站输入自己的账号令牌或密钥。</li></ol></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">AI 平台常见异常报错与网络层排查思路对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-teal-50/90 text-teal-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">遇到的问题</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">可能涉及的网络因素</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">第一步验证动作</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对应处理方向</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">提示所在地区不支持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名未命中规则或出口不在支持列表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查策略组实际命中节点及 IP 归属</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">补齐平台完整域名规则并切至支持地区</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">403 访问被拒绝</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">出口信誉较差、触发防护或共享度过高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换同地区另一出口并用无痕窗口测试</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更换较干净备选节点，避免短时间连刷</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无限循环人机验证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点多人高频触发或浏览器插件冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭拦截扩展并在无痕窗口单开页面</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">清理站点缓存，固定至低负载节点</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">生成长回答时突然中断</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">长连接超时、丢包或测速组切走了节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看客户端连接日志是否发生切换重连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭该组自动测速切换，关注晚高峰抖动</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">API 或 CLI 报超时失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">命令行未读取系统代理或证书异常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对终端代理环境变量与端口连通性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单独配置 HTTPS_PROXY 并检查超时阈值</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">当网页端恢复正常但账号自身提示政策违规或停用时，应通过官方申诉渠道处理，勿依赖不断更换节点强行重试。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-teal-400 leading-snug">结合长期工作流规划网络架构与工具评估</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">市面上各种“IP 纯净度打分”工具的数据源更新周期不一，同一个地址在不同库里可能结论相反。最靠谱的验证方式是结合真实使用反馈：在固定节点连续工作一周，看人机验证频率和会话稳定性是否有明显改善。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/openai-claude-api-cli-proxy-setup" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">本地调用 AI API 与 CLI 代理排查</a>、<a href="/articles/youtube-4k-netflix-disney-streaming-rules" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">YouTube 4K 与流媒体分流隔离指南</a>、<a href="/articles/openwrt-openclash-setup-guide" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">OpenWrt 安装 OpenClash 入门教程</a>。实际部署或排查阶段也可延伸参考 <a href="/blog" class="font-medium text-teal-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">便利店日志：协议与排查笔记专栏</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-teal-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么同样叫“美国节点”，有的打开 AI 顺滑，有的却总弹验证？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为不同节点的出口 IP 归属和共享人数差别很大。即使地理标签都写着美国，如果某个热门低价入口背后挤着大量用户高频刷请求，它的地址信誉就容易被防护系统标记为异常，从而频繁弹验证；相对冷门、负载更均衡的节点体验通常会平稳不少。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>应该把 AI 工具放进客户端的“自动选择最低延迟”策略组吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">强烈不建议。最低延迟组会根据一次短时探测结果频繁更换出口，不仅可能把流量切到平台不支持的地区，还会造成账号在短时间内跨地域登录，增加异常拦截风险。给 AI 域名建一个独立的手动选择组并长期固定，反而更稳定可靠。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>感觉 ChatGPT 回答变短或变敷衍，一定是 IP 节点导致“降智”吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定。模型输出质量本身会受到提示词写法、上下文长度、平台当时的服务器算力调度以及版本灰度更新影响，不能一味归结为节点问题。如果你确实怀疑是网络出口触发了限制，可以在同一提示词下用不同地区节点做冷静对照，而不是轻信玄学传言。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用软路由给家里电脑做 AI 分流，需要注意哪些额外细节？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了把 AI 域名规则单独分到固定策略组外，还要确认客户端 DNS 不会抢走这些域名的解析结果，同时留意 IPv6 是否绕开代理直连出去了。此外，如果家里有人用同一软路由大流量看视频，尽量把视频规则组和 AI 规则组分开，互不干扰。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机开着 5G 蜂窝流量切换成公司 Wi-Fi 时，访问 AI 容易报错怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">网络切换会导致客户端重新建立代理隧道，期间如果正好发出请求，就可能带着旧连接或直连出口撞上平台校验。养成切完网络后等状态栏代理图标稳定、再刷新或发送消息的习惯，同时确保手机端客户端也配置了和电脑一致的 AI 固定地区。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>一定要花高价去买标榜“住宅家宽独享”的代理才能用 AI 吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">并不绝对。如果你只是个人正常日常问答、写文档和辅助编程，选择信誉尚可、不过度拥挤且固定支持地区的普通优质线路往往已经够用。而且市面上所谓“家宽”鱼龙混杂，真假难辨，与其盲目追高价标签，不如优先关注线路稳定性与真实使用反馈。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我同时打开浏览器里的几个 AI 网站，只有一个提示地区受限？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这通常说明该平台恰好有某个子域名或登录鉴权域名没有被你的规则库覆盖到，结果走到了默认直连或其它分组；另一种可能是你当前所在的出口地区恰好在 A 平台支持列表内，却不在 B 平台的支持列表内。查一下客户端实时连接日志就能立刻看出来。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>网页端能正常聊，但桌面客户端或编辑器里的 AI 插件总连不上，为什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">很多桌面应用和命令行工具并不会自动继承浏览器的代理扩展，只看系统代理、TUN 虚拟网卡或自身的环境变量配置。遇到这种情况，先检查对应工具是否单独提供了代理设置选项，或对照客户端连接日志确认它的请求有没有真正进入代理核心。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为了防止某个 IP 出问题，我可以每隔几小时手动换一次节点吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全没有必要，这么做反而适得其反。风控系统通常偏好轨迹稳定、行为连贯的常规用户，你主动频繁更换国家或机房段只会显得更可疑。正确的做法是挑定一个稳定顺畅的出口就一直用下去，只有确实出现持续报错或节点维护不可用时再替换。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果不小心在不支持的地区打开了 AI 页面，会不会立刻导致账号被封？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">偶然一次规则漏配或忘记开代理打开首页，大多数时候只会看到地区不支持的拦截提示，并不会仅仅因为这一次误点就立刻封号。及时补好域名规则、切回你平时惯用的支持地区节点，清理浏览器站点缓存后重新访问即可，无需过度焦虑。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/openai-claude-api-cli-proxy-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">本地调用 AI API 与 CLI 代理排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">承接网页端与命令行/IDE 调用 API 的不同代理排查路径。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/youtube-4k-netflix-disney-streaming-rules" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">YouTube 4K 与流媒体分流隔离指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">说明如何将高带宽流媒体与低负载 AI 策略组解耦。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/openwrt-openclash-setup-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">OpenWrt 安装 OpenClash 入门教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">为想在软路由层统一管理 AI 策略组的用户提供入门入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志：协议与排查笔记专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">引导有兴趣深入了解协议与网络原理的读者继续阅读专栏。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2027-crossborder-network-architecture-selection-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境代理网络架构长期选型指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对应长期生产力用户的网络架构与冗余规划视角。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/slack-notion-linear-remote-work" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Slack、Notion 与 Figma 协作分流策略</a>
+            <span class="text-xs text-[#6B6560] block mt-1">串联日常远程协作工具，帮助用户建立统一办公分流习惯。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">解释为什么评价 AI 线路不能只看单次测速数字，应结合晚高峰抖动评估。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

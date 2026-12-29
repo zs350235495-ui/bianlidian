@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>电脑时间差两分钟全线断连：NTP自动对时修复加密握手失败</title>
+  <meta name="description" content="电脑时钟慢了两分钟，为什么全部节点同时报超时或握手失败？本文拆解防重放时间窗与证书有效期校验原理，整理三大桌面系统的自动对时校准命令，并分析双系统时钟冲突、虚拟机休眠与主板电池亏电的根治思路。" />
+  <meta name="keywords" content="系统时间不对导致断流, NTP自动对时修复, SS2022时间戳报错, TLS握手失败时间偏移, 双系统时钟差8小时" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/clock-skew-tls-ss2022-failure" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="电脑时间差两分钟全线断连：NTP自动对时修复加密握手失败" />
+  <meta property="og:description" content="电脑时钟慢了两分钟，为什么全部节点同时报超时或握手失败？本文拆解防重放时间窗与证书有效期校验原理，整理三大桌面系统的自动对时校准命令，并分析双系统时钟冲突、虚拟机休眠与主板电池亏电的根治思路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/clock-skew-tls-ss2022-failure" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="电脑时间差两分钟全线断连：NTP自动对时修复加密握手失败" />
+  <meta name="twitter:description" content="电脑时钟慢了两分钟，为什么全部节点同时报超时或握手失败？本文拆解防重放时间窗与证书有效期校验原理，整理三大桌面系统的自动对时校准命令，并分析双系统时钟冲突、虚拟机休眠与主板电池亏电的根治思路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/clock-skew-tls-ss2022-failure#article",
+      "headline": "电脑时间差两分钟就会全线断连：NTP自动对时修复TLS与SS2022握手失败",
+      "description": "电脑时钟慢了两分钟，为什么全部节点同时报超时或握手失败？本文拆解防重放时间窗与证书有效期校验原理，整理三大桌面系统的自动对时校准命令，并分析双系统时钟冲突、虚拟机休眠与主板电池亏电的根治思路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/clock-skew-tls-ss2022-failure",
+      "keywords": "系统时间不对导致断流, NTP自动对时修复, SS2022时间戳报错, TLS握手失败时间偏移, 双系统时钟差8小时",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/clock-skew-tls-ss2022-failure#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "电脑时间差两分钟就会全线断连：NTP自动对时修复TLS与SS2022握手失败",
+          "item": "https://jichangbianli.org/articles/clock-skew-tls-ss2022-failure"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/clock-skew-tls-ss2022-failure#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "电脑右下角显示的时间只慢了一分钟，真的会让 SS2022 节点全部超时吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全有可能。Shadowsocks-2022 设计了严格的防重放时间窗校验，多数主流实现默认把容忍误差控制在三十秒左右。只要你的设备时钟和服务端之间差出一分钟，服务端在解密握手包头部时就会直接判定为可疑重放报文并悄悄丢弃，客户端不会收到明确错误原因，只会表现成整组节点同时超时。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我把系统时区改成了美国或日本，结果所有节点和网页都出问题？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先确认你修改的是“时区选项”还是直接改了“当前小时数”。正常切换时区只会改变屏幕上显示的时间格式，底层的全球统一 UTC 时间戳不会变；但如果你保持北京时区不动，却手动把钟表往回拨了十几个小时，那底层 UTC 就直接错位了，不仅加密代理协议全线拒收，动态验证码和部分证书也会一起失效。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机上同一份订阅正常使用，只有电脑全红，能说明是时间问题吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是一个非常强烈的怀疑信号。因为手机默认会通过运营商基站和互联网自动校准时间，误差通常在一两秒以内；而台式机或长期合盖休眠的笔记本很容易因为服务关闭、晶振漂移或双系统冲突偏离几分钟。把手机和电脑的秒数摆在一起看一眼，几秒钟就能验证是不是时钟作祟。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows 点击“立即同步”提示超时或同步失败该怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "首先确认当前网络处于直连可用状态，因为很多系统优化或残留代理会拦住 Windows 的时间同步请求。其次检查管理员终端里的 w32time 服务是否被第三方软件设为禁用；若默认海外时间服务器偶发无响应，可以在控制面板的日期和时间设置里切换成其他可达的公共 NTP 服务器地址后再次同步。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "UDP 123 端口被公司或校园网防火墙拦住了，怎么给电脑对时？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "部分严格管控的办公网或校园网确实会阻断对外的 UDP 123 流量，导致传统 NTP 客户端一直超时。此时如果是公司设备，应优先向 IT 询问内网 NTP 服务器地址；若是个人便携设备，可以临时切到手机热点完成一次自动校准，或者了解并遵循所在网络的合规策略，不要强行用未授权工具绕过内网限制。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "装了 Windows 和 Linux 双系统，每次切换都差八小时怎么彻底修好？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是因为 Linux 默认把主板 RTC 硬件时钟理解为 UTC，而 Windows 默认把它理解为本地时间。最干净的治本方式是统一两边的解读规则：要么在 Linux 里调整为本地时间模式，要么在 Windows 注册表的 TimeZoneInformation 下新增 RealTimeIsUniversal 设为 1 并开启自动同步，让两套系统都按 UTC 读写硬件时钟。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "老电脑每次拔电源再开机时间就回到几年前，是中病毒了吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数情况不是病毒，而是主板上那颗负责给 BIOS/UEFI 和实时时钟供电的 CR2032 纽扣电池没电了。电脑通电时还能勉强靠网络同步撑着，一旦彻底断电停机，硬件时钟就会清零回到出厂默认年份。买一颗几块钱的同型号电池自行或请维修店更换，重新进 BIOS 校准即可彻底恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "同步时间的时候需要关闭代理软件吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "强烈建议先关掉代理再校时。一方面当代理节点本来就因为时间偏移连不上时，如果 NTP 请求也被规则送进代理通道，就会陷入无法联网也无法校时的死循环；另一方面直连访问公共时间源的往返延迟通常更低、抖动更小，NTP 算法估算出的时钟偏移值也更精准。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "校对完电脑时间以后，需要重启代理客户端才能生效吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数现代客户端会实时读取系统时钟，校时完成后几秒内新发起的连接就会恢复正常。不过为了避免连接池里还挂着此前失败的旧会话，或者个别工具在启动阶段缓存了时间偏移量，最稳的做法还是在校时后重启一次代理内核，再单独测试几个常用节点的延迟与实际网页打开情况。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么时间同步正常了，浏览器打开个别网站还是弹证书风险提示？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "排除系统时间问题后，证书告警还可能源于几种完全不同的原因：网站自身证书真的过期了、当前网络存在恶意或企业透明网关替换证书、DNS 把域名解析到了错误的服务器，或者你的浏览器根目录信任库版本过于陈旧。此时可以查看证书详情里的颁发者与域名匹配项，再配合 DNS 排查进一步定位。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">NTP对时修复</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">电脑时间差两分钟就会全线断连：NTP自动对时修复TLS与SS2022握手失败</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">换了订阅、重装客户端甚至重启光猫都毫无起色，所有节点却整齐划一地报超时。往往这时候瞄一眼屏幕右下角的时钟，就会发现它悄悄快了或慢了两分钟——现代加密协议对时间几乎零容忍。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Shadowsocks-2022 与部分带防重放校验的协议允许的时间偏差窗口通常只有几十秒，一旦越界服务端会直接静默丢包。</li>
+          <li>TLS 证书校验与部分 HMAC 签名也会受到大跨度时间偏移或错误年份的影响，表现为大面积网页红屏警告。</li>
+          <li>双系统 Windows 与 Linux 共用主板时钟、虚拟机休眠唤醒、主板 CMOS 电池亏电，是造成时间悄悄漂移的三大隐蔽元凶。</li>
+          <li>修复的核心不只是手动改一次分钟数，而是开启持久化的 NTP 自动同步并确认时区与时间服务器均可达。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">为什么仅仅差一两分钟，整组节点就集体罢工</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">打开手机联网状态下的世界时钟，与电脑系统时间（精确到秒）并排对比。只要两边相差超过二十秒，就立刻先把 NTP 自动对时跑通，再去怀疑节点或路由器问题。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">TLS、SS2022 与其他协议对时间误差的容忍差异</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为何有的客户端日志会显示 bad timestamp</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见协议与加密机制对系统时间偏差的敏感度对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">协议或校验机制</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型允许偏差范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">超界后的常见报错现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否受时区错误影响</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">排障优先级</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Shadowsocks-2022</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常不超过约30秒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">静默丢包、EOF 或连接超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅看 UTC 秒数，改小时会挂</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">带时间防重放的传统协议</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常见 60 至 120 秒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偶发断连或服务端拒绝响应</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅看 UTC 秒数</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS / TLS 证书校验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依证书有效期，年份错必挂</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器提示证书尚未生效或过期</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严重错位时会触发告警</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">OAuth / TOTP 双因素验证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常 30 至 60 秒窗口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">六位动态码反复提示不正确</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖标准 UTC 时间戳</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Kerberos / 企业认证域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认通常约 5 分钟内</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">登录拒绝或凭据校验失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖域控统一时钟同步</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">具体时间窗口以实际客户端与服务端内核版本实现为准，保持两秒以内误差最稳妥。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">Windows、macOS 与 Linux 自动 NTP 校准命令</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">三个最隐蔽的时间漂移源头：双系统、休眠与电池</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>Windows 与 Linux 双系统冲突：Linux 默认把主板硬件时钟（RTC）当成 UTC 时间，Windows 默认把它当成本地时间，来回重启一次就会差出整整八小时。推荐让 Linux 兼容或统一让 Windows 使用 UTC（通过 RealTimeIsUniversal 注册表项）来彻底消除打架。</li><li>虚拟机与 WSL 休眠挂起：笔记本盖上合盖休眠再唤醒，虚拟机或子系统里的虚拟时钟经常滞后几分钟到几小时。遇到 WSL 内代理全红但宿主机正常时，优先在终端里查看 date 与宿主机是否一致，必要时执行重启实例。</li><li>台式机或老笔记本 CMOS 电池亏电：如果每次彻底断电开机后电脑都跳回出厂年份，且 BIOS 提示时间丢失，换一颗 CR2032 纽扣电池就能从根本上解决，比任何软件脚本都省心。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同平台 NTP 自动同步状态检查与校准方式</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">系统环境</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">默认同步服务</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">查看状态命令或路径</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">立即强制校时方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型易踩坑点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows 10/11</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows Time (w32time)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">w32tm /query /status</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">w32tm /resync /force</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">服务被优化软件禁用导致不自启</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">macOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">timed 系统守护进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统设置-通用-日期与时间</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sudo sntp -sS time.apple.com</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭了自动设定时间后缓慢漂移</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Linux (systemd)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">systemd-timesyncd 或 chrony</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">timedatectl status</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sudo timedatectl set-ntp true</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">与 Windows 双系统争抢主板 RTC</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">软路由 / 无电池设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sysntpd 或 busybox ntpd</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">管理后台系统时间页</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直连访问多个公共 NTP 源</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">断电重启回退年份引发死循环</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WSL / 虚拟机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖宿主机时钟透传</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">date 与宿主机秒级对比</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">唤醒后重启实例或手动同步</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">休眠挂起后客机时钟停滞落后</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">NTP 默认使用 UDP 123 端口，校园网或部分企业防火墙若封禁 UDP 123，需由网络管理员确认或使用合规内网时间源。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">校时完成后依然连不上，下一步该查什么</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">死循环的破解小技巧</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/dns-hijack-and-pollution-check" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">特定网站一直解析到错误IP：用nslookup与dig排查DNS污染与缓存中毒</a>、<a href="/articles/tun-mode-wont-start-errors" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">TUN虚拟网卡模式启动失败排查：权限不足、Wintun驱动与安全软件拦截</a>、<a href="/articles/quantumult-x-setup-and-rewrite-basics" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iOS端Quantumult X基础配置：订阅分流、策略组与重写风险提示</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见避坑：高频报错、计费争议与安全自检问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>电脑右下角显示的时间只慢了一分钟，真的会让 SS2022 节点全部超时吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全有可能。Shadowsocks-2022 设计了严格的防重放时间窗校验，多数主流实现默认把容忍误差控制在三十秒左右。只要你的设备时钟和服务端之间差出一分钟，服务端在解密握手包头部时就会直接判定为可疑重放报文并悄悄丢弃，客户端不会收到明确错误原因，只会表现成整组节点同时超时。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我把系统时区改成了美国或日本，结果所有节点和网页都出问题？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先确认你修改的是“时区选项”还是直接改了“当前小时数”。正常切换时区只会改变屏幕上显示的时间格式，底层的全球统一 UTC 时间戳不会变；但如果你保持北京时区不动，却手动把钟表往回拨了十几个小时，那底层 UTC 就直接错位了，不仅加密代理协议全线拒收，动态验证码和部分证书也会一起失效。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机上同一份订阅正常使用，只有电脑全红，能说明是时间问题吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是一个非常强烈的怀疑信号。因为手机默认会通过运营商基站和互联网自动校准时间，误差通常在一两秒以内；而台式机或长期合盖休眠的笔记本很容易因为服务关闭、晶振漂移或双系统冲突偏离几分钟。把手机和电脑的秒数摆在一起看一眼，几秒钟就能验证是不是时钟作祟。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows 点击“立即同步”提示超时或同步失败该怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">首先确认当前网络处于直连可用状态，因为很多系统优化或残留代理会拦住 Windows 的时间同步请求。其次检查管理员终端里的 w32time 服务是否被第三方软件设为禁用；若默认海外时间服务器偶发无响应，可以在控制面板的日期和时间设置里切换成其他可达的公共 NTP 服务器地址后再次同步。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>UDP 123 端口被公司或校园网防火墙拦住了，怎么给电脑对时？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">部分严格管控的办公网或校园网确实会阻断对外的 UDP 123 流量，导致传统 NTP 客户端一直超时。此时如果是公司设备，应优先向 IT 询问内网 NTP 服务器地址；若是个人便携设备，可以临时切到手机热点完成一次自动校准，或者了解并遵循所在网络的合规策略，不要强行用未授权工具绕过内网限制。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>装了 Windows 和 Linux 双系统，每次切换都差八小时怎么彻底修好？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是因为 Linux 默认把主板 RTC 硬件时钟理解为 UTC，而 Windows 默认把它理解为本地时间。最干净的治本方式是统一两边的解读规则：要么在 Linux 里调整为本地时间模式，要么在 Windows 注册表的 TimeZoneInformation 下新增 RealTimeIsUniversal 设为 1 并开启自动同步，让两套系统都按 UTC 读写硬件时钟。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>老电脑每次拔电源再开机时间就回到几年前，是中病毒了吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数情况不是病毒，而是主板上那颗负责给 BIOS/UEFI 和实时时钟供电的 CR2032 纽扣电池没电了。电脑通电时还能勉强靠网络同步撑着，一旦彻底断电停机，硬件时钟就会清零回到出厂默认年份。买一颗几块钱的同型号电池自行或请维修店更换，重新进 BIOS 校准即可彻底恢复。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>同步时间的时候需要关闭代理软件吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">强烈建议先关掉代理再校时。一方面当代理节点本来就因为时间偏移连不上时，如果 NTP 请求也被规则送进代理通道，就会陷入无法联网也无法校时的死循环；另一方面直连访问公共时间源的往返延迟通常更低、抖动更小，NTP 算法估算出的时钟偏移值也更精准。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>校对完电脑时间以后，需要重启代理客户端才能生效吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数现代客户端会实时读取系统时钟，校时完成后几秒内新发起的连接就会恢复正常。不过为了避免连接池里还挂着此前失败的旧会话，或者个别工具在启动阶段缓存了时间偏移量，最稳的做法还是在校时后重启一次代理内核，再单独测试几个常用节点的延迟与实际网页打开情况。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么时间同步正常了，浏览器打开个别网站还是弹证书风险提示？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">排除系统时间问题后，证书告警还可能源于几种完全不同的原因：网站自身证书真的过期了、当前网络存在恶意或企业透明网关替换证书、DNS 把域名解析到了错误的服务器，或者你的浏览器根目录信任库版本过于陈旧。此时可以查看证书详情里的颁发者与域名匹配项，再配合 DNS 排查进一步定位。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/dns-hijack-and-pollution-check" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">特定网站一直解析到错误IP：用nslookup与dig排查DNS污染与缓存中毒</a>
+            <span class="text-xs text-[#6B6560] block mt-1">确认时钟精确后若特定站点仍打不开或报证书错误，转向核查解析结果。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tun-mode-wont-start-errors" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">TUN虚拟网卡模式启动失败排查：权限不足、Wintun驱动与安全软件拦截</a>
+            <span class="text-xs text-[#6B6560] block mt-1">桌面端若因虚拟网卡未拉起导致直连与同步异常，可顺带排查 TUN 报错。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/quantumult-x-setup-and-rewrite-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iOS端Quantumult X基础配置：订阅分流、策略组与重写风险提示</a>
+            <span class="text-xs text-[#6B6560] block mt-1">iOS 端一般自带基站校时，但分流规则误伤系统服务同样可能引发异常。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑：高频报错、计费争议与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总高频报错与客户端自检思路，排查时可按现象快速对照。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">本地时间与环境确认无误后，再客观评估线路质量与备选方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">校时恢复后按统一口径复测节点延迟与抖动，确认握手已经稳定。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零开始的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">初次配置建议顺手确认系统自动对时状态，减少后续隐蔽排障时间。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/system-proxy-left-on-no-network" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">退出代理软件后全电脑断网怎么办：Windows与macOS残留系统代理清理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">同步时间前需先恢复直连，若退出软件后断网请先清理残留系统代理。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ssl-certificate-handshake-errors" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">访问网站出现SSL错误或ERR_CONNECTION_RESET：中间拦截、SNI与TLS版本排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

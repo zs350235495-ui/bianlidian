@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loon入门与策略组编排教程：订阅导入、自动测速、网络切换与低功耗建议</title>
+  <meta name="description" content="面向苹果端进阶用户详解Loon界面逻辑、远程订阅导入、常用策略组组合与无线网络场景自动切换方法，并围绕后台扩展内存限制与蜂窝基带唤醒损耗，给出放宽测速周期、精简插件数量与调低日志级别的省电建议。" />
+  <meta name="keywords" content="Loon配置教程, Loon策略组编排, iOS低功耗代理, SSID自动切换, Loon插件管理, 自动测速参数" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/loon-ios-routing-and-plugins" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Loon入门与策略组编排教程：订阅导入、自动测速、网络切换与低功耗建议" />
+  <meta property="og:description" content="面向苹果端进阶用户详解Loon界面逻辑、远程订阅导入、常用策略组组合与无线网络场景自动切换方法，并围绕后台扩展内存限制与蜂窝基带唤醒损耗，给出放宽测速周期、精简插件数量与调低日志级别的省电建议。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/loon-ios-routing-and-plugins" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Loon入门与策略组编排教程：订阅导入、自动测速、网络切换与低功耗建议" />
+  <meta name="twitter:description" content="面向苹果端进阶用户详解Loon界面逻辑、远程订阅导入、常用策略组组合与无线网络场景自动切换方法，并围绕后台扩展内存限制与蜂窝基带唤醒损耗，给出放宽测速周期、精简插件数量与调低日志级别的省电建议。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/loon-ios-routing-and-plugins#article",
+      "headline": "Loon入门与策略组编排：订阅导入、自动测速与低功耗运行建议",
+      "description": "面向苹果端进阶用户详解Loon界面逻辑、远程订阅导入、常用策略组组合与无线网络场景自动切换方法，并围绕后台扩展内存限制与蜂窝基带唤醒损耗，给出放宽测速周期、精简插件数量与调低日志级别的省电建议。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/loon-ios-routing-and-plugins",
+      "keywords": "Loon配置教程, Loon策略组编排, iOS低功耗代理, SSID自动切换, Loon插件管理, 自动测速参数",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/loon-ios-routing-and-plugins#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Loon入门与策略组编排：订阅导入、自动测速与低功耗运行建议",
+          "item": "https://jichangbianli.org/articles/loon-ios-routing-and-plugins"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/loon-ios-routing-and-plugins#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Loon 的节点订阅、策略组和分流规则分别起到什么作用？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "你可以把它们想象成快递分拣站的三个角色：节点订阅提供可用的“运输车辆清单”；分流规则是“分拣标签”，判断某个网站该发往直连、拒绝还是走代理；策略组则是“调度台”，决定标了代理的请求具体派给哪一组车辆去送。三层各自独立，修改其中一层通常不会弄坏另外两层。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么在 Loon 里把 `url-test` 间隔设成 60 秒感觉手机掉电变快？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为在移动网络下，每隔一分钟就对一批节点并发发起 TLS 或 HTTP 探测请求，会不断打断 iPhone 蜂窝基带进入低功耗休眠的节奏，同时弱网环境下超时重试还会延长射频高功率工作时间。把间隔放宽到 600 秒以上并精简节点数量，体感发热和掉电通常都会温和许多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Loon 在后台挂着偶尔自己断开，可能是什么原因？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除网络切换波动外，最常见的原因是 NetworkExtension 后台扩展进程触碰到了 iOS 的内存上限，被系统强制回收。通常发生在同时加载了超大规则集、过多正则重写插件或长期开启详细日志的情况下。试着删掉非必需插件、把日志等级调低并精简规则文本后观察稳定性。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "`fallback` 和 `url-test` 在日常使用中到底该优先选哪个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你手上已经有一两条非常满意、晚高峰也稳定的主力节点，优先选 fallback 故障转移会更省心，它不会因为备用节点偶然快了几毫秒就把你的长连接切走。只有当你面对一批质量相近的同地区节点、希望自动剔除临时拥堵线路时，再配合放宽后的 url-test 使用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用 `ssid` 策略组在家里 Wi-Fi 自动直连，有什么前提条件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "前提是你的家庭网络本身具备正常的路由或分流能力，或者你确实希望在家时所有流量都直接走本地宽带、不经过手机上的 Loon 代理。此外要留意 iOS 需要授予位置或无线局域网信息相关权限，否则 Loon 无法准确读取当前连接的 Wi-Fi 名称来触发对应的分支规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "导入的第三方 Loon 插件安全吗？怎么快速判断是否值得启用？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "安全性取决于插件实际包含了哪些指令。只涉及纯域名分流规则的插件风险较低；但一旦包含 http-request/http-response 脚本、远程 JS 链接或要求扩大 MITM 解密主机名范围，就可能接触明文内容。启用前务必预览插件纯文本，看不懂逻辑或来源不明的脚本宁可不装。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Loon 的插件和 Shadowrocket 的模块能直接混用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能保证完全通用。两者虽然都采用类似 INI 的分段风格，但在部分规则关键字、脚本 API、插件元数据字段和重写语法上存在差异。强行把另一款工具的文件丢进去可能会忽略部分指令或直接报错，建议优先选择专门面向 Loon 编写和标注过兼容性的插件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么策略组里明明显示节点有延迟数字，访问网页却还是报错？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "测速绿字只说明探测链接（例如常用的 204 测试地址）完成了握手并返回了响应，并不代表目标网站同样能通。可能的原因包括该节点出口被目标站屏蔽、分流规则误把依赖的子域名送去了直连，或者当前设备的 DNS 解析拿到了失效记录。查看 Loon 的请求记录就能看清具体卡在哪一步。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "频繁手动点“全部测速”对日常体验有帮助吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "意义不大，甚至可能带来误导。单次测速只是发一个极小数据包测试往返时间，测不出带宽上限、丢包抖动和晚高峰持续吞吐。日常只在觉得明显变慢时点一次同地区子组测速辅助排除彻底挂掉的节点即可，真正挑线路还是看实际打开网页与视频加载的连续体验。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果不小心改乱了 Loon 配置导致完全没网，最快怎么还原？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先切回 Loon 的仪表盘把运行模式临时切到“直连”或直接关闭 VPN 开关，手机就能立刻恢复基础联网。随后进入配置页，禁用最近添加的插件或检查“最终规则（FINAL）”是不是指向了一个空策略组；日常养成改动前备份一份本地配置文件的习惯，遇到问题几十秒即可回滚。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Loon编排与省电</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Loon入门与策略组编排：订阅导入、自动测速与低功耗运行建议</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">相比满屏纯文本语法的工具，Loon 把订阅、分流、策略组与插件拆成了更顺手的图形面板，日常维护压力小很多。真正让它省心又省电的关键，在于把自动测速节制好、把 SSID 策略设清楚，以及别让后台扩展悄悄超内存。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Loon 将节点订阅、规则、策略组与插件清晰解耦，建议先建立“默认主力 + 按地区分池”的精简结构，避免节点堆成一锅粥。</li>
+          <li>测速组别设几十秒狂测一次，把探测周期放宽并留足延迟容差，既能减少手机基带唤醒，也能防止会话出口反复横跳。</li>
+          <li>善用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ssid</code> 策略组可在公司内网、家里旁路由 Wi-Fi 与户外蜂窝网络间自动切换直连或代理，减少手动开关麻烦。</li>
+          <li>iOS 对后台 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NetworkExtension</code> 内存限制严格，少装重型插件、关闭常驻详细日志是避免断流闪退的实用底线。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">先摸清 Loon 的界面逻辑：四张卡片完成日常运转</h2>
+        <div class="space-y-3">
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>确认仪表盘顶部运行模式处于<strong class="font-semibold text-[#2E2A27]">分流模式</strong>，避免误开全局代理浪费流量。</li><li>在“配置 → 节点”添加远程订阅并测试首次拉取是否完整解析出节点数量。</li><li>在“策略组”按地区或用途创建少量组别，并将“最终规则（FINAL）”指向默认主力组。</li><li>在“分流”核对局域网与国内直连规则是否存在，确保微信、支付宝及网银走本地出口。</li><li>若暂不需要额外脚本，保持插件页精简且关闭 HTTPS 解密开关。</li></ol></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">配置托管与本地规则的边界</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">策略组编排实战：select、url-test、fallback 与 ssid 各司其职</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code>（手动选择）：放在顶层作为总开关，方便你按体感在“自动香港”“备用新加坡”“日本稳定”或“直连”之间随时一键切档。</li><li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code>（自动测速）：只用在同地区、节点数不超过 10–15 条的子组里，且配合合理的延迟容差与探测间隔。</li><li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code>（故障转移）：按固定顺序探测，排在第一条的优质线路只要活着就绝不乱跳，断线时才自动顺延到第二条备用。</li><li><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ssid</code>（网络环境策略）：根据当前连接的 Wi-Fi 名称切换策略，比如连上家里已配好软路由的 Wi-Fi 时自动直连，出门切回 5G 后立即恢复代理。</li></ul>
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果某些开发平台、文档站或云控制台对 IP 变动非常敏感，可以单独给它建一个 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">select</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code> 小组并固定地区，不要和追求最低延迟的日常网页混在同一个测速池里。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Loon 常见策略组类型特性、切换逻辑与适用场景对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">策略组类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">选节点逻辑</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">出口稳定性</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">耗电与探测开销</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐场景</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">select（手动选择）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全由用户指定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高（不主动跳）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无后台测速开销</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">顶层主力开关、对 IP 敏感的账号业务</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">url-test（自动测速）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按周期测延迟并选最快</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等（依赖容差）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">随间隔与节点数上升</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同地区小规模节点池的日常检索</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">fallback（故障转移）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按顺序选首个可用节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高（主活则不切）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等（可放宽间隔）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主力+备用线路的平滑容灾组合</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">load-balance（负载均衡）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按轮询或哈希分散请求</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低（易分散出口）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">并发静态资源拉取（不推荐登录态）</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ssid（网络环境策略）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依据当前 Wi-Fi 名称切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高（环境固定）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">几乎无额外开销</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">家庭软路由旁路直连、出门蜂窝自动代理</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不建议把数十上百个跨地区节点同时放入单个 url-test 组，既增加蜂窝唤醒次数也容易触发目标站风控。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">插件（Plugin）与分流规则的轻量治理</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为何桌面端与移动端配置习惯要区分</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">低功耗与防掉后台：应对 iOS 内存墙的实用调优</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>拉长测速间隔：把 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code> 的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">interval</code> 调到 600–1200 秒，避免在地铁或弱网环境下每分钟反复发起超时握手。</li><li>精简并发与节点数：使用正则过滤掉冷门地区与高倍率冗余节点，让测速组保持在个位数或十几个以内。</li><li>收敛日志级别：排查故障时才开详细调试日志，日常调回 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">warning</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">info</code> 精简输出，减少频繁写入与内存缓存。</li><li>谨慎启用重型规则集与大正则插件：动辄数万行的规则文本在每次重载时会显著推高常驻内存占用，优先选拆分清晰的精简规则。</li><li>确认“按需连接（On Demand）”策略合理：在可靠 Wi-Fi 环境下善用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">ssid</code> 或断开规则，没必要时让隧道安静休眠。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">自动测速只反映了发送一次轻量 HTTP 探测包的耗时，并不能代表晚高峰视频吞吐或长连接稳定性。频繁为了省 5ms 而触发重测与切换，带来的掉电和重连卡顿往往比多等 5ms 糟心得多。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">面向 iPhone 续航与低内存运行的 Loon 参数调整建议</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">偏激进的常见写法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">更稳妥的低功耗建议</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要改善效果</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自动测速间隔 (interval)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">30–60 秒频繁探测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">600–1200 秒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">降低基带唤醒与无意义超时流量</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">延迟容差 (tolerance)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">0 或 10ms（微差即切换）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">50–100ms</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">减少节点横跳导致的连接中断</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">测速池节点规模</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全部地区混装 50+ 节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按地区拆分为 5–15 节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">缩短探测时长并降低瞬时并发负载</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日志记录等级</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常驻 debug / verbose</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常 warning 或 info</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免高频写日志消耗电量与内存</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">插件与规则集数量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同时挂载几十个全量插件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">只留必需轻量规则与少数插件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">显著缓解后台扩展超内存被系统回收</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">具体续航与内存占用还受 iOS 版本、设备机型及所启用协议类型影响，建议调整后观察一到两天的日常体感。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">跨设备协同与日常排障检查表</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">iOS 弱网切换 4G/5G 后的卡顿处理</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台设备专柜指引</a>、<a href="/articles/mobile-battery-keepalive-airport-ladder-recommendations-2026" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">手机端省电保活配置指南</a>、<a href="/guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">新手订阅导入与上手教程</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见报错与避坑问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Loon 的节点订阅、策略组和分流规则分别起到什么作用？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">你可以把它们想象成快递分拣站的三个角色：节点订阅提供可用的“运输车辆清单”；分流规则是“分拣标签”，判断某个网站该发往直连、拒绝还是走代理；策略组则是“调度台”，决定标了代理的请求具体派给哪一组车辆去送。三层各自独立，修改其中一层通常不会弄坏另外两层。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么在 Loon 里把 `url-test` 间隔设成 60 秒感觉手机掉电变快？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为在移动网络下，每隔一分钟就对一批节点并发发起 TLS 或 HTTP 探测请求，会不断打断 iPhone 蜂窝基带进入低功耗休眠的节奏，同时弱网环境下超时重试还会延长射频高功率工作时间。把间隔放宽到 600 秒以上并精简节点数量，体感发热和掉电通常都会温和许多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Loon 在后台挂着偶尔自己断开，可能是什么原因？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除网络切换波动外，最常见的原因是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NetworkExtension</code> 后台扩展进程触碰到了 iOS 的内存上限，被系统强制回收。通常发生在同时加载了超大规则集、过多正则重写插件或长期开启详细日志的情况下。试着删掉非必需插件、把日志等级调低并精简规则文本后观察稳定性。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>`fallback` 和 `url-test` 在日常使用中到底该优先选哪个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你手上已经有一两条非常满意、晚高峰也稳定的主力节点，优先选 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fallback</code> 故障转移会更省心，它不会因为备用节点偶然快了几毫秒就把你的长连接切走。只有当你面对一批质量相近的同地区节点、希望自动剔除临时拥堵线路时，再配合放宽后的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">url-test</code> 使用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用 `ssid` 策略组在家里 Wi-Fi 自动直连，有什么前提条件？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">前提是你的家庭网络本身具备正常的路由或分流能力，或者你确实希望在家时所有流量都直接走本地宽带、不经过手机上的 Loon 代理。此外要留意 iOS 需要授予位置或无线局域网信息相关权限，否则 Loon 无法准确读取当前连接的 Wi-Fi 名称来触发对应的分支规则。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>导入的第三方 Loon 插件安全吗？怎么快速判断是否值得启用？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">安全性取决于插件实际包含了哪些指令。只涉及纯域名分流规则的插件风险较低；但一旦包含 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http-request</code>/<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">http-response</code> 脚本、远程 JS 链接或要求扩大 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">MITM</code> 解密主机名范围，就可能接触明文内容。启用前务必预览插件纯文本，看不懂逻辑或来源不明的脚本宁可不装。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Loon 的插件和 Shadowrocket 的模块能直接混用吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能保证完全通用。两者虽然都采用类似 INI 的分段风格，但在部分规则关键字、脚本 API、插件元数据字段和重写语法上存在差异。强行把另一款工具的文件丢进去可能会忽略部分指令或直接报错，建议优先选择专门面向 Loon 编写和标注过兼容性的插件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么策略组里明明显示节点有延迟数字，访问网页却还是报错？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">测速绿字只说明探测链接（例如常用的 204 测试地址）完成了握手并返回了响应，并不代表目标网站同样能通。可能的原因包括该节点出口被目标站屏蔽、分流规则误把依赖的子域名送去了直连，或者当前设备的 DNS 解析拿到了失效记录。查看 Loon 的请求记录就能看清具体卡在哪一步。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>频繁手动点“全部测速”对日常体验有帮助吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">意义不大，甚至可能带来误导。单次测速只是发一个极小数据包测试往返时间，测不出带宽上限、丢包抖动和晚高峰持续吞吐。日常只在觉得明显变慢时点一次同地区子组测速辅助排除彻底挂掉的节点即可，真正挑线路还是看实际打开网页与视频加载的连续体验。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果不小心改乱了 Loon 配置导致完全没网，最快怎么还原？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先切回 Loon 的仪表盘把运行模式临时切到“直连”或直接关闭 VPN 开关，手机就能立刻恢复基础联网。随后进入配置页，禁用最近添加的插件或检查“最终规则（FINAL）”是不是指向了一个空策略组；日常养成改动前备份一份本地配置文件的习惯，遇到问题几十秒即可回滚。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台设备专柜指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要同时配置手机、电脑或路由器时，可以在这里按系统查到对应客户端建议。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mobile-battery-keepalive-airport-ladder-recommendations-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">手机端省电保活配置指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想进一步梳理 iOS 与 Android 在蜂窝网络下的后台保活与省电细节，可延伸阅读。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">从获取订阅链接到验证基本连通性，适合初次接触客户端的新手对照操作。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见报错与避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">涵盖解析失败、后台断流、证书提示和套餐口径等高频疑问。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-verge-rev-windows-quickstart" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows 端 Clash Verge Rev 上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比桌面端系统代理与 TUN 模式的配置思路，了解多端分流习惯的差异。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/stash-ios-macos-clash-config" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Apple生态用Stash复用Clash配置：iPhone、iPad与Mac同步实践</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/surge-macos-ios-advanced-workflow" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Surge适合什么用户：抓包排障、Enhanced Mode与规则管理入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/dns-hijack-and-pollution-check" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">特定网站一直解析到错误IP：用nslookup与dig排查DNS污染与缓存中毒</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/hiddify-cross-platform-quickstart" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Hiddify全平台轻量上手指南：Windows、Android与macOS通用配置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

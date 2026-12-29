@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TUN虚拟网卡启动失败排查：权限不足、驱动缺失与杀软拦截修复</title>
+  <meta name="description" content="开启代理客户端TUN模式就报错或自动弹回关闭？本文针对Windows与macOS梳理5类高频启动失败原因：管理员权限与服务模式缺失、Wintun驱动损坏、安全软件拦截、路由冲突与堆栈参数错误，并附安全排查步骤。" />
+  <meta name="keywords" content="TUN模式打不开, Wintun驱动报错, 虚拟网卡启动失败, Clash服务模式安装, macOS TUN权限问题" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/tun-mode-wont-start-errors" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="TUN虚拟网卡启动失败排查：权限不足、驱动缺失与杀软拦截修复" />
+  <meta property="og:description" content="开启代理客户端TUN模式就报错或自动弹回关闭？本文针对Windows与macOS梳理5类高频启动失败原因：管理员权限与服务模式缺失、Wintun驱动损坏、安全软件拦截、路由冲突与堆栈参数错误，并附安全排查步骤。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/tun-mode-wont-start-errors" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TUN虚拟网卡启动失败排查：权限不足、驱动缺失与杀软拦截修复" />
+  <meta name="twitter:description" content="开启代理客户端TUN模式就报错或自动弹回关闭？本文针对Windows与macOS梳理5类高频启动失败原因：管理员权限与服务模式缺失、Wintun驱动损坏、安全软件拦截、路由冲突与堆栈参数错误，并附安全排查步骤。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/tun-mode-wont-start-errors#article",
+      "headline": "TUN虚拟网卡模式启动失败排查：权限不足、Wintun驱动与安全软件拦截",
+      "description": "开启代理客户端TUN模式就报错或自动弹回关闭？本文针对Windows与macOS梳理5类高频启动失败原因：管理员权限与服务模式缺失、Wintun驱动损坏、安全软件拦截、路由冲突与堆栈参数错误，并附安全排查步骤。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/tun-mode-wont-start-errors",
+      "keywords": "TUN模式打不开, Wintun驱动报错, 虚拟网卡启动失败, Clash服务模式安装, macOS TUN权限问题",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/tun-mode-wont-start-errors#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "TUN虚拟网卡模式启动失败排查：权限不足、Wintun驱动与安全软件拦截",
+          "item": "https://jichangbianli.org/articles/tun-mode-wont-start-errors"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/tun-mode-wont-start-errors#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Windows 上开了 TUN 报错，每次都右键以管理员身份运行合适吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "作为临时验证手段完全可以，能迅速确认是不是权限问题。但长期日常使用更推荐安装官方提供的服务模式（Service Mode），由轻量后台服务负责网卡和路由操作，而主界面仍以普通权限运行。这样不仅省去每次开机弹 UAC 授权框的麻烦，也能把图形界面的安全暴露面压得更小。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "设备管理器里出现好几个 Wintun 虚拟网卡，可以直接全部卸载吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先确认此刻所有代理客户端都已经完全退出，再去设备管理器里右键卸载那些带黄色感叹号或明显重复的旧 Wintun 适配器。卸载完成后重启一次电脑，再重新启动最新版官方客户端让它干净地重建唯一一张适配器。注意不要误删你真正正在使用的 Wi-Fi 物理网卡或公司必需的 VPN 适配器。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "杀毒软件把客户端内核文件删了，是不是说明这个软件一定是病毒？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定，但也不能掉以轻心。代理内核因为会修改系统路由、监听本地端口并创建虚拟网卡，确实容易触发部分安全软件的启发式误报；但反过来，如果安装包来自不知名的二次打包网站或网盘链接，也确实可能夹带私货。最稳妥的核验方式是回到项目官方发布仓库对照校验值与版本来源。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS 提示安装 Helper 失败或升级软件后 TUN 立刻闪退怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这通常是旧版特权助手进程和刚更新的主程序版本不一致，或者系统设置里的登录项与后台项目禁用了该应用。先在客户端自带的设置页里点击卸载 Helper，完全退出应用后重新打开并重新安装 Helper；输入管理员密码完成授权后，再去系统设置的通用、登录项里确认开关处于允许状态。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启 TUN 模式时，stack 应该选 system、gvisor 还是 mixed？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果电脑环境比较干净且没有严格的企业防火墙，通常可以先试 system 或 mixed，两者在吞吐速度和 CPU 占用上往往更轻量；如果你一选 system 就立刻报错、出现间歇性断流或安全软件拦截，直接改用用户态的 gvisor 协议栈通常更稳妥。实际以你所在机器稳定跑通且不丢包为准。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "家里装了游戏加速器和代理客户端，为什么一开 TUN 就把加速器顶掉？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为主流游戏加速器和 TUN 模式干的是同一件底层事情：创建虚拟网卡、改写操作系统路由表并接管流量。两款软件同时抢夺默认路由控制权时，后启动的一方往往会把先启动的一方路由规则冲掉，轻则游戏直连变高延迟，重则两边同时断网。使用加速器时建议先完全退出代理客户端的 TUN 模式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启 TUN 模式后浏览器能开网页，但命令行 git 和终端还是不走代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先确认命令行里是否还残留了旧的 HTTP_PROXY 或 ALL_PROXY 环境变量，如果环境变量仍指着一个错误的旧端口，终端流量还没到达虚拟网卡层就已经被报错截断了。另一个常见原因是客户端的 TUN 分流规则把部分开发者域名或本地网段设成了绕过，检查连接日志里的规则命中记录即可定位。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么开了 TUN 模式以后，访问公司内网 OA 或局域网打印机突然连不上了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是因为虚拟网卡默认接管范围太广，或者本地内网网段（例如 10.x.x.x、172.16.x.x、192.168.x.x）没有被正确加入路由排除列表与绕过规则。检查客户端的排除地址设置，确保私有局域网段及公司内网域名走直连且不经过 fake-ip 接管，同时留意不要在企业合规设备上擅自叠加未知网络工具。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows 防火墙弹出的允许访问网络提示如果不小心点了取消，会导致 TUN 没网吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "非常会。如果你在防火墙弹窗里拒绝了代理核心进程（如 mihomo 或 sing-box 核心）的公用或专用网络权限，那么即使 TUN 网卡看起来启动成功，核心自己向外部节点发起的加密出站请求也会被 Windows 防火墙直接拦下。打开防火墙的“允许应用通过防火墙”列表，确认核心文件已被勾选放行即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "每次重启电脑后 TUN 模式都要手动点一次重新启动，有没有排查方向？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见原因有两个：一是系统开机初期网络驱动还没完全就绪，客户端抢在网卡拿到 IP 之前就尝试启动 TUN，结果失败后自动回退；二是没有正确安装服务模式，开机自启受限于普通用户权限无法自动拉起虚拟网卡。先安装官方服务模式并开启短暂的延迟启动，通常就能顺利实现开机即用。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">TUN启动失败排查</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">TUN虚拟网卡模式启动失败排查：权限不足、Wintun驱动与安全软件拦截</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">系统代理管不住终端、游戏或桌面客户端，一开 TUN 虚拟网卡模式却直接弹窗报错、或者开关刚亮两秒又弹回灰色。问题很少出在节点上，九成卡在操作系统权限、驱动文件或安全软件手里。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>TUN 模式需要在操作系统层面创建虚拟网络适配器并修改路由表，比普通 HTTP 系统代理要求更高的特权级别。</li>
+          <li>Windows 上最常见故障集中在未安装服务模式、缺少或损坏的 wintun.dll，以及杀毒软件静默隔离驱动文件。</li>
+          <li>macOS 下通常是因为未授权系统辅助工具（Helper）、网络扩展受阻，或与其他 VPN 客户端抢占了路由控制权。</li>
+          <li>不要盲目关闭系统安全防护或手动乱改内核参数，应优先使用官方签名的服务组件并做最小化白名单排查。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">为什么普通代理能开，TUN 模式却挑剔得多</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">Windows 最常见的三类报错：权限、Wintun 与服务模式</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">不要为了图省事去来历不明的论坛下载第三方修改版 wintun.dll，也不要永久关闭 Windows 安全中心实时保护。正确做法是从客户端官方发布渠道获取完整安装包，确认数字签名无误后再做定向排查。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">5 类高频 TUN 启动失败报错与排查路径速查</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型报错关键词</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见平台</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">大概率原因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">首选安全修复法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">风险提示</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">permission denied / access denied</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows / macOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">缺少管理员权限或未装服务模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">安装官方 Service Mode 或重装 Helper</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免长期盲目以最高权跑不明工具</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">cannot find wintun.dll / failed to create adapter</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">驱动缺失、目录含中文或旧网卡残留</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用官方完整包重装并检查设备管理器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切勿从非官方站点单下 dll 替换</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">file blocked / operation not permitted</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows / macOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">杀软隔离内核或系统后台权限被禁</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核验官方签名后查隔离区与登录项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">禁止永久关闭系统整体安全防护</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">route exists / address already in use</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows / macOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">企业 VPN、加速器或虚拟网段冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">退出冲突软件或调整 TUN 网段设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公司托管设备勿擅自停用合规客户端</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启后绿灯但全网断流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows / macOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS 未就绪或防火墙拦住核心出站</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">放行核心出站并核查 DNS 与协议栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排查时先暂时关闭严格路由选项</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同客户端前端（如 Clash 系、sing-box 系）日志用词略有差异，重点抓取 permission、adapter、route 与 dns 四类关键词即可。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">macOS 下 TUN 无法启用的常见卡点与处理思路</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">无需也不要尝试关闭 SIP 系统完整性保护</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">杀软拦截与多款网络工具冲突：为什么刚亮就闪退</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>检查隔离区记录：若发现官方客户端内核或 wintun.dll 被误报隔离，先核对文件哈希与官方发布页一致，确认安全后恢复并仅为该程序目录添加信任例外。</li><li>排查同类网络软件抢占：企业 SSL VPN、网游加速器、抓包调试工具（如某些开启了虚拟网卡驱动的抓包器）甚至 Docker/WSL 的网桥配置，都可能与 TUN 争抢默认路由或占用相同的虚拟子网段（如 198.18.0.0/15 或 172.19.0.0/30）。</li><li>尝试切换 TUN 协议栈（stack）：在客户端设置中将 stack 在 system、gvisor、mixed 之间切换验证。某些严格的安全软件或旧内核在 system 栈下容易失败，换成 gvisor 用户态协议栈有时能更稳定地跑通。</li></ol></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见 TUN 协议栈（stack）特点与适用场景对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">协议栈类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">实现层面</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">吞吐与资源开销</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">兼容性表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见适用情况</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">system</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">借助操作系统原生 TCP/IP 栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">性能高、CPU 占用通常较低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">易受杀软驱动或防火墙策略影响</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">干净的个人桌面环境与高速宽带</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">gvisor</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">独立用户态协议栈实现</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">略高，极端高吞吐下稍吃 CPU</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼容性好，较少与内核拦截冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">system 栈报错或老旧环境替代方案</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">mixed</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP 走系统栈，UDP 走用户态栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">折中均衡，日常体验平稳</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼顾多数游戏/语音与网页场景</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常混合流量推荐优先尝试</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普通系统代理（对照）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用层 HTTP/SOCKS 本地端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低开销，无虚拟网卡损耗</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">几乎无驱动冲突，但不接管全部软件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅需浏览器与支持代理的应用时使用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">切换协议栈后建议重启一次客户端并测试实际网页与命令行连通性，具体支持选项取决于所用核心版本。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">开关终于开了却没网？做完这三项收尾验证</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">什么时候其实不需要硬开 TUN</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/vpn-software-conflict-matrix" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">开了企业VPN、游戏加速器或杀软后代理失效：常见网络软件冲突矩阵</a>、<a href="/articles/stash-ios-macos-clash-config" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Apple生态用Stash复用Clash配置：iPhone、iPad与Mac同步实践</a>、<a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见避坑：高频报错、计费争议与安全自检问答</a>。实际部署或排查阶段也可延伸参考 <a href="/post-bufferbloat-aqm-cake" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">缓冲区膨胀与现代队列调度算法（AQM/CAKE）指南</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows 上开了 TUN 报错，每次都右键以管理员身份运行合适吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">作为临时验证手段完全可以，能迅速确认是不是权限问题。但长期日常使用更推荐安装官方提供的服务模式（Service Mode），由轻量后台服务负责网卡和路由操作，而主界面仍以普通权限运行。这样不仅省去每次开机弹 UAC 授权框的麻烦，也能把图形界面的安全暴露面压得更小。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>设备管理器里出现好几个 Wintun 虚拟网卡，可以直接全部卸载吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先确认此刻所有代理客户端都已经完全退出，再去设备管理器里右键卸载那些带黄色感叹号或明显重复的旧 Wintun 适配器。卸载完成后重启一次电脑，再重新启动最新版官方客户端让它干净地重建唯一一张适配器。注意不要误删你真正正在使用的 Wi-Fi 物理网卡或公司必需的 VPN 适配器。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>杀毒软件把客户端内核文件删了，是不是说明这个软件一定是病毒？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定，但也不能掉以轻心。代理内核因为会修改系统路由、监听本地端口并创建虚拟网卡，确实容易触发部分安全软件的启发式误报；但反过来，如果安装包来自不知名的二次打包网站或网盘链接，也确实可能夹带私货。最稳妥的核验方式是回到项目官方发布仓库对照校验值与版本来源。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>macOS 提示安装 Helper 失败或升级软件后 TUN 立刻闪退怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这通常是旧版特权助手进程和刚更新的主程序版本不一致，或者系统设置里的登录项与后台项目禁用了该应用。先在客户端自带的设置页里点击卸载 Helper，完全退出应用后重新打开并重新安装 Helper；输入管理员密码完成授权后，再去系统设置的通用、登录项里确认开关处于允许状态。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启 TUN 模式时，stack 应该选 system、gvisor 还是 mixed？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果电脑环境比较干净且没有严格的企业防火墙，通常可以先试 system 或 mixed，两者在吞吐速度和 CPU 占用上往往更轻量；如果你一选 system 就立刻报错、出现间歇性断流或安全软件拦截，直接改用用户态的 gvisor 协议栈通常更稳妥。实际以你所在机器稳定跑通且不丢包为准。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>家里装了游戏加速器和代理客户端，为什么一开 TUN 就把加速器顶掉？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为主流游戏加速器和 TUN 模式干的是同一件底层事情：创建虚拟网卡、改写操作系统路由表并接管流量。两款软件同时抢夺默认路由控制权时，后启动的一方往往会把先启动的一方路由规则冲掉，轻则游戏直连变高延迟，重则两边同时断网。使用加速器时建议先完全退出代理客户端的 TUN 模式。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启 TUN 模式后浏览器能开网页，但命令行 git 和终端还是不走代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先确认命令行里是否还残留了旧的 HTTP_PROXY 或 ALL_PROXY 环境变量，如果环境变量仍指着一个错误的旧端口，终端流量还没到达虚拟网卡层就已经被报错截断了。另一个常见原因是客户端的 TUN 分流规则把部分开发者域名或本地网段设成了绕过，检查连接日志里的规则命中记录即可定位。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么开了 TUN 模式以后，访问公司内网 OA 或局域网打印机突然连不上了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是因为虚拟网卡默认接管范围太广，或者本地内网网段（例如 10.x.x.x、172.16.x.x、192.168.x.x）没有被正确加入路由排除列表与绕过规则。检查客户端的排除地址设置，确保私有局域网段及公司内网域名走直连且不经过 fake-ip 接管，同时留意不要在企业合规设备上擅自叠加未知网络工具。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows 防火墙弹出的允许访问网络提示如果不小心点了取消，会导致 TUN 没网吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">非常会。如果你在防火墙弹窗里拒绝了代理核心进程（如 mihomo 或 sing-box 核心）的公用或专用网络权限，那么即使 TUN 网卡看起来启动成功，核心自己向外部节点发起的加密出站请求也会被 Windows 防火墙直接拦下。打开防火墙的“允许应用通过防火墙”列表，确认核心文件已被勾选放行即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>每次重启电脑后 TUN 模式都要手动点一次重新启动，有没有排查方向？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常见原因有两个：一是系统开机初期网络驱动还没完全就绪，客户端抢在网卡拿到 IP 之前就尝试启动 TUN，结果失败后自动回退；二是没有正确安装服务模式，开机自启受限于普通用户权限无法自动拉起虚拟网卡。先安装官方服务模式并开启短暂的延迟启动，通常就能顺利实现开机即用。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/vpn-software-conflict-matrix" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开了企业VPN、游戏加速器或杀软后代理失效：常见网络软件冲突矩阵</a>
+            <span class="text-xs text-[#6B6560] block mt-1">多款网络驱动与杀软并存时，直接对照冲突矩阵逐项排查最省时间。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/stash-ios-macos-clash-config" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Apple生态用Stash复用Clash配置：iPhone、iPad与Mac同步实践</a>
+            <span class="text-xs text-[#6B6560] block mt-1">Apple 生态若希望少折腾桌面辅助权限，也可参考统一的跨端配置思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑：高频报错、计费争议与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">收录更多高频客户端报错与安全自检要点，便于排查后快速核对。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/post-bufferbloat-aqm-cake" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">缓冲区膨胀与现代队列调度算法（AQM/CAKE）指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">TUN 稳定运行后若高负载下仍觉卡顿抖动，可延伸了解队列调度机制。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟、抖动与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">启用虚拟网卡前后用统一方法对比延迟与抖动，确认没有引入异常损耗。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零开始的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">回到基础上手步骤核对核心安装、订阅更新与系统代理的正确切换顺序。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/domestic-sites-slow-with-proxy-on" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开着代理国内网站和微信反而卡顿：规则误命中与DNS回源绕路排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/wifi-vs-ethernet-jitter-difference" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">别急着怪节点：如何排查家里Wi-Fi信道干扰、省电模式与Mesh回程丢包</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

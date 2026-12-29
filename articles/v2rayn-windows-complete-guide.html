@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v2rayN使用教程：Windows多协议订阅分组、双内核切换与路由设置排查</title>
+  <meta name="description" content="详尽实用的Windows桌面端v2rayN使用指南，全面覆盖图形壳与双内核分工原则、多源订阅分组与自动更新设置、绕过大陆路由与系统代理状态逻辑、管理员权限启动虚拟网卡要点以及非正常退出导致代理残留断网的快速排查方法。" />
+  <meta name="keywords" content="v2rayN使用教程, Windows代理客户端, Xray与sing-box内核切换, v2rayN订阅分组, 绕过大陆路由设置, v2rayN系统代理排查" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/v2rayn-windows-complete-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="v2rayN使用教程：Windows多协议订阅分组、双内核切换与路由设置排查" />
+  <meta property="og:description" content="详尽实用的Windows桌面端v2rayN使用指南，全面覆盖图形壳与双内核分工原则、多源订阅分组与自动更新设置、绕过大陆路由与系统代理状态逻辑、管理员权限启动虚拟网卡要点以及非正常退出导致代理残留断网的快速排查方法。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/v2rayn-windows-complete-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="v2rayN使用教程：Windows多协议订阅分组、双内核切换与路由设置排查" />
+  <meta name="twitter:description" content="详尽实用的Windows桌面端v2rayN使用指南，全面覆盖图形壳与双内核分工原则、多源订阅分组与自动更新设置、绕过大陆路由与系统代理状态逻辑、管理员权限启动虚拟网卡要点以及非正常退出导致代理残留断网的快速排查方法。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/v2rayn-windows-complete-guide#article",
+      "headline": "Windows用v2rayN管理多协议订阅：Xray/sing-box内核切换与路由设置",
+      "description": "详尽实用的Windows桌面端v2rayN使用指南，全面覆盖图形壳与双内核分工原则、多源订阅分组与自动更新设置、绕过大陆路由与系统代理状态逻辑、管理员权限启动虚拟网卡要点以及非正常退出导致代理残留断网的快速排查方法。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/v2rayn-windows-complete-guide",
+      "keywords": "v2rayN使用教程, Windows代理客户端, Xray与sing-box内核切换, v2rayN订阅分组, 绕过大陆路由设置, v2rayN系统代理排查",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/v2rayn-windows-complete-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Windows用v2rayN管理多协议订阅：Xray/sing-box内核切换与路由设置",
+          "item": "https://jichangbianli.org/articles/v2rayn-windows-complete-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/v2rayn-windows-complete-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "v2rayN下载时选普通版还是带Core的完整压缩包？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "对于第一次安装的新手，直接选带核心的整合压缩包省心很多，解压后Xray、sing-box与常用Geo规则文件都已就位，不必再手动下载核心塞进bin目录。如果你只是升级现有客户端本体，覆盖主程序前记得先关闭运行中的进程并备份guiConfigs配置文件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "真连接延迟和ICMP Ping延迟差别很大，选节点该看哪个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "一定要以真连接延迟为准。Ping只说明你到服务器IP的网络层是否可达，完全无法判断加密协议能否正常握手、端口是否被限制或远端代理服务是不是已经挂掉。真连接测试通过真实隧道访问轻量探测地址，只要能稳定返回数值就说明链路实际可用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows系统时间快了或慢了两分钟，为什么所有节点都连不上？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "VMess、TLS以及很多现代认证协议都依赖时间戳来防御重放攻击，一旦电脑系统时间与标准UTC时间偏差超过允许范围，服务端会直接拒绝握手。右键任务栏时间进入“日期和时间设置”，开启自动设置时间并点一次立即同步，往往能秒解大批莫名超时。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我开了v2rayN的绕过大陆，访问国内某些小程序或网银还是很慢？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先确认日志里这些域名是不是被错误送入了proxy出口。部分新上线的国内业务域名可能还没收录在旧版geosite数据里，建议先更新一次Geo规则文件；如果依然命中代理，就在自定义路由规则中手动把对应域名后缀或网段加到direct列表最上方。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "不以管理员身份运行v2rayN，能不能用普通系统代理模式？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全可以。普通的“自动配置系统代理”模式只修改当前用户的代理指向并监听本地端口，不需要管理员权限，日常浏览网页、看视频和用常规桌面软件已经足够安全顺手。只有当你准备点开Tun虚拟网卡模式接管底层流量时，才需要管理员身份。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "电脑同时开着v2rayN和Clash Verge，会互相干扰吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会非常容易干扰。两款软件都会争夺Windows的同一个系统代理注册表开关，后打开的往往会覆盖先打开的端口；如果再同时开启Tun虚拟网卡，还会造成路由表冲突和严重断流。建议同一时刻只启动一款代理客户端，切换前彻底退出另一款。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何让Git、Python pip或PowerShell临时走v2rayN代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最直接的做法是查看v2rayN主界面显示的本地HTTP端口，然后在当前终端会话里设置临时代理环境变量（如HTTP_PROXY与HTTPS_PROXY指向本地回环地址加对应端口），用完关闭终端即失效，不会污染全局系统环境。需要长期透明代理时再考虑开Tun。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "v2rayN里“允许来自局域网的连接”开启后有安全风险吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果在家里受信任的路由器内网里临时给手机或测试设备用，风险通常可控。但如果笔记本连接的是咖啡馆、机场或校园等公共Wi-Fi，千万不要开着局域网共享且不加防火墙限制，否则同一网段的其他设备可能探测到你的本地代理端口并蹭用流量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "升级v2rayN版本后原本的订阅列表和分组设置会丢吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "正常覆盖升级不会丢失，因为订阅数据、分组与路由设置独立保存在配置目录里。但出于稳妥习惯，跨大版本升级（例如从6.x跳到7.x）前强烈建议先复制一份旧目录作为备份，并留意官方Release说明里有没有提示目录结构或核心版本变化。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "同一个机场订阅在v2rayN和手机端sing-box上延迟表现一致吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大体趋势相近，但绝对数值不会完全一致。Wi-Fi与蜂窝网络的接入路径、手机端后台省电调度以及探测目标URL的差异都会让延迟读数出现浮动。只要双方都能稳定通过真连接测试且实际打开目标业务流畅，就不必过度纠结几十毫秒的纸面差值。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">v2rayN配置手册</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Windows用v2rayN管理多协议订阅：Xray/sing-box内核切换与路由设置</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">在Windows桌面上，v2rayN算得上生命力最长的开源代理前端之一。它本身只是一层轻巧的图形调度壳，真正跑流量的是背后可自由替换的Xray与sing-box内核。摸清双内核分工、订阅分组和路由状态，就能少踩大半Windows端莫名断网的坑。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>v2rayN采用界面与核心分离架构，常见VLESS/Reality/VMess节点交给Xray-core，而Hysteria2、TUIC或Tun接管场景常切换至sing-box-core。</li>
+          <li>通过“订阅分组设置”可为多家机场配置独立更新频率、备注与User-Agent，避免多源节点混杂难以筛选。</li>
+          <li>底栏“系统代理”和“路由模式”是两个独立开关，排查“浏览器断网但软件正常”时要重点检查系统代理是否异常残留。</li>
+          <li>日常办公优先使用自动配置系统代理搭配绕过大陆；终端命令行或桌面工具无法走代理时，再以管理员权限启用Tun模式。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">理清图形壳与双内核：Xray和sing-box如何分工</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">务必从官方开源仓库Releases页面获取发行包。Windows自带安全中心偶尔会对代理核心文件误报隔离，导致启动节点时日志提示找不到可执行文件；核验来源与文件哈希后，可将v2rayN独立目录加入排除项。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">建立清晰的订阅分组与自动更新策略</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">别名与可选地址</strong>：用直观名称区分主备渠道，粘贴服务商给出的通用订阅URL（如带Base64或标准链接格式）。</li><li><strong class="font-semibold text-[#2E2A27]">自动更新间隔</strong>：日常主力组设为每12至24小时更新一次即可，避免过于频繁请求触发服务商频控。</li><li><strong class="font-semibold text-[#2E2A27]">User-Agent与转换</strong>：如果某家订阅默认返回的是其他格式导致解析为空，可在分组编辑里指定兼容的UA标识，或回到面板复制v2rayN专用地址。</li><li><strong class="font-semibold text-[#2E2A27]">代理更新开关</strong>：主订阅域名被本地宽带阻断时，可先通过备用节点联网，再执行“更新全部订阅（通过代理）”。</li></ol>
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">v2rayN双内核（Xray-core与sing-box-core）分工对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对照项目</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Xray-core</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">sing-box-core</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">切换建议</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常见擅长协议</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">VLESS/Reality、VMess、Trojan、SS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Hysteria2、TUIC、VLESS、SS等</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按节点实际协议自动或手动指定</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Tun虚拟网卡</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">常规多配合外部实现</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生集成Tun与多种协议栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开Tun接管全系统时优先sing-box</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则数据格式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">geosite.dat / geoip.dat</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">二进制.srs规则集或新格式数据</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">定期在检查更新中同步拉取</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置生成风格</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">经典V2Ray JSON结构</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">统一模块化JSON结构</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">由v2rayN自动生成无需手写</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排障观察重点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看底层TLS/Reality握手日志</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关注Tun路由与DNS hijack提示</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切核心后建议重测一次真连接</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">新版v2rayN已支持为不同协议分别绑定默认核心，具体选项名称随小版本可能微调。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">路由模式、本地端口与系统代理的组合逻辑</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">自动配置系统代理 + 绕过大陆</strong>：最稳妥的日常方案，国内网站与局域网直连，海外站点走节点，内存开销低。</li><li><strong class="font-semibold text-[#2E2A27]">全局模式</strong>：除本地回环地址外几乎全部送往节点，仅适合临时确认“是不是分流规则误判导致某个外网打不开”。</li><li><strong class="font-semibold text-[#2E2A27]">不改变系统代理</strong>：适合自己手动给浏览器扩展（如SwitchyOmega）或Git/终端指定本地端口的高级玩法。</li><li><strong class="font-semibold text-[#2E2A27]">清除系统代理</strong>：退出软件前正常关闭会自动执行，专门用于还原系统网络设置。</li></ul>
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">绕过大陆仍打不开内网系统怎么办</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">异常断网救急：排查Windows系统代理残留</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Windows端v2rayN常见故障与定位路径</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">故障现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">高概率原因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先检查位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">快捷恢复动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭软件后浏览器全部断网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">异常退出残留系统代理配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows代理设置或注册表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手动关闭“使用代理服务器”</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器正常但终端git不走代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">命令行默认忽略系统HTTP代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">环境变量或Tun开关状态</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">临时设置代理环境变量或开Tun</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">订阅更新失败或列表为空</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">格式不兼容、域名被拦或时间偏差</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">订阅分组UA与系统时间校准</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对专用链接并开启代理更新</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">真连接延迟全部显示超时/-1</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核心进程未启动或电脑时间不准</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">底部日志框及杀软隔离记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同步Windows网络时间并检查核心</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启用Tun提示权限不足或闪退</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">非管理员运行或驱动被拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">右键启动身份与wintun文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">管理员模式重开并排查VPN冲突</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">如果同一台Windows装有企业VPN或游戏加速器，排查Tun问题前请先彻底退出冲突工具。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">何时启用Tun模式及长期升级维护建议</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">v2rayN底部的黑色日志框是最直接的听诊器。遇到网站异常时先把日志等级设为Warning或Info，复现一次刷新，通常一眼就能分辨是本地核心没起来、DNS解析超时还是远端节点拒绝连接。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/sing-box-official-client-setup" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">sing-box官方客户端与JSON/SRS规则集详解</a>、<a href="/articles/hiddify-cross-platform-quickstart" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Hiddify全平台轻量上手指南</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">全平台设备客户端选型专柜</a>。实际部署或排查阶段也可延伸参考 <a href="/network-sla-cost-whitepaper-2026" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026网络链路成本与SLA评测白皮书</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>v2rayN下载时选普通版还是带Core的完整压缩包？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">对于第一次安装的新手，直接选带核心的整合压缩包省心很多，解压后Xray、sing-box与常用Geo规则文件都已就位，不必再手动下载核心塞进bin目录。如果你只是升级现有客户端本体，覆盖主程序前记得先关闭运行中的进程并备份guiConfigs配置文件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>真连接延迟和ICMP Ping延迟差别很大，选节点该看哪个？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">一定要以真连接延迟为准。Ping只说明你到服务器IP的网络层是否可达，完全无法判断加密协议能否正常握手、端口是否被限制或远端代理服务是不是已经挂掉。真连接测试通过真实隧道访问轻量探测地址，只要能稳定返回数值就说明链路实际可用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows系统时间快了或慢了两分钟，为什么所有节点都连不上？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">VMess、TLS以及很多现代认证协议都依赖时间戳来防御重放攻击，一旦电脑系统时间与标准UTC时间偏差超过允许范围，服务端会直接拒绝握手。右键任务栏时间进入“日期和时间设置”，开启自动设置时间并点一次立即同步，往往能秒解大批莫名超时。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我开了v2rayN的绕过大陆，访问国内某些小程序或网银还是很慢？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先确认日志里这些域名是不是被错误送入了proxy出口。部分新上线的国内业务域名可能还没收录在旧版geosite数据里，建议先更新一次Geo规则文件；如果依然命中代理，就在自定义路由规则中手动把对应域名后缀或网段加到direct列表最上方。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>不以管理员身份运行v2rayN，能不能用普通系统代理模式？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全可以。普通的“自动配置系统代理”模式只修改当前用户的代理指向并监听本地端口，不需要管理员权限，日常浏览网页、看视频和用常规桌面软件已经足够安全顺手。只有当你准备点开Tun虚拟网卡模式接管底层流量时，才需要管理员身份。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>电脑同时开着v2rayN和Clash Verge，会互相干扰吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会非常容易干扰。两款软件都会争夺Windows的同一个系统代理注册表开关，后打开的往往会覆盖先打开的端口；如果再同时开启Tun虚拟网卡，还会造成路由表冲突和严重断流。建议同一时刻只启动一款代理客户端，切换前彻底退出另一款。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如何让Git、Python pip或PowerShell临时走v2rayN代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最直接的做法是查看v2rayN主界面显示的本地HTTP端口，然后在当前终端会话里设置临时代理环境变量（如HTTP_PROXY与HTTPS_PROXY指向本地回环地址加对应端口），用完关闭终端即失效，不会污染全局系统环境。需要长期透明代理时再考虑开Tun。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>v2rayN里“允许来自局域网的连接”开启后有安全风险吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果在家里受信任的路由器内网里临时给手机或测试设备用，风险通常可控。但如果笔记本连接的是咖啡馆、机场或校园等公共Wi-Fi，千万不要开着局域网共享且不加防火墙限制，否则同一网段的其他设备可能探测到你的本地代理端口并蹭用流量。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>升级v2rayN版本后原本的订阅列表和分组设置会丢吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">正常覆盖升级不会丢失，因为订阅数据、分组与路由设置独立保存在配置目录里。但出于稳妥习惯，跨大版本升级（例如从6.x跳到7.x）前强烈建议先复制一份旧目录作为备份，并留意官方Release说明里有没有提示目录结构或核心版本变化。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>同一个机场订阅在v2rayN和手机端sing-box上延迟表现一致吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大体趋势相近，但绝对数值不会完全一致。Wi-Fi与蜂窝网络的接入路径、手机端后台省电调度以及探测目标URL的差异都会让延迟读数出现浮动。只要双方都能稳定通过真连接测试且实际打开目标业务流畅，就不必过度纠结几十毫秒的纸面差值。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/sing-box-official-client-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">sing-box官方客户端与JSON/SRS规则集详解</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想进一步理解v2rayN背后sing-box内核的配置结构与TUN协议栈，可跳转深读。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/hiddify-cross-platform-quickstart" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Hiddify全平台轻量上手指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">觉得v2rayN菜单偏工程化、想找界面更精简的跨端替代时，可参考Hiddify上手篇。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">全平台设备客户端选型专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总Windows、macOS、iOS、Android与路由器各平台客户端推荐清单。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/network-sla-cost-whitepaper-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026网络链路成本与SLA评测白皮书</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查完本地客户端设置后，可了解底层线路质量与SLA稳定性的客观评估逻辑。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手从零开始的订阅导入教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">初次接触订阅链接、分流与系统代理的新手建议先从基础步骤入手。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见报错与安全避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到证书告警、订阅失效或计费疑问时可在此快速查找解决方案。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/domestic-sites-slow-with-proxy-on" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">开着代理国内网站和微信反而卡顿：规则误命中与DNS回源绕路排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

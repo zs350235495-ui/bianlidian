@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apple TV代理设置全方案：tvOS原生与旁路由利弊对比</title>
+  <meta name="description" content="全面对比苹果电视盒接入代理网络的两种主流方案，即系统原生客户端与局域网旁路由网关，从外区下载、遥控器导入配置、家庭中枢与投屏兼容以及高码率视频缓冲表现等维度给出清晰的客厅选型建议。" />
+  <meta name="keywords" content="Apple TV怎么配置代理, tvOS代理设置, Apple TV旁路由, 客厅流媒体优化, HomeKit中枢兼容" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/apple-tv-tvos-proxy-setup-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Apple TV代理设置全方案：tvOS原生与旁路由利弊对比" />
+  <meta property="og:description" content="全面对比苹果电视盒接入代理网络的两种主流方案，即系统原生客户端与局域网旁路由网关，从外区下载、遥控器导入配置、家庭中枢与投屏兼容以及高码率视频缓冲表现等维度给出清晰的客厅选型建议。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/apple-tv-tvos-proxy-setup-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Apple TV代理设置全方案：tvOS原生与旁路由利弊对比" />
+  <meta name="twitter:description" content="全面对比苹果电视盒接入代理网络的两种主流方案，即系统原生客户端与局域网旁路由网关，从外区下载、遥控器导入配置、家庭中枢与投屏兼容以及高码率视频缓冲表现等维度给出清晰的客厅选型建议。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/apple-tv-tvos-proxy-setup-guide#article",
+      "headline": "Apple TV（tvOS）代理设置全方案：原生App与旁路由方案利弊对比",
+      "description": "全面对比苹果电视盒接入代理网络的两种主流方案，即系统原生客户端与局域网旁路由网关，从外区下载、遥控器导入配置、家庭中枢与投屏兼容以及高码率视频缓冲表现等维度给出清晰的客厅选型建议。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/apple-tv-tvos-proxy-setup-guide",
+      "keywords": "Apple TV怎么配置代理, tvOS代理设置, Apple TV旁路由, 客厅流媒体优化, HomeKit中枢兼容",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/apple-tv-tvos-proxy-setup-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Apple TV（tvOS）代理设置全方案：原生App与旁路由方案利弊对比",
+          "item": "https://jichangbianli.org/articles/apple-tv-tvos-proxy-setup-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/apple-tv-tvos-proxy-setup-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Apple TV 升级到最新 tvOS 后，一定要买付费原生 App 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "并不强制。如果你家里已经有运行稳定的 OpenWrt 软路由或电脑旁路由，直接手动修改 Apple TV 的网关和 DNS 就能零额外软件成本实现代理；只有在没有常开旁路由、或者希望把 Apple TV 单独带去其他房间与租房使用时，付费原生 App 才显得物有所值。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "外区 Apple ID 登录后装了代理 App，切回国区账号还能正常打开吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "一般情况下可以继续打开使用，不需要一直停留在外区账号上。但日后该 App 发布版本更新时，系统仍会要求验证原本下载它所用的外区账号密码，因此请务必妥善保存账号安全信息，避免后续无法升级修复系统兼容问题。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用遥控器在电视上配置代理太费劲，有没有更省力的导入方法？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数新版 tvOS 客户端都内置了局域网网页后台、二维码扫码推送或 iCloud 配置同步功能。你只要让 iPhone 和 Apple TV 连在同一个 Wi-Fi 下，打开 App 的配对界面，在手机浏览器粘贴订阅地址或上传配置文件，几秒钟就能同步完成。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么 Apple TV 开着代理时，iPhone 用 AirPlay 投屏会搜不到电视？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的原因是代理模式接管了局域网私有地址段或阻断了本地组播发现，导致手机与电视看似连着同一 Wi-Fi 却无法互通。排查时检查客户端是否勾选了“绕过局域网”选项，确认 192.168.0.0/16 等内网网段处于直连清单中。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apple TV 当成家庭中枢后，给它改旁路由网关会影响智能家居稳定性吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要旁路由本身常开稳定、且局域网通信与苹果基础服务规则设置合理，HomeKit 中枢一般可以正常运作。但若你经常折腾旁路由升级重启，中枢会短暂失联并引发家里自动化提醒，因此重度智能家居用户建议要么保持旁路由极简稳定，要么改用单独的 Apple TV 做中枢。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "看 4K 视频总是先模糊几十秒才变清晰，是电视性能不够吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "新款 Apple TV 的硬解能力应付常规 4K HDR 绰绰有余，起播模糊更多和代理节点到流媒体 CDN 的初始握手延迟、DNS 就近解析结果以及晚高峰可用带宽有关。建议先用有线网线排除 Wi-Fi 波动，再观察同一片源在不同时间段的缓冲表现。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apple TV 下载完海外 App 后，平时看国内内容（如 B 站或 NAS）要不要关代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要规则分流正确，大陆站点、国内流媒体以及局域网 NAS 地址都会自动走直连，不需要每次看本地内容都手动关掉代理。如果发现某个国内应用被错误绕路，打开规则记录把对应域名加入直连列表即可，同时也能省下不少跨境流量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我买了两台 Apple TV，分别放客厅和卧室，推荐共用一套订阅吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全可以，但前提是确认你的服务商套餐允许的同时在线设备数满足家庭需求，并留意流量池是否充足。如果两台电视都只是各自运行原生客户端，多开连接通常会占用多个设备名额；若统一经由一台旁路由出口，则需结合服务商条款合理使用。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么切换了不同地区的节点，电视上的视频 App 还是显示旧地区片库？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "电视端视频应用会缓存上一次启动时的区域状态和会话令牌，单纯切换代理节点不会立刻触发它重新鉴权。正确的做法是双击电视遥控器主屏幕按钮，向上滑动彻底关闭该视频 App 后台，稍等片刻重新打开，必要时再清除网络缓存或重启电视。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apple TV 走旁路由时，要不要顺便开启电视系统的位置服务？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "日常观看流媒体与使用原生 App 时，系统定位并不是必需条件，有时反而会因为物理定位与网络出口地区不一致引发应用反复提示。不过部分依赖家庭成员到家/离家触发的自动化功能需要位置配合，你可以按自己对智能家居的依赖程度灵活开关。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Apple TV代理</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Apple TV（tvOS）代理设置全方案：原生App与旁路由方案利弊对比</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">自 tvOS 17 开放系统级 VPN 接口后，Apple TV 用户终于不必非得为了看客厅大屏去专门买台软路由。但原生 App 和旁路由网关各有短板，怎么选才不耽误 AirPlay 投屏、家庭中枢和全家观影？</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 6 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>设备少、不想折腾网络硬件的用户，优先用 tvOS 原生客户端，依赖外区账号购买并从手机端隔空投送配置。</li>
+          <li>家里本来就有稳定软路由或想统一管理多台大屏设备时，旁路由手动指定网关更省心，且遥控器零学习成本。</li>
+          <li>若 Apple TV 兼任家庭中枢（HomeKit），务必保留局域网直连和苹果推送服务畅通，防止远程控灯失效。</li>
+          <li>用原生 App 时留意订阅链接格式是否已适配新版 Mihomo 或 sing-box，避免老字段导入失败。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">两条路线怎么选：客厅单机党与家庭网络控的分野</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">tvOS 支持区分 App Store 下载账号和 iCloud/媒体账号。配置代理前通常只需临时切换到已购软件的外区商店账号把 App 装好，不必为了装工具强行退出原有的家庭共享或照片同步体系。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">方案一：tvOS原生App实战与遥控器输入避坑</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">tvOS 原生客户端日常使用细节</h3>
+          <div class="space-y-3"><ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>开启“局域网绕过”或确认私有网段直连规则存在，否则手机 AirPlay 投屏、NAS 电影共享可能搜不到设备。</li><li>电视待机唤醒后偶发隧道未自动重连，看片前养成扫一眼状态指示的习惯，比干等转圈快得多。</li><li>购买任何付费工具前先核实其是否明确标注支持 tvOS，避免买成仅限 iPhone/iPad 的独立版本。</li></ul></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Apple TV（tvOS）四种代理接入方案核心对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">接入方案</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">额外硬件需求</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">操控与配置难度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">日常稳定性与局限</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">tvOS 原生客户端 App</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无（需外区商店账号）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低（支持扫码或手机同步）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">携带灵活；待机唤醒后偶需检查重连</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旁路由手动指定网关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需一台常开软路由或虚拟机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等（电视端填三项 IP）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客厅无感运行，多设备易统一管理</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主路由全局透明代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需性能充足的主路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较高（需精细防冲突规则）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">容易牵连全屋普通设备，排障压力大</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">电脑/路由器热点临时共享</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需额外开启热点设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等（依赖 Wi-Fi 桥接）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">适合短期出差体验，不适合高码率常驻</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">tvOS 17 及以上系统才完整支持现代原生 VPN 扩展接口；老系统设备应先升级或直接使用旁路由方案。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">方案二：局域网旁路由手动指定网关的客厅玩法</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">生态兼容与高码率缓冲：HomeKit、AirPlay与版权合规</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">切换地区与字幕音频的实用小提醒</h3>
+          <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>如果发现某个视频平台提示地区内容异常，先完全退出电视后台 App 再重新打开，不要仅靠切节点等页面自动刷新。</li><li>检查电视系统里的 DNS 缓存是否仍留有旧解析记录，必要时断网重连或重启 Apple TV 触发重新查询。</li><li>家里只有少数时段追剧时，按需选择稳定线路的月付方案比盲目追求无限流量标签更贴合实际开销。</li></ol></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Apple TV 代理场景下的常见生态功能兼容性对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">功能或场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">原生 App 常见表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">旁路由常见表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">排查与优化要点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">AirPlay 局域网投屏</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启局域网绕过后正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认同网段直通，表现稳定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免开启全局隔离或跨 VLAN 阻断</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HomeKit 家庭中枢</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常正常，需防推送域名误拦</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">建议苹果相关服务走直连或稳定出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外出测试蜂窝网络能否刷新家居状态</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外区 App Store 下载更新</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启代理即可正常连接</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖分流规则是否覆盖苹果商店</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更新大体积应用时注意代理流量消耗</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">NAS 本地 4K 原盘播放</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网段直连后不受影响</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同网段流量不经网关转发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Infuse 等播放器建议走有线千兆链路</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">海外流媒体高码率点播</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受限于电视自身无线与节点质量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">有线加高性能软路由吞吐更从容</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">晚高峰若频繁降画质，优先排查线路抖动</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">具体兼容性会随 tvOS 小版本更新与各客户端规则模板变化，建议在修改网络后逐项实测。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">三种典型家庭的快速决策建议</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">如果你手上是较早的 HD 款或初代 4K 款，在高并发加密代理下本身芯片余量就不像新款 A15 机型那么宽裕。若遇到 4K 高码率画面偶发掉帧，把加密转发交给旁路由往往比让电视自己扛客户端更流畅。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/android-tv-google-tv-setup" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Android TV 与 Google TV 客户端指南</a>、<a href="/articles/mihomo-core-config-migration-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">旧版 Clash 迁移到 Mihomo 内核清单</a>、<a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜多平台客户端汇总</a>。实际部署或排查阶段也可延伸参考 <a href="/articles/2026-guoji-xianlu-chengben-zhuanxian-yuefu-jichang-zhinan" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">国际线路成本解析与月付选型</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Apple TV 升级到最新 tvOS 后，一定要买付费原生 App 吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">并不强制。如果你家里已经有运行稳定的 OpenWrt 软路由或电脑旁路由，直接手动修改 Apple TV 的网关和 DNS 就能零额外软件成本实现代理；只有在没有常开旁路由、或者希望把 Apple TV 单独带去其他房间与租房使用时，付费原生 App 才显得物有所值。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>外区 Apple ID 登录后装了代理 App，切回国区账号还能正常打开吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">一般情况下可以继续打开使用，不需要一直停留在外区账号上。但日后该 App 发布版本更新时，系统仍会要求验证原本下载它所用的外区账号密码，因此请务必妥善保存账号安全信息，避免后续无法升级修复系统兼容问题。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用遥控器在电视上配置代理太费劲，有没有更省力的导入方法？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数新版 tvOS 客户端都内置了局域网网页后台、二维码扫码推送或 iCloud 配置同步功能。你只要让 iPhone 和 Apple TV 连在同一个 Wi-Fi 下，打开 App 的配对界面，在手机浏览器粘贴订阅地址或上传配置文件，几秒钟就能同步完成。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么 Apple TV 开着代理时，iPhone 用 AirPlay 投屏会搜不到电视？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的原因是代理模式接管了局域网私有地址段或阻断了本地组播发现，导致手机与电视看似连着同一 Wi-Fi 却无法互通。排查时检查客户端是否勾选了“绕过局域网”选项，确认 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.0.0/16</code> 等内网网段处于直连清单中。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Apple TV 当成家庭中枢后，给它改旁路由网关会影响智能家居稳定性吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要旁路由本身常开稳定、且局域网通信与苹果基础服务规则设置合理，HomeKit 中枢一般可以正常运作。但若你经常折腾旁路由升级重启，中枢会短暂失联并引发家里自动化提醒，因此重度智能家居用户建议要么保持旁路由极简稳定，要么改用单独的 Apple TV 做中枢。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>看 4K 视频总是先模糊几十秒才变清晰，是电视性能不够吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">新款 Apple TV 的硬解能力应付常规 4K HDR 绰绰有余，起播模糊更多和代理节点到流媒体 CDN 的初始握手延迟、DNS 就近解析结果以及晚高峰可用带宽有关。建议先用有线网线排除 Wi-Fi 波动，再观察同一片源在不同时间段的缓冲表现。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Apple TV 下载完海外 App 后，平时看国内内容（如 B 站或 NAS）要不要关代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要规则分流正确，大陆站点、国内流媒体以及局域网 NAS 地址都会自动走直连，不需要每次看本地内容都手动关掉代理。如果发现某个国内应用被错误绕路，打开规则记录把对应域名加入直连列表即可，同时也能省下不少跨境流量。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我买了两台 Apple TV，分别放客厅和卧室，推荐共用一套订阅吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">完全可以，但前提是确认你的服务商套餐允许的同时在线设备数满足家庭需求，并留意流量池是否充足。如果两台电视都只是各自运行原生客户端，多开连接通常会占用多个设备名额；若统一经由一台旁路由出口，则需结合服务商条款合理使用。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么切换了不同地区的节点，电视上的视频 App 还是显示旧地区片库？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">电视端视频应用会缓存上一次启动时的区域状态和会话令牌，单纯切换代理节点不会立刻触发它重新鉴权。正确的做法是双击电视遥控器主屏幕按钮，向上滑动彻底关闭该视频 App 后台，稍等片刻重新打开，必要时再清除网络缓存或重启电视。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Apple TV 走旁路由时，要不要顺便开启电视系统的位置服务？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">日常观看流媒体与使用原生 App 时，系统定位并不是必需条件，有时反而会因为物理定位与网络出口地区不一致引发应用反复提示。不过部分依赖家庭成员到家/离家触发的自动化功能需要位置配合，你可以按自己对智能家居的依赖程度灵活开关。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/android-tv-google-tv-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Android TV 与 Google TV 客户端指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">帮助还在电视盒子阵营间犹豫的用户横向对比两套生态。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mihomo-core-config-migration-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">旧版 Clash 迁移到 Mihomo 内核清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对应原生 App 导入配置时常见的旧字段不兼容问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜多平台客户端汇总</a>
+            <span class="text-xs text-[#6B6560] block mt-1">提供跨手机、电脑与路由器的完整客户端配套指引。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-guoji-xianlu-chengben-zhuanxian-yuefu-jichang-zhinan" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">国际线路成本解析与月付选型</a>
+            <span class="text-xs text-[#6B6560] block mt-1">结合 4K 流媒体需求引导读者理性评估线路成本与月付模式。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手订阅导入与入门教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">为第一次在电视端接触订阅链接的用户补齐基础概念。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">集中解答账号安全、流媒体报错与计费争议等延伸疑问。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ps5-nintendo-switch-xbox-nat-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">PS5、Switch与Xbox联网优化方案：软路由UDP转发与NAT类型提升</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/macos-apple-silicon-rosetta-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">M1/M2/M3/M4芯片Mac选代理客户端：原生ARM64内核与能耗差异</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

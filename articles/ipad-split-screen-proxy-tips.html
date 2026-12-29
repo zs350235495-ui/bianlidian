@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPad生产力代理配置：共享订阅、分屏保活与外接显示器排查</title>
+  <meta name="description" content="面向网课学习、文献查阅与跨区商店场景，系统拆解iPadOS分屏后台内存限制、与iPhone同步订阅规则的稳妥做法，以及外接显示器与随航功能下本地局域网流量的绕过技巧，附可直接复用的规则片段与高频排障清单。" />
+  <meta name="keywords" content="iPad代理设置技巧, iPad与iPhone共享订阅, iPad外接显示器网络异常, iPadOS分屏后台保活, 随航Sidecar直连规则" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/ipad-split-screen-proxy-tips" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="iPad生产力代理配置：共享订阅、分屏保活与外接显示器排查" />
+  <meta property="og:description" content="面向网课学习、文献查阅与跨区商店场景，系统拆解iPadOS分屏后台内存限制、与iPhone同步订阅规则的稳妥做法，以及外接显示器与随航功能下本地局域网流量的绕过技巧，附可直接复用的规则片段与高频排障清单。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/ipad-split-screen-proxy-tips" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="iPad生产力代理配置：共享订阅、分屏保活与外接显示器排查" />
+  <meta name="twitter:description" content="面向网课学习、文献查阅与跨区商店场景，系统拆解iPadOS分屏后台内存限制、与iPhone同步订阅规则的稳妥做法，以及外接显示器与随航功能下本地局域网流量的绕过技巧，附可直接复用的规则片段与高频排障清单。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/ipad-split-screen-proxy-tips#article",
+      "headline": "iPad生产力环境配置：与iPhone共享订阅规则及外接显示器注意事项",
+      "description": "面向网课学习、文献查阅与跨区商店场景，系统拆解iPadOS分屏后台内存限制、与iPhone同步订阅规则的稳妥做法，以及外接显示器与随航功能下本地局域网流量的绕过技巧，附可直接复用的规则片段与高频排障清单。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/ipad-split-screen-proxy-tips",
+      "keywords": "iPad代理设置技巧, iPad与iPhone共享订阅, iPad外接显示器网络异常, iPadOS分屏后台保活, 随航Sidecar直连规则",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/ipad-split-screen-proxy-tips#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "iPad生产力环境配置：与iPhone共享订阅规则及外接显示器注意事项",
+          "item": "https://jichangbianli.org/articles/ipad-split-screen-proxy-tips"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/ipad-split-screen-proxy-tips#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "iPad和iPhone共用同一个机场订阅链接会不会被判定违规或封号？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数服务商允许同一账户在合理数量的个人终端上同时在线，但不同套餐对并发设备数和IP变化策略有各自限制。在家庭同一Wi-Fi下双机共用通常没有问题，如果把iPad带到外地使用蜂窝网络并同时与家中手机高频切换节点，就可能触发多端并发限制。最稳妥的做法是先确认自己套餐的在线设备条款，并避免把订阅地址转发给他人共享。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启台前调度外接4K显示器时，为什么iPad代理耗电明显加快？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "外接高分辨率显示器本身就会提高GPU和显示控制器的功耗，而台前调度还会同时维持多个应用的活跃渲染上下文。此时若代理客户端再叠加密集规则匹配、日志磁盘写入或高频延迟测速，CPU很难进入低频省电状态。建议在外接屏幕重度办公时关闭非必要重写脚本、将测速设为手动触发，并优先插电使用，既护电池也防降频卡顿。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "能不能让iPad一边开着学校或公司的VPN，一边同时运行代理客户端？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在原生iPadOS系统限制下无法直接并存，因为操作系统同一时刻只允许一个基于VPN扩展框架的服务接管全局网络栈，启动新的就会把前一个挤下线。如果确实需要同时查阅校内文献和外部技术资料，通常有两条替代思路：一是把iPad连入支持按域名分流的局域网旁路由；二是把学校资源查询留在台式机或浏览器远端环境里，避免单机抢槽位。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "iPad的蜂窝版和Wi-Fi版在代理稳定性上有多大差别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "两者在系统网络扩展配额和规则运行机制上完全一致，差别主要出现在移动场景的链路切换频率。Wi-Fi版连接固定路由器时IP和延迟相对平稳，较少出现连接池重建；蜂窝版在地铁、走廊或电梯间频繁切换基站时容易产生短暂丢包和半开连接，如果客户端没有配置好网络变更自动清理机制，体感上就会觉得蜂窝版更容易“假断线”。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么在iPad上导入和iPhone一模一样的规则，内存占用却感觉更吃紧？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "即使规则文件字节数完全一样，iPad上同时运行的应用类型往往更重，比如大型分屏PDF、手写画布、高清网课和数十个桌面级浏览器标签页，这些前台任务留给后台网络扩展的可用余量更少。此外部分平板专属软件会开启大量并发预览请求，也会瞬间拉高连接追踪表占用，所以平板端更适合使用裁剪后的精简规则集。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用隔空投送AirDrop给旁边的Mac传文件时，需要特意关闭iPad代理吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "正常情况下不需要手动关闭，因为AirDrop基于蓝牙发现和苹果点对点直连Wi-Fi协议工作，不走普通公网路由。但如果客户端开启了过于激进的接管模式且没有在排除列表里写入本地链路网段及local域名，偶尔会拖慢设备发现速度甚至导致传输中断。检查确认配置文件里放行了局域网私有地址和组播网段后，日常使用基本无感。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "iPad上改好分流规则后，怎么最快确认某款网课App到底走了直连还是代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最直观的方法是临时打开客户端的“连接”或“请求记录”视图，把其他后台软件滑掉，再单独点开这款网课App加载一节视频，观察新出现的域名列表及其对应的策略命中标签。确认完实际请求域名和流媒体节点地址后，按需补充一条直连规则，排查结束记得及时关闭持续日志记录以节省内存和存储空间。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "跨区下载App时只把App Store切到对应地区分组，为什么有时候仍提示无法连接？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "苹果生态内的商店登录、账号地区校验、应用元数据和更新包下载分散在多组子域名下，偶尔还会涉及系统时间校验或本地DNS缓存污染。遇到无法连接时，可以先在浏览器或网络检测中确认账号所在地区与目标分组匹配，检查是否误把apple.com相关鉴权域名全部锁死在直连，并尝试退出商店后台进程重新拉起。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把iPad通过USB数据线连到Mac做有线随航时，还会受代理规则干扰吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "有线随航借助USB通道搭建点对点本地通信，相比纯无线模式抗干扰能力强得多，但只要它仍使用虚拟网络接口传输本地链路数据包，在极端配置下依然可能被某些接管所有IP段的TUN设置干扰。如果在插线后发现画面延迟高或频繁断连，先核查macOS与iPad两端的代理是否都排除了169.254.0.0/16网段，并更换直插的高质量数据线测试。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "老款3GB或4GB内存的iPad还适合装功能齐全的抓包类代理工具吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "能装但需要做明显的功能取舍。老款低内存平板日常浏览网页、看网课和查资料完全可以胜任，不过一旦长期开启HTTPS解密抓包、复杂脚本重写和巨型Geo数据库，就很容易触发后台进程反复重启。建议老平板保留“节点连接+精简分流+基础DNS”三项核心功能，把重型抓包与规则调试任务留给电脑端完成。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">iPad代理技巧</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">iPad生产力环境配置：与iPhone共享订阅规则及外接显示器注意事项</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">把iPad当主力学习机或轻办公平板时，最恼人的往往不是节点连不上，而是分屏切笔记后隧道静默断线、和iPhone改完规则互相覆盖，以及插上扩展坞后随航和投屏突然失灵。下面按日常高频痛点逐项拆解。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 10 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>iPadOS对Network Extension隧道进程有严格的后台内存上限，精简规则与关闭多余脚本比盲目切换客户端更能减少闪断。</li>
+          <li>与iPhone同步订阅时建议采用“云端模板+单机差异层”的思路，避免两台设备同时改写同一份配置文件造成冲突。</li>
+          <li>外接显示器并启用随航或通用控制时，务必把本地链路地址与Bonjour发现协议排除在代理接管之外。</li>
+          <li>iPad同一时间只能激活一条系统级VPN槽位，校内数据库或公司内网VPN与代理工具需靠分时切换或路由分流化解冲突。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">分屏与台前调度下为什么隧道会悄悄掉线</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>关闭非必要的HTTP重写与响应体修改脚本：分屏阅读论文和看网课时几乎用不到脚本注入，卸载后内存占用和发热都会明显回落。</li><li>精简并发连接与日志级别：把实时日志从调试模式切到警告或关闭落盘，减少主进程与扩展进程之间的IPC通信压力。</li><li>区分台前调度常驻数量：老款内存较小的iPad开启台前调度叠加多个重型App时，建议把后台挂起的浏览器标签页定期清理。</li><li>避免锁屏期间高频健康检查：把节点自动测速间隔拉长，或改成仅在网络切换时触发，既省电又能防止误判切线。</li></ul></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">无线网与蜂窝数据切换瞬间的假死处理</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">与iPhone共享订阅规则的几种稳妥方案</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">不要在公开代码仓库、共享相册或群聊文件里直接保存带有个人认证密钥的完整订阅地址。需要跨机传递配置时，优先使用系统自带的隔空投送（AirDrop）或端到端加密的备忘录，导入完成即清理临时文本。</div>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>固定核心策略组命名：在两台设备上保持分组名称一致，例如把日常查阅、学术资源和视频媒体分成明确分组，方便日后按需求微调。</li><li>分离规则源与节点订阅：节点线路可能会随服务商维护更换，但自己整理好的直连域名清单可以长期复用，分开维护能大幅减少重配成本。</li><li>留出本地回滚快照：每次大改分流列表前先在本地导出备份副本，一旦新规则造成某款网课App白屏，几秒钟就能退回可用状态。</li><li>关闭多设备盲目自动刷新：平板长期连Wi-Fi时可将订阅更新周期设成按天或手动触发，避免频繁拉取导致订阅链接触及请求频率限制。</li></ol></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">iPad与iPhone同步订阅及规则的四种常见方案对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">同步方案</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">跨设备冲突风险</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">是否保留单机微调</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置维护门槛</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适合的使用人群</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同一客户端iCloud同步</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，需留意缓存延迟</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持局部开关覆盖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">iPhone与iPad主力装同款软件的用户</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">远程主模板+本地覆写层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，职责分离清晰</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持，且互不干扰</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">希望精细控制分流规则的进阶玩家</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隔空投送手动导入副本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，单向快照覆盖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全独立</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，适合偶尔改动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则很少调整、看重隐私边界的用户</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网盘直接双向同步整包文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，易出现旧版回写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">难以隔离设备差异</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低但排障费时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅建议作为冷备份，不推荐日常双机直连</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">路由器层统一接管下发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无客户端同步冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可通过终端IP分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偏高，需配置网关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">固定在宿舍或家中多屏办公的家庭用户</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">以上对比聚焦规则维护与冲突控制逻辑，具体同步菜单名称因不同客户端版本而异。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">外接显示器、随航与通用控制下的网络冲突排查</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">外接屏幕输出分辨率异常与代理有没有关系</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">跨区App Store、网课平台与论文检索的精细分流</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>国内网课与直播域名归入直连：包括课件静态资源和音视频推拉流域名，能显著减少卡顿与音画不同步。</li><li>学术文献与云笔记单独成组：Zotero同步、Overleaf编译以及Notion协作可指定稳定低抖动分组，减少编辑时丢字重连。</li><li>关闭苹果系统更新的代理接管：系统固件动辄数GB，放行直连可以避免夜间自动更新掏空月度流量配额。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">iPad分屏与外接显示器场景高频网络异常排查表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">异常现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先检查位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议处理动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分屏半小时后外网突然断流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Network Extension触及内存上限被系统回收</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端内存占用与日志开关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭重写脚本与抓包，精简多余规则集</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">随航或通用控制连不上Mac</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地链路与Bonjour组播包被误送隧道</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">skip-proxy与局域网绕过清单</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">放行169.254.0.0/16及*.local域名</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">插上扩展坞网线后网页打不开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">默认出口切换导致旧连接未重置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统以太网状态与客户端重连设置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启网络变更重置连接或手动重拨隧道</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">校内文献库与代理不能同时用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">iPadOS单VPN槽位互斥机制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统VPN描述文件与活跃开关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查文献时分时切换，或改用外部路由分流</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">跨区商店搜索正常但下载极慢</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大体积更新包绕行远端出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端实时连接命中记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保留商店鉴权分流，将分发CDN改回直连</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公共Wi-Fi弹不出登录认证页</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隧道抢占了未认证网络的DNS解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">captive.apple.com规则命中状态</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先暂停代理完成门户认证后再启用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">排查时建议一次只改动一项配置，便于准确判断异常是源于规则命中还是硬件接口切换。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">长时间专注办公的续航与稳定性自检清单</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>每季度清理一次失效的远程规则源：失效URL会反复触发超时重试，是后台暗中耗电的常见元凶。</li><li>检查本地DNS缓存与上游协议：优先选择连接复用较好的加密DNS方案，并避免同时填塞五六组相互竞争的上游地址。</li><li>在iPad系统设置里确认“本地网络”授权正常：升级大版本系统后偶尔会重置应用权限，导致连接局域网路由器或打印机失败。</li><li>关闭不需要的分流图标与延迟悬浮窗：让客户端安静退居后台，需要排查异常时再临时打开面板查看命中日志。</li><li>为校园或咖啡馆公共Wi-Fi预留直连切换习惯：遇到需要弹框输入账号密码的认证门户时，先暂停隧道完成认证，再重新开启代理。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/windows11-wsl2-docker-proxy-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Windows 11下WSL2与Docker Desktop走代理设置</a>、<a href="/articles/macos-apple-silicon-rosetta-proxy" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Apple Silicon芯片Mac客户端原生ARM64内核对比</a>、<a href="/articles/quantumult-x-setup-and-rewrite-basics" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Quantumult X订阅分流与重写风险说明</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">多平台客户端设备专柜指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>iPad和iPhone共用同一个机场订阅链接会不会被判定违规或封号？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数服务商允许同一账户在合理数量的个人终端上同时在线，但不同套餐对并发设备数和IP变化策略有各自限制。在家庭同一Wi-Fi下双机共用通常没有问题，如果把iPad带到外地使用蜂窝网络并同时与家中手机高频切换节点，就可能触发多端并发限制。最稳妥的做法是先确认自己套餐的在线设备条款，并避免把订阅地址转发给他人共享。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启台前调度外接4K显示器时，为什么iPad代理耗电明显加快？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">外接高分辨率显示器本身就会提高GPU和显示控制器的功耗，而台前调度还会同时维持多个应用的活跃渲染上下文。此时若代理客户端再叠加密集规则匹配、日志磁盘写入或高频延迟测速，CPU很难进入低频省电状态。建议在外接屏幕重度办公时关闭非必要重写脚本、将测速设为手动触发，并优先插电使用，既护电池也防降频卡顿。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>能不能让iPad一边开着学校或公司的VPN，一边同时运行代理客户端？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在原生iPadOS系统限制下无法直接并存，因为操作系统同一时刻只允许一个基于VPN扩展框架的服务接管全局网络栈，启动新的就会把前一个挤下线。如果确实需要同时查阅校内文献和外部技术资料，通常有两条替代思路：一是把iPad连入支持按域名分流的局域网旁路由；二是把学校资源查询留在台式机或浏览器远端环境里，避免单机抢槽位。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>iPad的蜂窝版和Wi-Fi版在代理稳定性上有多大差别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">两者在系统网络扩展配额和规则运行机制上完全一致，差别主要出现在移动场景的链路切换频率。Wi-Fi版连接固定路由器时IP和延迟相对平稳，较少出现连接池重建；蜂窝版在地铁、走廊或电梯间频繁切换基站时容易产生短暂丢包和半开连接，如果客户端没有配置好网络变更自动清理机制，体感上就会觉得蜂窝版更容易“假断线”。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么在iPad上导入和iPhone一模一样的规则，内存占用却感觉更吃紧？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">即使规则文件字节数完全一样，iPad上同时运行的应用类型往往更重，比如大型分屏PDF、手写画布、高清网课和数十个桌面级浏览器标签页，这些前台任务留给后台网络扩展的可用余量更少。此外部分平板专属软件会开启大量并发预览请求，也会瞬间拉高连接追踪表占用，所以平板端更适合使用裁剪后的精简规则集。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用隔空投送AirDrop给旁边的Mac传文件时，需要特意关闭iPad代理吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">正常情况下不需要手动关闭，因为AirDrop基于蓝牙发现和苹果点对点直连Wi-Fi协议工作，不走普通公网路由。但如果客户端开启了过于激进的接管模式且没有在排除列表里写入本地链路网段及local域名，偶尔会拖慢设备发现速度甚至导致传输中断。检查确认配置文件里放行了局域网私有地址和组播网段后，日常使用基本无感。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>iPad上改好分流规则后，怎么最快确认某款网课App到底走了直连还是代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最直观的方法是临时打开客户端的“连接”或“请求记录”视图，把其他后台软件滑掉，再单独点开这款网课App加载一节视频，观察新出现的域名列表及其对应的策略命中标签。确认完实际请求域名和流媒体节点地址后，按需补充一条直连规则，排查结束记得及时关闭持续日志记录以节省内存和存储空间。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>跨区下载App时只把App Store切到对应地区分组，为什么有时候仍提示无法连接？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">苹果生态内的商店登录、账号地区校验、应用元数据和更新包下载分散在多组子域名下，偶尔还会涉及系统时间校验或本地DNS缓存污染。遇到无法连接时，可以先在浏览器或网络检测中确认账号所在地区与目标分组匹配，检查是否误把apple.com相关鉴权域名全部锁死在直连，并尝试退出商店后台进程重新拉起。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把iPad通过USB数据线连到Mac做有线随航时，还会受代理规则干扰吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">有线随航借助USB通道搭建点对点本地通信，相比纯无线模式抗干扰能力强得多，但只要它仍使用虚拟网络接口传输本地链路数据包，在极端配置下依然可能被某些接管所有IP段的TUN设置干扰。如果在插线后发现画面延迟高或频繁断连，先核查macOS与iPad两端的代理是否都排除了169.254.0.0/16网段，并更换直插的高质量数据线测试。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>老款3GB或4GB内存的iPad还适合装功能齐全的抓包类代理工具吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">能装但需要做明显的功能取舍。老款低内存平板日常浏览网页、看网课和查资料完全可以胜任，不过一旦长期开启HTTPS解密抓包、复杂脚本重写和巨型Geo数据库，就很容易触发后台进程反复重启。建议老平板保留“节点连接+精简分流+基础DNS”三项核心功能，把重型抓包与规则调试任务留给电脑端完成。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/windows11-wsl2-docker-proxy-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows 11下WSL2与Docker Desktop走代理设置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果你平时同时用Windows开发机和iPad做辅助阅读，可以参考这篇WSL2与容器网络排查指南。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/macos-apple-silicon-rosetta-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Apple Silicon芯片Mac客户端原生ARM64内核对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">搭配M系列Mac做随航与通用控制时，建议一并核查电脑端是否跑在原生ARM64内核上。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/quantumult-x-setup-and-rewrite-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Quantumult X订阅分流与重写风险说明</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要了解iOS/iPadOS端策略组编排与重写脚本带来的内存/安全风险，可继续阅读该入门篇。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">多平台客户端设备专柜指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按Windows、macOS、iOS、Android与路由器分类查看各平台客户端选型入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/network-sla-cost-whitepaper-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">网络链路成本与SLA评测白皮书</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想理解不同线路架构对稳定性与成本的长期影响，可结合这份技术白皮书做理性判断。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零开始的订阅导入与新手上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">初次接触订阅导入、节点分组与基础分流概念的新手，建议先从上手流程开始。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错、计费争议与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到订阅失效、扣费疑问或隐私自检问题时，可以在常见问题汇总中快速定位原因。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ps5-nintendo-switch-xbox-nat-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">主机联网与软路由UDP转发优化方案</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果家里除了iPad还有主机或需要解决单VPN槽位限制，路由器层转发思路值得参考。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/chromeos-chromebook-proxy-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Chromebook在Linux容器与Android层配置代理：路径与局域网模式对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

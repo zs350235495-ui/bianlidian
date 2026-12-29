@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSL证书报错原因与ERR_CONNECTION_RESET排查：SNI、时钟与TLS握手指南</title>
+  <meta name="description" content="遇到SSL证书报错、ERR_CERT_DATE_INVALID或ERR_CONNECTION_RESET别急着换节点。本文按客户端时钟、根证书链、中间拦截、SNI与TLS版本逐层定位故障源，并给出命令行复核步骤。" />
+  <meta name="keywords" content="SSL证书报错原因, ERR_CONNECTION_RESET排查, TLS握手失败, SNI被拦截, 证书链不信任, 代理链中断" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/ssl-certificate-handshake-errors" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="SSL证书报错原因与ERR_CONNECTION_RESET排查：SNI、时钟与TLS握手指南" />
+  <meta property="og:description" content="遇到SSL证书报错、ERR_CERT_DATE_INVALID或ERR_CONNECTION_RESET别急着换节点。本文按客户端时钟、根证书链、中间拦截、SNI与TLS版本逐层定位故障源，并给出命令行复核步骤。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/ssl-certificate-handshake-errors" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SSL证书报错原因与ERR_CONNECTION_RESET排查：SNI、时钟与TLS握手指南" />
+  <meta name="twitter:description" content="遇到SSL证书报错、ERR_CERT_DATE_INVALID或ERR_CONNECTION_RESET别急着换节点。本文按客户端时钟、根证书链、中间拦截、SNI与TLS版本逐层定位故障源，并给出命令行复核步骤。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/ssl-certificate-handshake-errors#article",
+      "headline": "访问网站出现SSL错误或ERR_CONNECTION_RESET：中间拦截、SNI与TLS版本排查",
+      "description": "遇到SSL证书报错、ERR_CERT_DATE_INVALID或ERR_CONNECTION_RESET别急着换节点。本文按客户端时钟、根证书链、中间拦截、SNI与TLS版本逐层定位故障源，并给出命令行复核步骤。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/ssl-certificate-handshake-errors",
+      "keywords": "SSL证书报错原因, ERR_CONNECTION_RESET排查, TLS握手失败, SNI被拦截, 证书链不信任, 代理链中断",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/ssl-certificate-handshake-errors#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "访问网站出现SSL错误或ERR_CONNECTION_RESET：中间拦截、SNI与TLS版本排查",
+          "item": "https://jichangbianli.org/articles/ssl-certificate-handshake-errors"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/ssl-certificate-handshake-errors#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么电脑日期只差了一天，很多HTTPS网站就同时报证书错误？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "现代网站证书的有效期边界精确到秒，尤其采用自动化续期的小周期证书往往刚完成签发或临近到期。只要系统时钟落后于生效起点或超出过期终点，浏览器就会判定时间无效并阻止连接；更关键的是，多种代理协议本身也依赖时间戳校验防止重放攻击，时钟偏差还会顺带引发代理握手直接失败。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ERR_CONNECTION_RESET和证书过期提示是一类问题吗，排查重点有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "二者完全不属于同一个阶段。证书过期说明TCP连接成功且服务器已发回完整证书，只是校验未通过；而ERR_CONNECTION_RESET意味着在TLS握手或数据传输途中收到了TCP复位信号，连接被强行掐断。前者重点查本地时钟、证书链和站点运维，后者重点查SNI拦截、代理分流、防火墙策略及远端节点稳定性。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "杀毒软件开启HTTPS扫描为什么会导致浏览器提示颁发者不受信任？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "部分安全软件为了检测加密网页里是否暗藏恶意脚本，会在本地充当中间人：它先与真实网站握手，再把内容用自己生成的本地根证书重新签名后交给浏览器。如果软件的根证书未能正确写入Firefox等独立证书库，或者升级后遗留了损坏的证书记录，浏览器就会认为当前连接遭到未知第三方签发而触发安全拦截。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "浏览器更新后突然连不上某些站点，提示握手超时或重置，可能是后量子TLS引起的吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "确实有这种可能。近年新版浏览器默认在TLS 1.3 ClientHello中启用了较大的混合后量子密钥交换扩展，导致首个握手包尺寸增大并触发TCP分片。部分老旧路由器、防火墙或中间代理设备对分片后的ClientHello解析异常，会直接丢弃或重置连接。可借助openssl对比精简扩展或临时关闭浏览器相关实验选项来验证。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "明明开了代理，为什么只有静态图片或登录弹窗报SSL错误而主站能打开？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "现代网页普遍采用主域名与多个CDN、鉴权子域名分离部署的架构。如果分流规则只命中了主域名，静态资源或第三方登录接口却误走了直连或另一条出口线路，就可能因局部SNI受阻、解析异常或跨区策略冲突导致部分子请求握手失败。查看浏览器开发者工具Network面板中红色失败请求的实际域名即可快速定位。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Firefox和Chrome访问同一个网站，一个正常一个报证书错，原因通常是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "两者在证书信任库、安全DNS设置和代理接管方式上存在差异。Firefox默认维护独立的NSS根证书库，且有时未同步系统代理或开启了自带的HTTPS-Only与DoH策略；Chrome则更依赖操作系统证书库及系统代理设置。逐一比对两者的代理模式、安全DNS开关、扩展列表以及证书颁发者详情，很快就能找出分歧点。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "遇到公共Wi-Fi弹出“连接不是私密连接”，可以直接点击继续访问吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不建议贸然跳过警告继续浏览需要登录的站点。酒店、机场或咖啡馆的公共网络在未完成网页认证前，网关常把HTTPS请求重定向到自家认证页，此时浏览器报错属于预期保护机制。正确的做法是先断掉加密敏感操作，打开非强制HSTS的登录触发地址完成认证，或等待拿到有效公网通道后再启用代理隧道进行访问。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "命令行使用curl提示SSL certificate problem，但浏览器打开却完全正常怎么回事？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "浏览器往往会自动补全中间证书（AIA Fetch）并使用系统自带的信任链，而命令行工具curl、Python或git依赖本地独立的CA证书包文件，且默认不会自动拉取缺失的中间证书。此外，命令行进程通常不跟随系统图形界面代理设置，需核对代理环境变量或CA证书路径配置是否完整有效，避免把配置缺失误判为站点故障。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "启用HSTS的网站一旦出现证书错误连“继续前往”按钮都没有，该如何恢复？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "HSTS机制要求浏览器在有效期内强制使用安全连接且严禁用户手动跳过校验，这本身是防止降级攻击的保护设计。确认该站点自身证书已恢复正常或本地时间与网络拦截已清除后，才可在浏览器内部安全状态页面核对或刷新该域名的HSTS缓存记录；若仍报错，请先排查代理或网关问题，切勿通过关闭安全校验绕行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "排查完本地电脑依然频繁遭遇ERR_CONNECTION_RESET，接下来该往哪查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "建议先用手机流量开热点对照测试同一目标站。如果热点下立即恢复正常，说明问题卡在家用宽带、光猫防火墙或路由器固件策略上；如果更换网络后仅走某条代理线路才持续重置，则需在客户端日志中核对是否触发了节点风控、远端出口断流或协议版本不兼容，并尝试切换不同地区节点或更换传输协议再做复核。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">SSL握手排障</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">访问网站出现SSL错误或ERR_CONNECTION_RESET：中间拦截、SNI与TLS版本排查</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">浏览器弹出“您的连接不是私密连接”或直接中断连接时，根因往往藏在本地时钟、中间安全软件、SNI明文暴露或TLS版本失配之中。顺着握手阶段逐层排查，通常几分钟就能区分是站点本身故障还是代理链路中断。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>证书时间报错优先核对系统时钟与时区，NTP偏移超过证书有效期边界会直接触发浏览器硬拦截。</li>
+          <li>出现非站点官方签发的未知根证书时，先排查本地杀毒软件HTTPS扫描、校园网/企业网关劫持或抓包工具残留代理。</li>
+          <li>ERR_CONNECTION_RESET属于TCP层被强制重置，与证书过期完全不同，常出现在SNI特征阻断、代理节点断流或防火墙策略介入时。</li>
+          <li>借助命令行openssl s_client或curl -v对比直连与代理路径，能立刻把浏览器缓存干扰从网络链路问题中剥离出来。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">先看报错字面：证书校验异常与连接重置不是一回事</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不少人一看到浏览器显示红色感叹号或无法建立安全连接，第一反应就是切节点、清缓存甚至重装客户端。其实HTTPS访问在真正加载网页之前，要先后经历DNS解析、TCP三次握手、TLS ClientHello与ServerHello协商、服务端证书链校验这几个独立阶段。把错误码放回对应阶段，排查方向就不会跑偏。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果提示里带有CERT字样，说明TCP与TLS前半段已经通了，至少对方发回了一张证书，只是这张证书在时间、域名、签发机构或吊销状态上没通过本地校验；而如果提示ERR_CONNECTION_RESET或TLS handshake timeout，说明对话在拿到合法证书之前就已经被中途打断，可能是对端端口关闭、中间设备发送了RST复位包，也可能是本地代理转发进程突然退出。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">永远先验证问题是否仅发生在单一域名，再验证是否仅发生在当前浏览器。单站报错多为对方证书运维失误或该域名被单独拦截；所有HTTPS站点同时报错，则八成源于本地系统时间、杀毒软件根证书或代理端口故障。</div>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>仅个别小众站点报错：优先怀疑对方Let's Encrypt自动续期失败、CDN回源证书不匹配或域名解析到了停放页。</li><li>国内外主流站点同时弹出未知签发者：高度警惕本地HTTPS流量解密软件、公共Wi-Fi强制认证页或抓包工具残余系统代理。</li><li>国内站点正常、仅海外站点反复Reset：重点检查代理规则分流是否生效、SNI分片/ECH设置及节点入口连通性。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">本地侧高频误报：系统时钟、根证书库与安全软件劫持</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">TLS证书都有严格的起止有效时间，且主流CA已把单张站点证书最长寿命压缩到较短周期。主板纽扣电池没电、虚拟机休眠唤醒后时钟滞后、双系统切换时UTC与本地时间冲突，都会让系统认为一张完全正常的证书“尚未生效”或“已经过期”。排查时不仅要看年份和日期，还要顺手核对时区与自动同步服务状态。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">第二类容易被忽略的本地因素是安全软件和抓包工具。部分杀毒软件为了检测加密流量里的恶意链接，会在安装时悄悄往系统或浏览器证书存储里写入自签根证书，再对所有HTTPS连接做本地中间人代签；当它的证书模块异常、与新版浏览器TLS 1.3或HTTP/3不兼容时，就会集中爆出ERR_CERT_AUTHORITY_INVALID或协议版本冲突。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>在系统日期和时间设置中开启“自动设置时间”并手动触发一次立即同步，随后完全重启浏览器再测。</li><li>点击浏览器地址栏左侧的安全图标查看证书详情，重点核对“颁发者”是否为常见公共CA（如DigiCert、Cloudflare、Let's Encrypt、Google Trust Services）而非某个杀毒软件或公司网关名称。</li><li>若曾使用过Fiddler、Charles、mitmproxy等调试工具，检查系统代理环境变量与本地受信任根证书颁发机构列表中是否还留有旧证书。</li><li>在老旧Windows 7、精简版LTSC或久未更新的Linux容器环境中，确认ca-certificates与根证书自动更新补丁是否齐全，避免缺少新版根证书导致连锁校验失败。</li></ol></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见SSL与连接重置错误码初判对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">浏览器报错提示</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">所处握手阶段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最常见根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议优先动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ERR_CERT_DATE_INVALID</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">证书有效性校验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地系统日期/时区错误，或站点证书真正过期未续签</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先同步NTP时间，再用另一台设备访问对照</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ERR_CERT_AUTHORITY_INVALID</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">证书链信任校验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">杀毒软件HTTPS扫描、公共Wi-Fi劫持、缺失中间证书</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">点击地址栏查看颁发者名称，排查本地代理与安全软件</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ERR_CERT_COMMON_NAME_INVALID</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名SAN匹配校验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS解析错位、CDN未绑定该域名、Portal认证页劫持</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对目标解析IP并确认是否处于未认证公共Wi-Fi</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ERR_SSL_VERSION_OR_CIPHER_MISMATCH</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TLS版本与套件协商</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旧设备不支持TLS 1.2/1.3，或后台仅支持已废弃套件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">更新浏览器/系统，或用openssl分别测-tls1_2与-tls1_3</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ERR_CONNECTION_RESET</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP传输/ClientHello</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">SNI拦截下发RST、代理进程退出、出口IP风控断连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比手机热点与命令行走代理端口的响应差异</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ERR_SSL_PROTOCOL_ERROR</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TLS记录层解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTP流量误发到HTTPS端口、防火墙篡改报文、QUIC冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确认协议头与代理端口类型，临时关闭浏览器QUIC重试</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">以上为Chromium系浏览器常见提示语，Firefox对应名称多以SSL_ERROR_或SEC_ERROR_开头，排查逻辑一致。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">链路侧核心诱因：中间拦截、SNI特征阻断与ERR_CONNECTION_RESET</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">排除了本地环境后，接下来要盯紧中间网络链路。在传统TLS 1.2与未启用加密扩展的TLS 1.3握手阶段，客户端发出的ClientHello报文虽然会协商加密套件，但里面的Server Name Indication（SNI）字段仍以明文形式携带目标域名，方便同一台CDN服务器根据域名返回对应证书。正因如此，中间网络设备无需破解加密内容，也能仅凭SNI识别目标站点并下发TCP RST包。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">一旦收到伪造或策略性的RST包，浏览器端就会直接报出ERR_CONNECTION_RESET，而非证书错误。另一种常见现象则是域名被引导至非预期IP，拿到一张证书通用名完全对不上的错误证书，或是遇到公共Wi-Fi（酒店、机场、商场、校园网）尚未完成Portal认证，网关强行劫持HTTPS请求返回认证页证书，此时必然触发域名不匹配警报。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">当公共网络或未知Wi-Fi弹出证书无效警告时，直接点“继续前往”等于主动放弃身份验证，账号凭证可能被中间设备明文捕获。正确做法是先访问任意无HSTS保护的登录触发页完成入网认证，或在确认处于可信网络后改走加密隧道。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么开了代理依然可能出现SNI或重置报错</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">部分用户以为开启代理客户端就能免疫一切拦截，但若浏览器开启了安全DNS（DoH）且未接管到代理内、或者系统仅走了HTTP代理而某些终端/应用不认环境变量，DNS查询与TLS握手就会绕开隧道直接暴露在本地宽带中。另外，代理规则集把本该走代理的CDN子域名误判为直连，或者节点服务器自身出口IP遭到目标站点WAF风控直接断连，同样会在浏览器里呈现完全相同的ERR_CONNECTION_RESET表象。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">TLS版本、加密套件与ALPN协商失配怎么定位</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">还有一类棘手报错集中在老旧设备访问新站点，或新浏览器访问内部旧设备上。现代公网服务大多已彻底停用SSL 3.0、TLS 1.0与TLS 1.1，仅接受TLS 1.2及TLS 1.3；反过来，个别政企内网系统或路由器管理后台仍依赖老式RSA静态密钥交换或弱加密套件，导致现代浏览器直接拒绝握手并提示ERR_SSL_VERSION_OR_CIPHER_MISMATCH。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">此外，代理核心与上游站点之间的ALPN（应用层协议协商，如h2、http/1.1）配置不当、MTU分片黑洞导致较大的TLS 1.3 Post-Quantum Key Share（如X25519MLKEM768）ClientHello包被老旧路由或防火墙丢弃，也是近年新出现的握手卡死诱因。若遇到“浏览器更新后突然连不上某几个特定站点，但旧版本或手机正常”，可以重点排查后量子密钥交换分片兼容性。</p>
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>若命令输出中出现 verify return code: 0 (ok) 但浏览器仍报错，问题锁定在浏览器扩展、HSTS缓存或独立证书库（如Firefox自带NSS库）。</li><li>若仅 -tls1_3 卡死而 -tls1_2 秒通，说明链路中存在不兼容大型ClientHello或TLS 1.3扩展的中间盒设备。</li><li>若直连立刻 Connection reset by peer 而走本地代理端口正常返回 200/301，基本可判定为本地网络环境对目标SNI或IP存在拦截。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">五步分层验证动作的排障效率与适用范围</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">验证手段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">能排除的干扰项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">耗时估计</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型判断结论</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">校准系统时钟与时区</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">NTP偏移、双系统时间差、代理时间戳拒绝</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">约30秒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日期错误类报错与部分代理断连会立即消失</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隐身窗口+停用扩展</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HSTS缓存、旧Cookie、拦截类浏览器插件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">约1分钟</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">隐身正常则说明问题在浏览器配置而非网络</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换手机热点对照</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">宽带运营商SNI策略、路由器DNS劫持、防火墙</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">约1分钟</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">热点正常即可把排查重点收缩到家中光猫或路由</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">openssl s_client测试</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器内核差异、后量子KeyShare兼容问题</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">约2分钟</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直观打印证书链、协商版本及是否被中途RST</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">curl指定本地代理端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统代理未生效、环境变量残留、规则误分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">约2分钟</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直连异常而指定代理正常时，重点修分流或TUN设置</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">建议从耗时最短的本地检查开始逐项排除，避免一开始就重装客户端导致原有日志与现场丢失。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">建立不慌乱的代理链路与客户端自检清单</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">定位到是代理链本身引起TLS中断时，重点查三件事：一是客户端规则集与分流模式，确认目标域名的主域及静态资源CDN子域没有被分叉到直连或不同地区节点，否则跨区IP变动叠加证书切换极易触发异常；二是确认客户端时间与服务端误差不超过协议允许窗口（多数现代代理协议对时钟偏移极其敏感，错几秒就可能拒收数据包并直接复位连接）；三是留意MTU与并发连接上限，避免单一节点高负载丢包时被上层误读为SSL协议错误。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">对于喜欢高度可控配置的用户，使用支持清晰日志分级的现代内核（如查看sing-box中TLS握手与路由匹配日志）能直接看到每一次连接究竟走了直连还是哪条出站，比盲目刷新浏览器高效得多。如果排查完所有客户端与本地网络变量后，特定时段仍大面积出现握手重置或断流，再结合延迟抖动规律判断是不是线路出口质量下降或晚高峰拥塞所致。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">把电脑切到手机热点测一次，把浏览器换成隐身窗口或另一内核测一次，把代理从规则模式切到全局（或临时直连对照国内站点）测一次。三次对比下来，故障究竟落在设备、局域网、本地代理配置还是远端节点，基本不会有悬念。</div>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">另外别忘了定期清理无效的本地环境变量（如残留的HTTP_PROXY/HTTPS_PROXY）以及关闭闲置的抓包插件。很多看起来玄学的终端git报错或桌面软件SSL异常，源头只是半年前测试完忘删的系统代理端口。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/youtube-buffers-at-1080p-4k" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">YouTube 4K缓冲与Stats for Nerds排障</a>、<a href="/articles/wifi-vs-ethernet-jitter-difference" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">排查Wi-Fi信道干扰与有线抖动差异</a>、<a href="/articles/sing-box-official-client-setup" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">sing-box配置结构与日志排障入门</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错与安全自检问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么电脑日期只差了一天，很多HTTPS网站就同时报证书错误？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">现代网站证书的有效期边界精确到秒，尤其采用自动化续期的小周期证书往往刚完成签发或临近到期。只要系统时钟落后于生效起点或超出过期终点，浏览器就会判定时间无效并阻止连接；更关键的是，多种代理协议本身也依赖时间戳校验防止重放攻击，时钟偏差还会顺带引发代理握手直接失败。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>ERR_CONNECTION_RESET和证书过期提示是一类问题吗，排查重点有什么区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">二者完全不属于同一个阶段。证书过期说明TCP连接成功且服务器已发回完整证书，只是校验未通过；而ERR_CONNECTION_RESET意味着在TLS握手或数据传输途中收到了TCP复位信号，连接被强行掐断。前者重点查本地时钟、证书链和站点运维，后者重点查SNI拦截、代理分流、防火墙策略及远端节点稳定性。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>杀毒软件开启HTTPS扫描为什么会导致浏览器提示颁发者不受信任？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">部分安全软件为了检测加密网页里是否暗藏恶意脚本，会在本地充当中间人：它先与真实网站握手，再把内容用自己生成的本地根证书重新签名后交给浏览器。如果软件的根证书未能正确写入Firefox等独立证书库，或者升级后遗留了损坏的证书记录，浏览器就会认为当前连接遭到未知第三方签发而触发安全拦截。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>浏览器更新后突然连不上某些站点，提示握手超时或重置，可能是后量子TLS引起的吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">确实有这种可能。近年新版浏览器默认在TLS 1.3 ClientHello中启用了较大的混合后量子密钥交换扩展，导致首个握手包尺寸增大并触发TCP分片。部分老旧路由器、防火墙或中间代理设备对分片后的ClientHello解析异常，会直接丢弃或重置连接。可借助openssl对比精简扩展或临时关闭浏览器相关实验选项来验证。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>明明开了代理，为什么只有静态图片或登录弹窗报SSL错误而主站能打开？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">现代网页普遍采用主域名与多个CDN、鉴权子域名分离部署的架构。如果分流规则只命中了主域名，静态资源或第三方登录接口却误走了直连或另一条出口线路，就可能因局部SNI受阻、解析异常或跨区策略冲突导致部分子请求握手失败。查看浏览器开发者工具Network面板中红色失败请求的实际域名即可快速定位。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Firefox和Chrome访问同一个网站，一个正常一个报证书错，原因通常是什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">两者在证书信任库、安全DNS设置和代理接管方式上存在差异。Firefox默认维护独立的NSS根证书库，且有时未同步系统代理或开启了自带的HTTPS-Only与DoH策略；Chrome则更依赖操作系统证书库及系统代理设置。逐一比对两者的代理模式、安全DNS开关、扩展列表以及证书颁发者详情，很快就能找出分歧点。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>遇到公共Wi-Fi弹出“连接不是私密连接”，可以直接点击继续访问吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不建议贸然跳过警告继续浏览需要登录的站点。酒店、机场或咖啡馆的公共网络在未完成网页认证前，网关常把HTTPS请求重定向到自家认证页，此时浏览器报错属于预期保护机制。正确的做法是先断掉加密敏感操作，打开非强制HSTS的登录触发地址完成认证，或等待拿到有效公网通道后再启用代理隧道进行访问。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>命令行使用curl提示SSL certificate problem，但浏览器打开却完全正常怎么回事？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">浏览器往往会自动补全中间证书（AIA Fetch）并使用系统自带的信任链，而命令行工具curl、Python或git依赖本地独立的CA证书包文件，且默认不会自动拉取缺失的中间证书。此外，命令行进程通常不跟随系统图形界面代理设置，需核对代理环境变量或CA证书路径配置是否完整有效，避免把配置缺失误判为站点故障。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>启用HSTS的网站一旦出现证书错误连“继续前往”按钮都没有，该如何恢复？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">HSTS机制要求浏览器在有效期内强制使用安全连接且严禁用户手动跳过校验，这本身是防止降级攻击的保护设计。确认该站点自身证书已恢复正常或本地时间与网络拦截已清除后，才可在浏览器内部安全状态页面核对或刷新该域名的HSTS缓存记录；若仍报错，请先排查代理或网关问题，切勿通过关闭安全校验绕行。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>排查完本地电脑依然频繁遭遇ERR_CONNECTION_RESET，接下来该往哪查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">建议先用手机流量开热点对照测试同一目标站。如果热点下立即恢复正常，说明问题卡在家用宽带、光猫防火墙或路由器固件策略上；如果更换网络后仅走某条代理线路才持续重置，则需在客户端日志中核对是否触发了节点风控、远端出口断流或协议版本不兼容，并尝试切换不同地区节点或更换传输协议再做复核。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/youtube-buffers-at-1080p-4k" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">YouTube 4K缓冲与Stats for Nerds排障</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若证书与握手已恢复正常但视频流仍卡顿，可继续排查播放协议与缓冲指标。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/wifi-vs-ethernet-jitter-difference" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">排查Wi-Fi信道干扰与有线抖动差异</a>
+            <span class="text-xs text-[#6B6560] block mt-1">局域网丢包和信道抖动有时也会表现为间歇性握手超时，建议同步排除。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/sing-box-official-client-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">sing-box配置结构与日志排障入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解现代内核的路由规则与TLS日志输出，有助于直接定位代理链路重置原因。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总了常见报错代码、隐私自检与使用避坑的高频问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026机场线路选型深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当确认本地配置无误而长期线路质量不佳时，可参考横评维度进行对比。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">延迟、抖动与晚高峰测速评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">掌握抖动与丢包评估思路，区分瞬时重置与高峰拥塞。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零开始的订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">检查代理端口、系统代理与规则模式基础设置是否规范。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/domestic-sites-slow-with-proxy-on" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">国内网站开代理反而卡顿的绕路排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查分流规则误命中导致的国内外回源绕路与证书域名错配。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ipv6-leak-and-disable-troubleshooting" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">分流规则全对但部分网站仍显示国内IPv6：排查IPv6泄露与客户端接管</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

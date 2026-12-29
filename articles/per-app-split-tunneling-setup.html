@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>分应用代理设置实操：让国内银行、政务与网盘软件彻底不走代理</title>
+  <meta name="description" content="详解桌面电脑与安卓手机三大平台如何通过进程规则、路径前缀、系统绕过列表与分应用白名单让银行、政务、网盘和局域网工具彻底直连，全面避开子进程漏网、商店回环限制、应用分身空间与辅助守护进程引发的误拦截。" />
+  <meta name="keywords" content="分应用代理设置, 国内App绕过代理, PROCESS-NAME进程分流, Android分应用VPN, 银行App代理风控" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/per-app-split-tunneling-setup" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="分应用代理设置实操：让国内银行、政务与网盘软件彻底不走代理" />
+  <meta property="og:description" content="详解桌面电脑与安卓手机三大平台如何通过进程规则、路径前缀、系统绕过列表与分应用白名单让银行、政务、网盘和局域网工具彻底直连，全面避开子进程漏网、商店回环限制、应用分身空间与辅助守护进程引发的误拦截。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/per-app-split-tunneling-setup" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="分应用代理设置实操：让国内银行、政务与网盘软件彻底不走代理" />
+  <meta name="twitter:description" content="详解桌面电脑与安卓手机三大平台如何通过进程规则、路径前缀、系统绕过列表与分应用白名单让银行、政务、网盘和局域网工具彻底直连，全面避开子进程漏网、商店回环限制、应用分身空间与辅助守护进程引发的误拦截。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/per-app-split-tunneling-setup#article",
+      "headline": "如何让国内App彻底不走代理：Windows、macOS与Android分应用实操",
+      "description": "详解桌面电脑与安卓手机三大平台如何通过进程规则、路径前缀、系统绕过列表与分应用白名单让银行、政务、网盘和局域网工具彻底直连，全面避开子进程漏网、商店回环限制、应用分身空间与辅助守护进程引发的误拦截。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/per-app-split-tunneling-setup",
+      "keywords": "分应用代理设置, 国内App绕过代理, PROCESS-NAME进程分流, Android分应用VPN, 银行App代理风控",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/per-app-split-tunneling-setup#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "如何让国内App彻底不走代理：Windows、macOS与Android分应用实操",
+          "item": "https://jichangbianli.org/articles/per-app-split-tunneling-setup"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/per-app-split-tunneling-setup#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "分应用直连和域名规则直连有什么本质区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "域名规则直连是在流量已经进入代理内核之后，内核检查目标域名或 IP 列表再决定是否放回本地网卡发送；而 Android 的分应用直连（尤其白名单排除）会让该应用压根不经过虚拟网卡，从操作系统出口就直接走真实物理网络。桌面端的 PROCESS-NAME 规则虽然仍先看到连接建立，但无需维护庞杂易漏的子域名清单，能一次性把软件自带的裸 IP 连接与私有上报接口全部归入直连。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我把网盘主程序加入了直连规则，下载流量还是经过节点？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数桌面网盘都采用了界面与核心传输分离的多进程架构。你在桌面点击的快捷方式往往只是界面外壳，真正发起 HTTP/P2P 数据连接的却是隐藏在安装子目录里的辅助服务或守护进程。正确排查方法是打开客户端连接监控面板，在下载文件时查看“进程”一列显示的真实可执行文件名，把所有冒出来的关联进程全部写入直连规则，或直接用目录路径前缀匹配整包放行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows 里写了 PROCESS-NAME 规则却一直不生效怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "按三个方向排查。首先确认运行模式：纯系统代理模式下许多客户端不会解析进程信息，或者连接是经由浏览器转发的，内核看到的进程只会是浏览器本身；其次检查书写格式，部分内核对可执行文件名大小写敏感，而且必须写在兜底规则之前；最后确认客户端是否具备足够的系统权限去查询端口所属 PID，缺少提权辅助服务时进程列常显示为空，规则自然无从匹配。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Android 开启白名单后，手机重启还需要重新勾选吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "正常情况下不需要，主流 Android 客户端会把你勾选的分应用包名保存在本地持久化配置里，重启设备或重新连接节点时会自动读取。但有两个常见例外：一是把应用卸载重装或清空客户端数据后列表会被重置；二是使用厂商应用双开或系统大版本升级后，部分应用签名或用户空间变化可能导致分身应用掉出名单。如果开启了“始终开启的 VPN”，建议重装敏感软件后顺手复查一次。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么国内银行 App 明明被排除了代理，打开还是弹窗提示环境有风险？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "银行与政务类安全 SDK 除了检查出口 IP，有时还会扫描操作系统里是否存在活跃的 VPN 网络接口（例如 tun0 标志位）、系统 HTTP 代理参数，甚至检查设备是否开启了调试模式。只要你的代理客户端此刻正在后台运行虚拟网卡，哪怕该银行 App 的数据包一字节也没走代理，它仍可能因为检测到网卡特征而发出预警。遇到此类严格检测，办理业务前临时关闭代理总开关是最可靠的做法。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS 的系统设置里忽略主机列表支持填写 App 名称吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不支持。macOS“网络 → 代理 → 忽略这些主机与域”字段只识别域名通配符（如 *.local、*.company.cn）、主机名和 IP 网段（如 192.168.0.0/16），填进去的软件名不会被系统理解，也起不到绕过作用。如果你需要按应用程序粒度控制 macOS 上的流量走向，必须借助支持 PROCESS-NAME / PROCESS-PATH 规则的增强代理内核，或者改用只在浏览器内生效的代理插件来避免干扰其他桌面软件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "分应用绕过后，电脑上的终端命令行会自动跟着直连吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会自动联动，因为每个进程都是独立判断的。如果你排除的是网盘或聊天工具，终端软件（如 PowerShell、Terminal、iTerm2）以及它拉起的 git、node、curl 进程依然按各自的规则或环境变量工作。如果你想让某一个终端会话直连或走代理，最清晰的做法是在命令行里显式管理 HTTP_PROXY 等环境变量，避免与桌面软件的进程规则混杂在一起。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把国内 App 全放进白名单外之后，还能拦截里面的开屏广告吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。因为一旦应用在系统层被排除出 VPN 或虚拟网卡，它的任何网络请求都不会再流入代理内核，内核里的广告域名屏蔽规则也就没有任何机会接触和拦截这些请求。这是隐私稳定性与广告过滤之间的天然取舍：通常对银行、政务和网盘保持彻底隔离以确保稳定低风控，只在你明确希望经由内核处理的浏览器或特定工具中启用规则过滤。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "局域网传文件或连不上家里的 NAS，除了排除 App 还要改什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了把对应的局域网管理软件放行，更重要的是在代理内核的绕过设置里补全保留内网地址段：192.168.0.0/16、10.0.0.0/8、172.16.0.0/12、127.0.0.0/8 以及本地多播组网常用的 .local 后缀。同时排查虚拟网卡是否存在“跳过局域网”选项。部分 NAS 依赖 mDNS 或 SSDP 广播自动发现设备，若相关协议包被误吸入用户态隧道，局域网扫描列表就会一片空白。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果手机上同时有几十个国内 App 和三四个海外工具，黑名单还是白名单好？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "毫无疑问应该优先选择白名单（仅代理已勾选应用）。这种比例下维护黑名单需要勾选几十项，而且每次下载新的国内软件都会面临漏勾风险，不仅增加排查精力，还容易让各种国内后台推送误经代理消耗流量。白名单只需勾中那三四个常用海外 App 和必要浏览器，其余全部天然走原生网络，省电、低延迟且几乎不用反复维护。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">分应用绕过</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">如何让国内App彻底不走代理：Windows、macOS与Android分应用实操</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">域名分流规则再完善，也难免遇到内置 IP 直连、强校验登录环境或动辄触发异常风控的国内应用。把银行、政企、网盘与内网工具在应用层直接放行，才是减少误拦截与卡顿的根本办法。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>域名规则管不了只靠 IP 通信或自带私有 DNS 的应用，分应用（按进程或包名）直连能绕开这类盲区。</li>
+          <li>Windows 需重点留意 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PROCESS-NAME</code> 精确大小写、子进程继承与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">UWP</code> 回环限制，系统代理绕过仅覆盖域名。</li>
+          <li>macOS 不少桌面套件把网络请求交给独立的 Helper 或沙盒扩展进程执行，只填主程序名称常常漏网。</li>
+          <li>Android 的分应用控制最彻底，但双开分身、工作空间和系统共享服务 UID 需要额外单独勾选核对。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">为什么域名规则挡不住银行、政企与网盘的异常告警</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不少人疑惑：规则里明明已经写了国内域名和国内 IP 直连，为什么打开某些手机银行、报税助手、企业内网客户端或大型网盘时，依然会提示“检测到异常网络环境”“当前存在代理风险”甚至直接拒绝登录？原因并不一定在于流量真的绕去了海外。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">一方面，不少安全组件启动时会主动探测系统是否挂着代理开关，或尝试读取本地路由表与虚拟网卡特征；另一方面，大型客户端经常把静态资源、鉴权接口、推送通道与日志上报拆分成十几个子域名乃至裸 IP 连接，只要其中一条漏进代理池或触发 DNS 远端解析，服务端就会判定会话来源异常。此时单纯往域名列表里补条目治标不治本，必须直接从应用或进程边界做隔离。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>网银、券商与政务客户端：对代理开关和出口位置高度敏感，哪怕短暂命中海外节点也容易触发强制登出。</li><li>国内云盘、影音客户端与同步盘：大文件吞吐极易耗尽节点流量或被虚拟网卡拖慢传输速度。</li><li>局域网共享、打印机管理与远程协助软件：绕经代理内核常导致设备发现广播失败或无法握手。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">Windows 平台：绕过列表、进程规则与子进程盲区</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在 Windows 上，隔离手段按力度分为两层。如果你只开了系统代理，最轻量的方式是在客户端“系统代理绕过列表（Bypass）”里补充本地网段与国内内部域名，例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost;127.*;192.168.*;10.*;*.local;*.gov.cn</code>。不过要认清限制：系统代理绕过列表只能按目标地址过滤，无法识别是哪一个 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.exe</code> 发起的请求，也管不了完全无视系统代理的程序。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">若启用了虚拟网卡接管，就可以依靠基于进程名称的规则把特定软件整包放行。在规则配置头部添加 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PROCESS-NAME</code> 条目，并把优先级放在通用域名与兜底规则之前。这里最容易踩的坑是“壳与核分离”：许多桌面软件外层只是一个界面壳，真正的下载、同步或网页渲染由独立子进程承担，例如网盘的传输守护进程或内置浏览器引擎。实操时一定要先打开客户端的连接监控面板，在运行该软件的同时看清“Process”列里实际出现的全部可执行文件名，逐一补齐。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6"><span class="font-bold text-[#2E2A27] mr-1">关于 Windows 微软商店应用（UWP）的特殊说明：</span>Windows 默认禁止商店应用访问本地回环地址 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.1</code>，所以很多 UWP 应用在系统代理模式下天然连不上代理端口，反而不会走代理；但若你日后确实需要某些商店工具走代理，则需要用管理员工具解除对应回环限制，切勿混为一谈。</div>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>rules:
+  # 优先放行指定进程（需核对任务管理器/连接面板里的准确文件名）
+  - PROCESS-NAME,baidunetdisk.exe,DIRECT
+  - PROCESS-NAME,BaiduNetdiskHost.exe,DIRECT
+  - PROCESS-NAME,WeChat.exe,DIRECT
+  - PROCESS-NAME,WeChatAppEx.exe,DIRECT
+  # 绕过局域网与本地管理地址
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve</code></pre></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 1：三大平台分应用绕过机制与典型盲区对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">操作系统</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐分流机制</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">生效前提</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最容易漏网的盲区</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适合处理的对象</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PROCESS-NAME</code> 进程直连规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需开启虚拟网卡或进程探测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启动器与传输/渲染子进程分离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网盘、即时通讯、内网桌面办公套件</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Windows</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统代理绕过列表 (<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Bypass</code>)</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅系统代理模式下有效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无法区分应用，且忽视系统代理的软件无效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网 IP、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">localhost</code>、企业内部域名</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">macOS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PROCESS-PATH</code> / 进程名匹配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需启用增强接管或支持路径匹配内核</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.app</code> 包内 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Helper</code> 与沙盒扩展进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">桌面同步盘、内置浏览器引擎客户端</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Android</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分应用白名单（仅代理所选）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统 VPN 权限正常授予</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双开分身、工作空间与外跳系统浏览器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需跨境 App 较少且重度使用银行政务的用户</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Android</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分应用黑名单（排除所选）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统 VPN 权限正常授予</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新装国内软件默认进入代理，易漏勾</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">海外工具较多、只排除少数敏感应用的场景</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：规则顺序遵循“自上而下命中即止”，任何直连进程规则都必须置于通用代理规则与兜底规则之前。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">macOS 平台：应用包名、Helper 进程与增强模式差异</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">macOS 的进程识别逻辑比 Windows 隐蔽不少。应用程序表面上看是一个 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.app</code> 包，实际上联网动作可能来自 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Contents/MacOS/</code> 里的主二进制文件，也可能来自 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Contents/Library/LoginItems/</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">Frameworks/</code> 内的辅助守护进程。尤其是微信、企业办公软件、云盘同步工具以及带有浏览器内核的桌面客户端，只把主进程名填进直连规则，经常会出现“聊天文字直连了，但小程序或内置网页依然绕路”。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在支持 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PROCESS-PATH</code> 或正则路径匹配的内核里，直接匹配 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">/Applications/某软件.app/</code> 前缀往往比逐个猜子进程名省心许多。另外，若你日常只使用系统代理而不是增强虚拟网卡，可以在 macOS“系统设置 → 网络 → 代理 → 忽略这些主机与域”里补充公司内网后缀与局域网 IP 段；同时注意，如果某个安全要求极高的网银助手连“存在系统代理配置”本身都会报警，那么最好的习惯依然是办理业务前临时关闭系统代理开关，而不是指望单靠规则躲过检测。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">怎么迅速抓全 macOS 软件的后台联网进程</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">打开客户端的实时连接视图，清空历史记录后单独启动目标应用并点击它的上传、登录、内嵌网页等核心按钮。把这段时间新冒出来的连接按进程列筛选，就能直观看到所有参与联网的子进程名与完整路径，再回头补充规则即可一次性覆盖。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">Android 平台：白名单与黑名单模式的真正抉择</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">相比桌面端，Android 系统自带的 VPN 服务接口对分应用代理支持得最为干净彻底。主流客户端通常提供“绕过模式（黑名单）”和“仅代理模式（白名单）”两种开关。黑名单是指除了你勾选排除的国内软件外，其余所有 App 全部送进代理内核；白名单则刚好相反，只有你手动勾选的那几个出海工具才经过代理，未勾选的一切应用压根碰不到虚拟网卡，直接走真实蜂窝或 Wi-Fi 接口。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">对于手机端经常打开网银、政务服务、外卖、导航与支付工具的用户，白名单模式的安心程度和省电表现通常显著优于黑名单。因为你不需要每装一个新国内 App 就记得跑去排除列表补勾一次，也不用担心国内软件的冷门 SDK 后台偷偷走代理。唯一需要额外留心的是双开分身和工作资料空间：Android 会为双开应用分配独立用户编号，主空间勾选后并不代表分身同步生效，务必在支持工作空间的客户端里切换空间分别确认。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">别忘了检查内置 WebView 与系统共享组件</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">部分 Android 厂商系统把网页渲染组件、浏览器内核或推送服务独立成系统包。如果你采用白名单模式只放行了某个海外社交应用，但点击其内部外链时唤起了未勾选的系统浏览器，网页就会打不开。遇到这种情况，要么把常用外链浏览器也加入白名单，要么在应用设置里改为使用应用内浏览器加载。</p></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表 2：常见国内软件与本地工具的排除策略参考</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">软件类别</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">桌面端建议做法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">移动端建议做法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要风险点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">额外验证提示</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">银行 / 券商 / 政务</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">进程直连；敏感操作时临时关总开关</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">白名单下不勾选（黑名单强制排除）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">会检测代理环境与出口异地变更</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">留意是否有独立密码控件辅助进程</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内网盘 / 同步盘</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">放行主程序与独立上传下载守护进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排除出代理以保直连带宽</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大文件消耗节点额度且拉高虚拟网卡负载</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查限速恢复及传输日志是否不再进内核</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网 / NAS / 打印</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同时添加私网 CIDR 段与进程直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排除对应管理 App 并开启局域网绕过</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理接管易导致设备发现广播丢失</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排查 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.0.0/16</code> 是否被误劫持</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">即时通讯与办公套件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">补充主程序、小程序及内嵌网页子进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常不走代理，海外分支工具例外</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视频会议 UDP 绕行可能导致卡顿断音</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确认内置网页外链是否需要单独处理</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内视频与音乐应用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排除客户端进程并保留国内域名直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">白名单排除，避免误消耗海外流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">触发地区版权限制或清晰度受限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切换后需彻底重开 App 以刷新长连接</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：若仅浏览器里需要少量站点代理，完全可以改用浏览器扩展分流，连桌面软件都无需接触代理环境。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">一份可复用的排除清单维护习惯</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">把国内应用彻底排除出代理并不是一劳永逸的静态列表，而是跟随装机软件与版本更新迭代的小习惯。遵循下面五步整理，可以在保持海外工具顺畅的同时，把国内应用的误杀率压到最低。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>按风险分类建档：先排除金融政务，再排除大流量网盘，最后放行打印机与内网管理软件。</li><li>移动端优先试跑白名单：常需跨境的应用不多时，白名单远比不断修补黑名单省心。</li><li>桌面端善用覆盖规则区：把自定义进程条目写进独立覆写段，防止订阅更新覆盖清空。</li><li>遇风控先停总开关再排查：若程序直接检测代理开关或虚拟网卡特征，临时关停更稳妥。</li><li>升级后复查改名进程：大型软件大版本迭代可能变更辅助文件名，异常绕路时重新抓包确认。</li></ol></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/terminal-git-npm-proxy-env-setup" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">PowerShell、Bash、Git与npm代理环境变量实操</a>、<a href="/articles/browser-proxy-extension-switchyomega" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">ZeroOmega浏览器扩展轻量化分流方案</a>、<a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜全平台客户端指引</a>。实际部署或排查阶段也可延伸参考 <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">外服游戏低延迟节点评估与排查指南</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>分应用直连和域名规则直连有什么本质区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">域名规则直连是在流量已经进入代理内核之后，内核检查目标域名或 IP 列表再决定是否放回本地网卡发送；而 Android 的分应用直连（尤其白名单排除）会让该应用压根不经过虚拟网卡，从操作系统出口就直接走真实物理网络。桌面端的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PROCESS-NAME</code> 规则虽然仍先看到连接建立，但无需维护庞杂易漏的子域名清单，能一次性把软件自带的裸 IP 连接与私有上报接口全部归入直连。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我把网盘主程序加入了直连规则，下载流量还是经过节点？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数桌面网盘都采用了界面与核心传输分离的多进程架构。你在桌面点击的快捷方式往往只是界面外壳，真正发起 HTTP/P2P 数据连接的却是隐藏在安装子目录里的辅助服务或守护进程。正确排查方法是打开客户端连接监控面板，在下载文件时查看“进程”一列显示的真实可执行文件名，把所有冒出来的关联进程全部写入直连规则，或直接用目录路径前缀匹配整包放行。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows 里写了 PROCESS-NAME 规则却一直不生效怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">按三个方向排查。首先确认运行模式：纯系统代理模式下许多客户端不会解析进程信息，或者连接是经由浏览器转发的，内核看到的进程只会是浏览器本身；其次检查书写格式，部分内核对可执行文件名大小写敏感，而且必须写在兜底规则之前；最后确认客户端是否具备足够的系统权限去查询端口所属 PID，缺少提权辅助服务时进程列常显示为空，规则自然无从匹配。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Android 开启白名单后，手机重启还需要重新勾选吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">正常情况下不需要，主流 Android 客户端会把你勾选的分应用包名保存在本地持久化配置里，重启设备或重新连接节点时会自动读取。但有两个常见例外：一是把应用卸载重装或清空客户端数据后列表会被重置；二是使用厂商应用双开或系统大版本升级后，部分应用签名或用户空间变化可能导致分身应用掉出名单。如果开启了“始终开启的 VPN”，建议重装敏感软件后顺手复查一次。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么国内银行 App 明明被排除了代理，打开还是弹窗提示环境有风险？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">银行与政务类安全 SDK 除了检查出口 IP，有时还会扫描操作系统里是否存在活跃的 VPN 网络接口（例如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tun0</code> 标志位）、系统 HTTP 代理参数，甚至检查设备是否开启了调试模式。只要你的代理客户端此刻正在后台运行虚拟网卡，哪怕该银行 App 的数据包一字节也没走代理，它仍可能因为检测到网卡特征而发出预警。遇到此类严格检测，办理业务前临时关闭代理总开关是最可靠的做法。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>macOS 的系统设置里忽略主机列表支持填写 App 名称吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不支持。macOS“网络 → 代理 → 忽略这些主机与域”字段只识别域名通配符（如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*.local</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*.company.cn</code>）、主机名和 IP 网段（如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.0.0/16</code>），填进去的软件名不会被系统理解，也起不到绕过作用。如果你需要按应用程序粒度控制 macOS 上的流量走向，必须借助支持 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PROCESS-NAME</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PROCESS-PATH</code> 规则的增强代理内核，或者改用只在浏览器内生效的代理插件来避免干扰其他桌面软件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>分应用绕过后，电脑上的终端命令行会自动跟着直连吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会自动联动，因为每个进程都是独立判断的。如果你排除的是网盘或聊天工具，终端软件（如 PowerShell、Terminal、iTerm2）以及它拉起的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">git</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">node</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code> 进程依然按各自的规则或环境变量工作。如果你想让某一个终端会话直连或走代理，最清晰的做法是在命令行里显式管理 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">HTTP_PROXY</code> 等环境变量，避免与桌面软件的进程规则混杂在一起。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把国内 App 全放进白名单外之后，还能拦截里面的开屏广告吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能。因为一旦应用在系统层被排除出 VPN 或虚拟网卡，它的任何网络请求都不会再流入代理内核，内核里的广告域名屏蔽规则也就没有任何机会接触和拦截这些请求。这是隐私稳定性与广告过滤之间的天然取舍：通常对银行、政务和网盘保持彻底隔离以确保稳定低风控，只在你明确希望经由内核处理的浏览器或特定工具中启用规则过滤。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>局域网传文件或连不上家里的 NAS，除了排除 App 还要改什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了把对应的局域网管理软件放行，更重要的是在代理内核的绕过设置里补全保留内网地址段：<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.0.0/16</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">10.0.0.0/8</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">172.16.0.0/12</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">127.0.0.0/8</code> 以及本地多播组网常用的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.local</code> 后缀。同时排查虚拟网卡是否存在“跳过局域网”选项。部分 NAS 依赖 mDNS 或 SSDP 广播自动发现设备，若相关协议包被误吸入用户态隧道，局域网扫描列表就会一片空白。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果手机上同时有几十个国内 App 和三四个海外工具，黑名单还是白名单好？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">毫无疑问应该优先选择白名单（仅代理已勾选应用）。这种比例下维护黑名单需要勾选几十项，而且每次下载新的国内软件都会面临漏勾风险，不仅增加排查精力，还容易让各种国内后台推送误经代理消耗流量。白名单只需勾中那三四个常用海外 App 和必要浏览器，其余全部天然走原生网络，省电、低延迟且几乎不用反复维护。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/terminal-git-npm-proxy-env-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">PowerShell、Bash、Git与npm代理环境变量实操</a>
+            <span class="text-xs text-[#6B6560] block mt-1">完成桌面端国内应用绕过后，若只需让少数开发命令走代理，可直接配置环境变量。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/browser-proxy-extension-switchyomega" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">ZeroOmega浏览器扩展轻量化分流方案</a>
+            <span class="text-xs text-[#6B6560] block mt-1">不想在电脑上开任何系统级或虚拟网卡开关时，浏览器插件是最干净的替代方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜全平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">根据你使用的操作系统，查阅对应客户端的进程规则或分应用入口位置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估与排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若你的绕过需求源于外服联机分流，可结合该指南评估线路与工具。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">首次接触规则文件与覆写机制的新手，建议先走一遍基础上手指南。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑报错与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">出现规则不生效、风控提示或配置重置时，可先查高频问题汇编。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/reading-client-core-logs-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">遇到报错先看日志：3分钟读懂Mihomo/sing-box日志里的关键错误词</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

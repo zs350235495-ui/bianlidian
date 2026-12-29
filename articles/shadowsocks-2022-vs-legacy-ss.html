@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shadowsocks 2022相比旧版改了什么：重放防护、加密套件与时钟要求解析</title>
+  <meta name="description" content="深入拆解Shadowsocks 2022相比旧版加密代理协议的核心工程改动，涵盖高速哈希密钥派生、可扩展多用户身份头、双向重放防护窗口、新版数据包帧结构、固定密钥长度要求以及系统时钟偏差超过三十秒导致全部节点握手失败的完整排查思路。" />
+  <meta name="keywords" content="Shadowsocks 2022区别, SS2022重放防护, BLAKE3加密套件, EIH多用户, 系统时间偏差握手失败" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/shadowsocks-2022-vs-legacy-ss" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Shadowsocks 2022相比旧版改了什么：重放防护、加密套件与时钟要求解析" />
+  <meta property="og:description" content="深入拆解Shadowsocks 2022相比旧版加密代理协议的核心工程改动，涵盖高速哈希密钥派生、可扩展多用户身份头、双向重放防护窗口、新版数据包帧结构、固定密钥长度要求以及系统时钟偏差超过三十秒导致全部节点握手失败的完整排查思路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/shadowsocks-2022-vs-legacy-ss" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Shadowsocks 2022相比旧版改了什么：重放防护、加密套件与时钟要求解析" />
+  <meta name="twitter:description" content="深入拆解Shadowsocks 2022相比旧版加密代理协议的核心工程改动，涵盖高速哈希密钥派生、可扩展多用户身份头、双向重放防护窗口、新版数据包帧结构、固定密钥长度要求以及系统时钟偏差超过三十秒导致全部节点握手失败的完整排查思路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/shadowsocks-2022-vs-legacy-ss#article",
+      "headline": "Shadowsocks 2022相比旧版SS改了什么：重放防护、加密套件与时钟要求",
+      "description": "深入拆解Shadowsocks 2022相比旧版加密代理协议的核心工程改动，涵盖高速哈希密钥派生、可扩展多用户身份头、双向重放防护窗口、新版数据包帧结构、固定密钥长度要求以及系统时钟偏差超过三十秒导致全部节点握手失败的完整排查思路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/shadowsocks-2022-vs-legacy-ss",
+      "keywords": "Shadowsocks 2022区别, SS2022重放防护, BLAKE3加密套件, EIH多用户, 系统时间偏差握手失败",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/shadowsocks-2022-vs-legacy-ss#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Shadowsocks 2022相比旧版SS改了什么：重放防护、加密套件与时钟要求",
+          "item": "https://jichangbianli.org/articles/shadowsocks-2022-vs-legacy-ss"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/shadowsocks-2022-vs-legacy-ss#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Shadowsocks 2022的密码字段为什么看起来像乱码，中间还带冒号？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SS2022强制使用随机二进制密钥的Base64编码形式，解码后必须严格为16字节或32字节，因此外观上是一串无规律字符。如果你看到中间包含冒号，那是开启了EIH多用户身份头机制：冒号左侧是服务端全局密钥摘要相关部分，右侧是你的个人身份密钥，导入订阅时必须原样保留，不能随意删改或截取其中一半。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "系统时间只差了大约四十秒，真的会导致所有SS2022节点连不上吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "确实会直接全部失效。SIP022协议规定握手首包携带Unix秒级UTC时间戳，服务端收到后会将偏差容忍度严格限制在正负30秒以内。只要本地时钟快或慢超过半分钟，服务端会将其视为异常重放请求并静默丢弃，不会返回任何可读的错误提示，表面现象和节点彻底失联几乎完全相同，因此对时是排障第一步。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "时区设错了但当地时间看起来正常，会影响SS2022握手吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会单独因为时区名称不同而失败，关键在于系统换算出来的UTC绝对时间戳是否准确。例如你在东八区却把系统设为UTC时区，同时手动把时钟往后拨了八小时，这时虽然屏幕数字像北京时间，但底层UTC时间戳已经偏离标准时间整整八小时，必然触发SS2022的时间窗拦截。正确做法是选对本地时区并开启自动NTP校准。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "2022-blake3-aes-128-gcm和256-gcm在日常使用中差别大吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "对于普通网页浏览、视频流和开发拉取代码来说，128位AES-GCM已经具备充分的现代密码学强度，且轮数少于256位套件，在处理器负载与续航上略占优势。256位套件主要适用于有明确高密钥位宽要求的场景或EIH多用户标准模板。如果没有特殊合规要求，128位与256位在实际网速上的体感差异微乎其微。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "老旧路由器没有AES硬件加速，应该优先选哪一套SS2022套件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在缺乏AES-NI或ARMv8 Crypto扩展的MIPS、老款ARM软路由及入门电视盒子上，优先推荐2022-blake3-chacha20-poly1305。ChaCha20针对纯通用整数寄存器运算做了优化，不依赖查表指令即可维持较稳定且抗缓存时序攻击的软件吞吐，往往能显著减轻小内存软路由在高并发下载时的CPU瓶颈与发烫现象。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么说SS2022能防重放，但还是不能替代外层传输混淆？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "重放防护解决的是第三方将你历史发送的密文包原封不动再发给服务器以探查响应差异的问题，它确保了协议本身的密码学完整性与新鲜度。但SS2022裸连在网络线路上仍表现为无固定TLS握手框架的高熵随机流。如果所在网络对纯未知高熵流量存在QoS限速或阻断策略，单纯升级SS2022并不会带来类似HTTPS的语义特征。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旧版在线订阅转换工具为什么经常把SS2022节点搞坏？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "许多年久失修的公开subconverter实例内置的规则和协议解析器早于SIP022发布时间。它们遇到2022-blake3前缀时会直接跳过该节点，或者在拼接URI时错误转义Base64密钥里的加号、斜杠、等号与冒号，导致客户端拿到的密钥长度错位。遇到这类问题，应优先直接导入服务商提供的原生Clash/sing-box订阅格式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "SS2022和旧版SS的UDP转发机制有什么本质变化？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "旧版SS每次发送UDP数据报都要附带独立salt，不仅增加了头部开销，服务端也缺乏有效的包序号去重机制。SS2022改用独立的会话ID与递增包ID组成报文头，配合基于滑动窗口的重放检查，同时对AES套件的UDP报文头进行额外的块加密处理。这使得乱序包能顺利重组，重复包会被立即剔除，整体鲁棒性更高。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "升级到SS2022后，网速一定会比旧版SS更快吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定。协议升级能降低高并发下的密钥派生和头部处理CPU占用，并提升安全性与防重放能力，但它无法改变海底光缆物理距离、出口带宽余量或晚高峰运营商队列拥塞。如果你的带宽瓶颈本来就出现在本地Wi-Fi干扰或跨境中转线路丢包上，把旧版SS换成SS2022不会凭空创造出更高带宽，仍需结合晚高峰测速评估。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在什么情况下应该把SS2022换成Hysteria2或TUIC v5？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SS2022运行在传统TCP和UDP之上，面对高丢包、长RTT且UDP未被运营商限速的跨洋直连线路时，TCP自身的拥塞控制会让吞吐大幅收缩。如果实测发现TCP下载始终跑不满带宽而本地UDP畅通，可以测试基于QUIC的Hysteria2或TUIC v5。但若所在网络明确压制UDP流量，则仍应以SS2022配合专线或TCP传输方案作为主力。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">SS2022解析</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Shadowsocks 2022相比旧版SS改了什么：重放防护、加密套件与时钟要求</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">旧版Shadowsocks AEAD运行多年后暴露出重放窗口偏宽、多用户共享端口难隔离以及主动探测识别特征等局限。SS2022通过BLAKE3派生、严格头帧与三十秒时钟校验重构了协议安全性。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>SS2022弃用了旧版HKDF-SHA1派生链路，改为固定长度Base64密钥配合BLAKE3高速派生会话子密钥，避免弱口令被字典暴力猜解。</li>
+          <li>TCP与UDP首帧均引入UTC时间戳与重放过滤器，客户端与服务端系统时间偏差一旦超出正负30秒阈值，服务端会直接静默丢弃握手包。</li>
+          <li>通过可扩展身份头（EIH）机制，服务端可在同一监听端口上以密文标识区分多个租户并独立计量流量，无需再为每个用户开设独立端口。</li>
+          <li>SS2022本身仍属无外层TLS伪装的纯加密流协议，面对严苛的UDP限速或主动探测网络时，应配合可信传输层或切换其他协议组合评估。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">从旧版AEAD到SIP022：为什么要推倒重写帧结构</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>彻底移除历史流密码（rc4-md5、aes-256-cfb等）及宽松的明文口令派生，强制使用随机生成并经过Base64编码的二进制主密钥。</li><li>将地址类型、目标地址、随机填充与请求头整合进严格的固定格式头部，杜绝碎片化发送引起的长度侧信道差异。</li><li>引入带时间戳的双向握手校验机制，在会话尚未进入数据转发前就完成新鲜度判定与回放过滤。</li></ul></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">主密钥格式与BLAKE3派生的工程收益</h3>
+          <div class="space-y-3">
+</div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">三套主流加密套件与密钥长度对照</h2>
+        <div class="space-y-3">
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">桌面CPU与绝大多数近年中高端手机均内置AES-NI或ARMv8 Crypto扩展，运行2022-blake3-aes-128-gcm时加解密开销极低；而在没有AES硬件指令集的老旧MIPS/ARM软路由上，2022-blake3-chacha20-poly1305通常能带来更平稳的CPU占用表现。</div>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表1：Shadowsocks 2022三大标准加密套件与旧版AEAD对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">协议/套件名称</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">密钥长度要求</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">密钥派生函数</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐设备环境</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要特征</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">2022-blake3-aes-128-gcm</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格16字节Base64</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">BLAKE3</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">带AES-NI的PC/现代手机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">CPU开销极低，综合吞吐出色</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">2022-blake3-aes-256-gcm</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格32字节Base64</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">BLAKE3</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">注重位宽余量的服务端/PC</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼容EIH多用户，抗暴力强度高</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">2022-blake3-chacha20-poly1305</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格32字节Base64</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">BLAKE3</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无AES指令集的软路由/旧手机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯软件运算均衡，低功耗设备友好</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">aes-256-gcm（旧版AEAD）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">任意明文口令拉伸</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HKDF-SHA1</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅旧客户端兼容遗留节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无严格时间戳校验，抗重放窗口偏弱</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">chacha20-ietf-poly1305（旧版）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">任意明文口令拉伸</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HKDF-SHA1</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅老旧固件或只支持SIP002设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">头部可分片，多用户需依赖多端口</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">以上为协议规范层面的工程差异，实际传输速率仍受跨境物理路由、晚高峰拥塞及设备CPU主频影响。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">重放防护与UTC正负30秒时钟偏差红线</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>服务端收到客户端首包后，先用对应主密钥解密固定长度请求头，提取header_type与Unix时间戳。</li><li>对比服务器当前UTC时间：若客户端时间早于或晚于服务端超过30秒，判定为过期或异常伪造包，直接丢弃且不返回任何TCP报错字节。</li><li>时间戳落在窗口内后，服务端再核查最近60秒周期内是否出现过相同salt；一旦命中重复记录，同样静默拒绝。</li><li>服务端回复响应头时，同样会携带服务端时间戳并回显客户端的request_salt，使客户端能够验证对端回应确属本次请求而非历史重放。</li></ol>
+
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 核对本地与标准UTC时间是否对齐
+Linux/macOS: date -u
+Windows CMD: w32tm /query /status
+Windows 强制对时: w32tm /resync
+注意：偏差只要超过 30 秒，SS2022 服务端会静默丢弃握手且无明确报错文本。</code></pre></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么服务端不能直接提示“时间不准”</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">EIH多用户身份头与UDP会话子密钥重构</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">表2：SS2022常见握手与连接故障排查矩阵</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">故障现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">高概率根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">快速验证动作</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐修复方式</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">所有2022节点全部超时无响应</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地UTC时间偏差超过30秒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">执行date -u或对比NTP标准时间</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启用系统自动NTP校时并强制立即同步</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">订阅导入报错未知加密方式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端内核版本过旧未实现SIP022</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查Clash/sing-box/小火箭内核版本号</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">升级至支持SS2022的维护版客户端内核</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单节点失败但其他协议正常</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Base64密钥长度错或冒号被转换器截断</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查password字段解码后字节数是否为16/32</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避开旧版在线转换，改用原始托管订阅导入</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP网页正常但语音与游戏丢包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">UDP会话被本地防火墙或运营商拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在本地抓包或使用STUN连通性检查</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">放行客户端UDP端口并确认服务端开启UDP转发</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高负载下偶发断开并重连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">服务端重放过滤或NAT表项回收超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看内核日志中的replay/timestamp警告</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">调整客户端保活心跳并确认时间源未发生跳变</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">排查时建议保持单一变量测试，避免同时改动DNS、分流规则和加密套件导致无法定位根因。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">真实部署边界、排障清单与适用场景建议</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>遇到节点全部无响应时，先校准系统时间至误差5秒内，再核查本地客户端内核版本是否原生支持2022-blake3前缀。</li><li>导入订阅报错或提示cipher invalid时，优先排查订阅转换工具是否把SS2022降级改写或截断了Base64密钥里的冒号（多用户EIH格式通常形如 server_psk:user_psk）。</li><li>在晚高峰高丢包宽带下测试延迟与吞吐稳定性，若纯TCP载荷抖动剧烈，可结合专线入口、Hysteria2或TUIC v5做横向实测对比。</li><li>需要实时语音、视频会议或游戏联机时，请确认服务端及订阅均已正确启用SS2022 UDP转发与合理的NAT映射策略。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">在多用户EIH架构下，冒号左侧的全局密钥与右侧的个人密钥共同构成完整凭据。切勿将包含SS2022完整密钥的节点链接粘贴到来源不明的在线订阅转换网站，以免泄露多用户身份摘要或服务端全局密钥。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/hysteria2-quic-congestion-control" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Hysteria2协议与QUIC拥塞控制解析</a>、<a href="/articles/tuic-v5-protocol-features" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">TUIC v5协议特性与0-RTT复用指南</a>、<a href="/articles/subscription-import-failed-fixes" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅导入失败、403与解析报错排查</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱：延迟抖动与晚高峰评估</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Shadowsocks 2022的密码字段为什么看起来像乱码，中间还带冒号？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">SS2022强制使用随机二进制密钥的Base64编码形式，解码后必须严格为16字节或32字节，因此外观上是一串无规律字符。如果你看到中间包含冒号，那是开启了EIH多用户身份头机制：冒号左侧是服务端全局密钥摘要相关部分，右侧是你的个人身份密钥，导入订阅时必须原样保留，不能随意删改或截取其中一半。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>系统时间只差了大约四十秒，真的会导致所有SS2022节点连不上吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">确实会直接全部失效。SIP022协议规定握手首包携带Unix秒级UTC时间戳，服务端收到后会将偏差容忍度严格限制在正负30秒以内。只要本地时钟快或慢超过半分钟，服务端会将其视为异常重放请求并静默丢弃，不会返回任何可读的错误提示，表面现象和节点彻底失联几乎完全相同，因此对时是排障第一步。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>时区设错了但当地时间看起来正常，会影响SS2022握手吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会单独因为时区名称不同而失败，关键在于系统换算出来的UTC绝对时间戳是否准确。例如你在东八区却把系统设为UTC时区，同时手动把时钟往后拨了八小时，这时虽然屏幕数字像北京时间，但底层UTC时间戳已经偏离标准时间整整八小时，必然触发SS2022的时间窗拦截。正确做法是选对本地时区并开启自动NTP校准。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>2022-blake3-aes-128-gcm和256-gcm在日常使用中差别大吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">对于普通网页浏览、视频流和开发拉取代码来说，128位AES-GCM已经具备充分的现代密码学强度，且轮数少于256位套件，在处理器负载与续航上略占优势。256位套件主要适用于有明确高密钥位宽要求的场景或EIH多用户标准模板。如果没有特殊合规要求，128位与256位在实际网速上的体感差异微乎其微。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>老旧路由器没有AES硬件加速，应该优先选哪一套SS2022套件？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在缺乏AES-NI或ARMv8 Crypto扩展的MIPS、老款ARM软路由及入门电视盒子上，优先推荐2022-blake3-chacha20-poly1305。ChaCha20针对纯通用整数寄存器运算做了优化，不依赖查表指令即可维持较稳定且抗缓存时序攻击的软件吞吐，往往能显著减轻小内存软路由在高并发下载时的CPU瓶颈与发烫现象。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么说SS2022能防重放，但还是不能替代外层传输混淆？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">重放防护解决的是第三方将你历史发送的密文包原封不动再发给服务器以探查响应差异的问题，它确保了协议本身的密码学完整性与新鲜度。但SS2022裸连在网络线路上仍表现为无固定TLS握手框架的高熵随机流。如果所在网络对纯未知高熵流量存在QoS限速或阻断策略，单纯升级SS2022并不会带来类似HTTPS的语义特征。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旧版在线订阅转换工具为什么经常把SS2022节点搞坏？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">许多年久失修的公开subconverter实例内置的规则和协议解析器早于SIP022发布时间。它们遇到2022-blake3前缀时会直接跳过该节点，或者在拼接URI时错误转义Base64密钥里的加号、斜杠、等号与冒号，导致客户端拿到的密钥长度错位。遇到这类问题，应优先直接导入服务商提供的原生Clash/sing-box订阅格式。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>SS2022和旧版SS的UDP转发机制有什么本质变化？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">旧版SS每次发送UDP数据报都要附带独立salt，不仅增加了头部开销，服务端也缺乏有效的包序号去重机制。SS2022改用独立的会话ID与递增包ID组成报文头，配合基于滑动窗口的重放检查，同时对AES套件的UDP报文头进行额外的块加密处理。这使得乱序包能顺利重组，重复包会被立即剔除，整体鲁棒性更高。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>升级到SS2022后，网速一定会比旧版SS更快吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定。协议升级能降低高并发下的密钥派生和头部处理CPU占用，并提升安全性与防重放能力，但它无法改变海底光缆物理距离、出口带宽余量或晚高峰运营商队列拥塞。如果你的带宽瓶颈本来就出现在本地Wi-Fi干扰或跨境中转线路丢包上，把旧版SS换成SS2022不会凭空创造出更高带宽，仍需结合晚高峰测速评估。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在什么情况下应该把SS2022换成Hysteria2或TUIC v5？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">SS2022运行在传统TCP和UDP之上，面对高丢包、长RTT且UDP未被运营商限速的跨洋直连线路时，TCP自身的拥塞控制会让吞吐大幅收缩。如果实测发现TCP下载始终跑不满带宽而本地UDP畅通，可以测试基于QUIC的Hysteria2或TUIC v5。但若所在网络明确压制UDP流量，则仍应以SS2022配合专线或TCP传输方案作为主力。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/hysteria2-quic-congestion-control" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Hysteria2协议与QUIC拥塞控制解析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当SS2022受制于高丢包TCP拥塞窗口时，可对照理解QUIC Brutal发包机制与UDP限速副作用。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tuic-v5-protocol-features" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">TUIC v5协议特性与0-RTT复用指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比SS2022的无外层TLS流加密与TUIC v5的QUIC原生多路复用和UDP数据报转发差异。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-import-failed-fixes" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅导入失败、403与解析报错排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若订阅中的SS2022节点在转换或导入阶段报错cipher invalid，可按此清单排查UA与YAML格式。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟抖动与晚高峰评估</a>
+            <span class="text-xs text-[#6B6560] block mt-1">更换加密套件后，建议通过统一晚高峰测速流程验证是否真有CPU或稳定性改善。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/webrtc-stun-turn-p2p-optimization-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境WebRTC穿透与实时音视频调优</a>
+            <span class="text-xs text-[#6B6560] block mt-1">SS2022重塑了UDP会话头与防重放窗口，适合与实时音视频STUN/TURN穿透配置结合阅读。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志：网络协议与排查笔记</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查看更多协议原理、客户端调优与跨境网络故障排查专栏文章。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当：从零上手的订阅导入教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">初次接触订阅格式与多平台客户端时，可先完成基础导入与分流测试。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

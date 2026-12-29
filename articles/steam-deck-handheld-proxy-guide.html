@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steam Deck掌机联网配置：桌面模式安装客户端、游戏模式后台调用与商店下载分流指南</title>
+  <meta name="description" content="聚焦SteamOS只读系统特性，详细拆解Steam Deck如何在桌面模式免破坏安装代理客户端、通过用户级服务在游戏模式下无感后台调用，以及如何精确配置下载分流规则，让商店社区顺畅浏览的同时保持Steam国区CDN满速直连下载。" />
+  <meta name="keywords" content="Steam Deck代理设置, SteamOS桌面模式安装, 游戏模式后台调用, Steam CDN下载分流, Decky与只读系统注意" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/steam-deck-handheld-proxy-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Steam Deck掌机联网配置：桌面模式安装客户端、游戏模式后台调用与商店下载分流指南" />
+  <meta property="og:description" content="聚焦SteamOS只读系统特性，详细拆解Steam Deck如何在桌面模式免破坏安装代理客户端、通过用户级服务在游戏模式下无感后台调用，以及如何精确配置下载分流规则，让商店社区顺畅浏览的同时保持Steam国区CDN满速直连下载。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/steam-deck-handheld-proxy-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Steam Deck掌机联网配置：桌面模式安装客户端、游戏模式后台调用与商店下载分流指南" />
+  <meta name="twitter:description" content="聚焦SteamOS只读系统特性，详细拆解Steam Deck如何在桌面模式免破坏安装代理客户端、通过用户级服务在游戏模式下无感后台调用，以及如何精确配置下载分流规则，让商店社区顺畅浏览的同时保持Steam国区CDN满速直连下载。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/steam-deck-handheld-proxy-guide#article",
+      "headline": "Steam Deck掌机联网配置：桌面模式安装、游戏模式调用与下载分流",
+      "description": "聚焦SteamOS只读系统特性，详细拆解Steam Deck如何在桌面模式免破坏安装代理客户端、通过用户级服务在游戏模式下无感后台调用，以及如何精确配置下载分流规则，让商店社区顺畅浏览的同时保持Steam国区CDN满速直连下载。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/steam-deck-handheld-proxy-guide",
+      "keywords": "Steam Deck代理设置, SteamOS桌面模式安装, 游戏模式后台调用, Steam CDN下载分流, Decky与只读系统注意",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/steam-deck-handheld-proxy-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Steam Deck掌机联网配置：桌面模式安装、游戏模式调用与下载分流",
+          "item": "https://jichangbianli.org/articles/steam-deck-handheld-proxy-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/steam-deck-handheld-proxy-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么在Steam Deck桌面模式连上了代理，切回游戏模式就失效了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为桌面模式和游戏模式使用的是两套独立的图形会话，切回游戏模式时KDE桌面环境以及你在其中打开的常规窗口应用都会被关闭。要让核心在游戏模式里继续工作，需要通过systemd用户级服务托管后台进程，或者改用局域网旁路由接管。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "下载游戏时明明规则里写了steamcontent.com直连，为什么流量还是跑进了代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的原因是规则顺序排错了：如果你前面有一条包含steam关键词的代理规则（例如关键词匹配steam），它会先于后面的直连规则命中并截走所有下载流量。解决方法是把所有CDN直连规则放到规则列表最上方，同时在连接日志中确认命中项。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "SteamOS每次大更新之后，我在桌面模式下装的代理工具会不会被删掉？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这取决于你安装的位置。只要把可执行文件、配置、规则集和systemd用户服务都放在/home/deck用户主目录下面，大版本更新会完整保留这些内容；相反，如果解锁只读分区后把程序装进/usr或/etc等系统目录，更新时就很可能被整包覆盖清除。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在Steam Deck上只浏览商店和社区，不开代理下载游戏，应该选什么下载地区？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "建议继续保持中国大陆的就近城市下载地区，并确保直连域名走本地国内DNS解析。因为Steam会根据你设置的下载地区与DNS出口分配最近的CDN节点；如果误选海外地区，即便规则放行了直连，掌机也依然会去连接遥远的海外服务器，速度很难跑满。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Steam Deck游戏模式里的界面本身不认桌面系统的HTTP代理设置怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "是的，桌面KDE网络设置里填写的代理项通常不会自动同步给游戏模式下的SteamUI及所有非浏览器进程。若想在游戏模式里实现透明接管，要么让核心启用TUN虚拟网卡模式按规则路由全部流量，要么在家里直接连向已部署分流规则的旁路由Wi-Fi。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "本篇方法能直接用来给外服联机游戏降低延迟或推荐游戏节点吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "本篇并不提供游戏节点横评或联机加速器推荐。我们的重点仅限解决Steam Deck掌机在SteamOS只读系统上的客户端安装、桌面与游戏模式后台切换，以及把几十GB下载流量和商店社区网页流量正确拆开，避免浪费带宽与按量套餐流量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Steam Deck上使用TUN模式需要每次开机输入sudo密码吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果每次手动启动核心创建TUN虚拟网卡，确实会涉及提权提示。较省心的处理方式是将权限规范配置在系统认可的用户服务机制内，或者直接采用局域网旁路由方案——后者完全不需要掌机本身创建虚拟网卡，也更有利于控制待机与续航功耗。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果只想在家里用Steam Deck，有没有完全不折腾掌机系统的最简做法？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "有。在家中已配置好的软路由或旁路由上直接维护一份包含Steam CDN直连规则的分流配置，让Steam Deck连接同一个Wi-Fi或单独划出的游戏SSID即可。这样掌机端保持百分之百原厂纯净状态，既不占内存续航，也不用担心系统升级引发脚本兼容问题。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "局域网传游戏功能（Local Network Game Transfers）会不会被代理误伤？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要分流规则中正确保留了内网保留网段（如192.168.0.0/16、10.0.0.0/8）直连且未阻止局域网发现广播，本地PC到Steam Deck之间的局域网游戏拷贝就会直接走家里Wi-Fi传输。若发现拷贝失败，先在代理设置里核对绕过局域网选项是否开启。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "平时在掌机上手动编辑YAML分流规则太麻烦，有什么更安全的管理方式？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "强烈建议把规则配置和维护动作放到电脑端完成，再通过局域网网页控制面板、SFTP或者自建私有化订阅转换工具同步给掌机。千万不要把包含自己节点信息与密码的原始订阅链接随意丢给来源不明的公共在线转换网站，以免造成订阅凭据泄露。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Steam Deck联网配置</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Steam Deck掌机联网配置：桌面模式安装、游戏模式调用与下载分流</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">Steam Deck的联网痛点通常不是缺节点，而是“商店打不开”和“一开全局下载速度就掉成龟速、流量还瞬间见底”这两难。加上SteamOS系统分区默认只读且双模式切换机制独特，照搬桌面Linux教程极易踩坑。本文带你把安装、切换和分流一次理顺。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>SteamOS采用不可变只读根分区设计，代理客户端及配置文件务必放在用户主目录（如/home/deck）下，避免每次系统大更新被清空覆盖。</li>
+          <li>在桌面模式完成安装与配置验证后，需借助systemd用户级服务或兼容插件才能让核心在游戏模式下持续后台运行且支持快捷启停。</li>
+          <li>正确的Steam分流必须把商店、社区、创意工坊等网页与认证域名同steamcontent.com等CDN下载域名拆开处理，确保几十GB游戏包走国内直连。</li>
+          <li>本篇专注掌机本机客户端部署、双模式切换与下载流量拆分，不涉及外服联机加速排行榜或商业套餐推荐。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">先摸清SteamOS脾气：为什么别乱解锁只读文件系统</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不少刚拿到Steam Deck的Linux玩家习惯性地打开Konsole终端，敲下steamos-readonly disable然后一通pacman装软件包。短时间内确实爽快，但只要Valve推送一次SteamOS大版本升级，根目录采用A/B镜像覆写机制，你装进系统目录的二进制文件和改动几乎会被一扫而空。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">更稳健的工程原则是：把代理工具严格安放在/home/deck目录下的独立文件夹里（例如/home/deck/.local/bin或/home/deck/Applications），或者使用Flatpak容器版、官方预编译静态二进制程序。因为/home分区在SteamOS更新时会被完整保留，既不用反复解除只读锁，也能把系统稳定性保持在最佳状态。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>系统更新友好：所有二进制、规则集与订阅缓存全部落盘在用户目录，SteamOS升级后零重装负担。</li><li>权限清晰：通过给单一用户级进程授权或利用普通端口+代理环境变量，减少随意修改系统级iptables带来的断网风险。</li><li>排障容易：万一规则配错，只需停掉用户级服务或删掉个人目录配置文件，重启即可回到干净的默认网络状态。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">第一步：桌面模式下载、配置核心并验证基础连通</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">长按电源键切换到桌面模式（Desktop Mode），打开浏览器或Konsole终端，先完成用户账户sudo密码设置（passwd，如之前未设置）。这一步只在首次部署时用得到，之后日常开机并不需要每次输入密码。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">获取适合Linux x86_64架构的轻量跨平台客户端或核心程序（例如支持直观界面的Hiddify，或无界面的mihomo/sing-box单文件核心），解压到/home/deck/proxy-core/中并赋予可执行权限。桌面模式下调试最大好处是有完整浏览器、终端日志和文件管理器，你可以先导入自己的订阅或本地配置，用curl确认本地HTTP/SOCKS混合端口（如127.0.0.1:7890）工作正常，同时打开桌面版Steam客户端确认商店与创意工坊已恢复加载。</p>
+
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">切记：在桌面模式验证阶段就先检查好“订阅自动更新间隔”和“允许局域网连接”开关。如果是纯掌机出门携带使用，保持仅监听127.0.0.1更安全省事；如果家里偶尔想让隔壁掌机调试管理面板，再按需临时打开并设置面板访问密钥。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Steam Deck三种联网部署方式的切换体验与系统维护对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">部署方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">桌面切游戏模式后</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">SteamOS升级留存</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适合的使用习惯</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用户目录core + systemd</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">后台持续常驻，无感切换</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全保留（位于/home/deck）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">爱折腾一次到位、追求无感体验的玩家</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">桌面GUI加为非Steam应用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按需手动启动并切回商店</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">取决于文件是否放在用户目录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不想敲终端、仅浏览商店时偶开的用户</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网旁路由统一接管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">掌机本身无需任何后台进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不受影响，零本机依赖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主要在家连Wi-Fi、追求极简与长续航</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">强行解锁只读分区装系统包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可运行，但维护边界混乱</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大版本更新后易被覆盖清空</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不推荐常规玩家采用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">无论采用哪一种本机部署方式，都应避免将核心二进制或订阅文件存放于系统只读目录。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">第二步：从桌面模式切回游戏模式，让代理稳稳待在后台</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">Steam Deck最让新手困惑的地方在于：在桌面模式打开了一个图形界面客户端，点桌面“Return to Gaming Mode”后，桌面会话（KDE Plasma）被彻底关闭，你刚刚开着的客户端窗口也跟着退出了！回到游戏模式后，商店又变回了打不开的状态。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">要让代理服务跨越桌面与游戏模式无感衔接，最可靠的方法是编写一个systemd用户级服务（或者借助社区成熟的掌机后台管理方式，如将核心配置为开机自启daemon并配合Decky插件提供手柄快捷开关，注意第三方插件在系统升级后偶尔需要同步更新）。systemd用户服务位于~/.config/systemd/user/下，完全保存在用户目录里，不触碰只读系统分区，还能在核心异常退出时自动拉起。</p>
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>写好unit文件后执行 systemctl --user daemon-reload 重新加载用户级服务清单。</li><li>执行 systemctl --user enable --now deck-proxy.service 启动服务并设为随用户登录自启。</li><li>如需避免注销桌面会话时进程被回收，可检查 loginctl enable-linger deck（视当前SteamOS版本会话策略而定）。</li><li>在游戏模式中，Steam客户端本身若未走TUN虚拟网卡接管，需确认其代理环境变量或局域网旁路由接管是否生效，否则游戏模式界面可能仍直连。</li></ol>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你不想每次在游戏模式里切换节点都退回桌面，建议开启核心的RESTful控制面板端口（仅绑本机或安全内网），手机连同一Wi-Fi打开网页面板即可点选分流组，比用掌机触控屏戳小字舒服得多。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">非Steam快捷方式法：给不喜欢敲命令行的玩家</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">除了systemd用户服务，另一种折中思路是在桌面模式把带界面的客户端（或启动脚本）右键“Add to Steam”添加为非Steam程序。进入游戏模式后在库里直接打开它完成连接，再按Steam键切回商店界面。缺点是占用一个并发前台应用名额且偶尔需要手柄模拟鼠标点击，但胜在零命令行门槛、随用随开随关。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">第三步（最关键）：拆分商店社区与CDN下载，拒绝浪费流量</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">动辄几十上百GB的现代游戏，如果误走代理节点，不仅下载速度远不如国内宽带直连，还会瞬间刷爆按流量计费的套餐。很多人以为在客户端里把“Steam”整个选成直连或代理就完事了，结果要么商店进不去，要么下载慢如蜗牛。其实Valve早就把网页商店、社交认证和大型游戏内容分发拆在了完全不同的域名集群上。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">正确的分流思路应当严格遵循“网页与社区轻量走代理、游戏文件大块走直连”的黄金切分：让 store.steampowered.com、steamcommunity.com、api.steampowered.com 这类体量小但常遇访问障碍的域名走代理；把 *.steamcontent.com、*.steamserver.net（以及国内下载节点常用域名和Steam China CDN域名）强制标为DIRECT直连。</p>
+
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">特别留意一条很容易忽略的先后顺序原则：几乎所有规则引擎都是“自上而下首次命中即停止”。如果你把 steamstatic.com 或 steamcommunity.com 的泛规则放前面没问题，但若使用了包含 steam 关键词的模糊匹配（DOMAIN-KEYWORD,steam,PROXY）并且排在前面，就会把 steamcontent.com 的大流量一并吞进代理里！务必把下载CDN的DIRECT规则置顶。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Steam常见域名分类与推荐分流动作速查</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">业务类别</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">代表性域名特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐策略</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">分流背后的原因</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">商店浏览与结算</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">store.steampowered.com</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">走代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网页与动态脚本常受阻，但流量占比很小</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">社区、评测与工坊</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">steamcommunity.com / steamstatic.com</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">走代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">图片与网页资源加载稳定度依赖代理通路</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">游戏本体下载CDN</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">*.steamcontent.com / steamchina.com</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">置顶直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">动辄数十GB，走国内就近节点更快更省流量</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Steam下载与调度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">*.steamserver.net / wmsjsteam.com</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">置顶直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合国内下载地区选出低绕路CDN入口</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网串流与传文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地内网IP段 / RFC1918</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直连绕过</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确保Remote Play和本地传输不绕外网</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">具体CDN域名可能随Valve调度策略调整，建议定期在连接面板里核对大流量连接实际命中的规则与出口。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">下载区域设置、DNS解析与省电细节自检</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">分流规则写好了，还得配合两项小设定才能发挥最大效力。第一，检查Steam游戏模式“设置 - 下载 - 下载地区”是否仍选在中国大陆就近城市节点，如果曾为了避开报错改成了冷门海外区，请切回国内省市，否则DNS返回的CDN IP本来就远在海外，即便直连也很慢；第二，确认代理客户端的DNS分流没有把steamcontent.com解析到海外CDN（即直连域名最好交由国内DNS直连解析，以获得运营商就近缓存加速）。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">此外，Steam Deck在外出连手机热点或公司Wi-Fi时，如果家里曾经配置了指向局域网旁路由的静态代理，记得恢复DHCP自动获取。在家拥有稳定旁路由的环境下，其实把这套Steam分流规则直接部署在路由器上是最完美的——掌机本身保持零后台驻留、续航更久、游戏模式切换也完全无感。想了解更多多设备统一分流或隐私订阅处理方法，可以结合文末的NAS、Chromebook与订阅转换安全指南继续拓展。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">打开Steam任意一个几百MB的小游戏更新或下载，同时盯住代理核心的连接日志（Connections面板）：如果看到 store.steampowered.com 显示走代理节点，而一长串 cache*.steamcontent.com 或国内IP段连接显示为 DIRECT 且下载跑满本地宽带，才算配置真正落地。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/nas-synology-fnos-docker-proxy" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">群晖与飞牛NAS环境变量代理设置</a>、<a href="/articles/dual-wan-home-network-proxy" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">双宽带家庭网络防断线与出口固定指南</a>、<a href="/articles/hiddify-cross-platform-quickstart" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Hiddify全平台轻量上手指南</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜多平台客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么在Steam Deck桌面模式连上了代理，切回游戏模式就失效了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为桌面模式和游戏模式使用的是两套独立的图形会话，切回游戏模式时KDE桌面环境以及你在其中打开的常规窗口应用都会被关闭。要让核心在游戏模式里继续工作，需要通过systemd用户级服务托管后台进程，或者改用局域网旁路由接管。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>下载游戏时明明规则里写了steamcontent.com直连，为什么流量还是跑进了代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的原因是规则顺序排错了：如果你前面有一条包含steam关键词的代理规则（例如关键词匹配steam），它会先于后面的直连规则命中并截走所有下载流量。解决方法是把所有CDN直连规则放到规则列表最上方，同时在连接日志中确认命中项。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>SteamOS每次大更新之后，我在桌面模式下装的代理工具会不会被删掉？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这取决于你安装的位置。只要把可执行文件、配置、规则集和systemd用户服务都放在/home/deck用户主目录下面，大版本更新会完整保留这些内容；相反，如果解锁只读分区后把程序装进/usr或/etc等系统目录，更新时就很可能被整包覆盖清除。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在Steam Deck上只浏览商店和社区，不开代理下载游戏，应该选什么下载地区？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">建议继续保持中国大陆的就近城市下载地区，并确保直连域名走本地国内DNS解析。因为Steam会根据你设置的下载地区与DNS出口分配最近的CDN节点；如果误选海外地区，即便规则放行了直连，掌机也依然会去连接遥远的海外服务器，速度很难跑满。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Steam Deck游戏模式里的界面本身不认桌面系统的HTTP代理设置怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">是的，桌面KDE网络设置里填写的代理项通常不会自动同步给游戏模式下的SteamUI及所有非浏览器进程。若想在游戏模式里实现透明接管，要么让核心启用TUN虚拟网卡模式按规则路由全部流量，要么在家里直接连向已部署分流规则的旁路由Wi-Fi。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>本篇方法能直接用来给外服联机游戏降低延迟或推荐游戏节点吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">本篇并不提供游戏节点横评或联机加速器推荐。我们的重点仅限解决Steam Deck掌机在SteamOS只读系统上的客户端安装、桌面与游戏模式后台切换，以及把几十GB下载流量和商店社区网页流量正确拆开，避免浪费带宽与按量套餐流量。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Steam Deck上使用TUN模式需要每次开机输入sudo密码吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果每次手动启动核心创建TUN虚拟网卡，确实会涉及提权提示。较省心的处理方式是将权限规范配置在系统认可的用户服务机制内，或者直接采用局域网旁路由方案——后者完全不需要掌机本身创建虚拟网卡，也更有利于控制待机与续航功耗。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果只想在家里用Steam Deck，有没有完全不折腾掌机系统的最简做法？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">有。在家中已配置好的软路由或旁路由上直接维护一份包含Steam CDN直连规则的分流配置，让Steam Deck连接同一个Wi-Fi或单独划出的游戏SSID即可。这样掌机端保持百分之百原厂纯净状态，既不占内存续航，也不用担心系统升级引发脚本兼容问题。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>局域网传游戏功能（Local Network Game Transfers）会不会被代理误伤？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要分流规则中正确保留了内网保留网段（如192.168.0.0/16、10.0.0.0/8）直连且未阻止局域网发现广播，本地PC到Steam Deck之间的局域网游戏拷贝就会直接走家里Wi-Fi传输。若发现拷贝失败，先在代理设置里核对绕过局域网选项是否开启。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>平时在掌机上手动编辑YAML分流规则太麻烦，有什么更安全的管理方式？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">强烈建议把规则配置和维护动作放到电脑端完成，再通过局域网网页控制面板、SFTP或者自建私有化订阅转换工具同步给掌机。千万不要把包含自己节点信息与密码的原始订阅链接随意丢给来源不明的公共在线转换网站，以免造成订阅凭据泄露。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/nas-synology-fnos-docker-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">群晖与飞牛NAS环境变量代理设置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">与SteamOS类似，NAS场景同样强调精确限定走代理范围、避免大流量内网业务误绕路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/dual-wan-home-network-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">双宽带家庭网络防断线与出口固定指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果家庭网络接有双宽带，固定出口策略能减少掌机浏览商店或后台服务切换时的会话中断。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/hiddify-cross-platform-quickstart" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Hiddify全平台轻量上手指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想在桌面模式先用轻量化跨平台客户端快速上手验证时，可参考这份配置说明。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜多平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比Steam Deck之外的其他常用平台客户端形态与选择建议。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subconverter-self-hosted-subscription-security-guide-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Subconverter 私有化部署与订阅安全指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">把Steam CDN置顶直连规则固化进私有化模板时，务必做好订阅链接安全防护。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">零基础读者先熟悉订阅导入与基础规则概念，再回来看掌机双模式部署会更轻松。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑与高频报错自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查规则不生效、日志报错与套餐流量异常消耗的高频问答速查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/chromeos-chromebook-proxy-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Chromebook三层网络栈代理配置指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">同样属于特殊封闭/分层系统，对比ChromeOS与SteamOS的代理边界有助于触类旁通。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/multiple-browsers-isolated-profiles" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">工作与生活浏览器分开走代理：多Profile端口隔离与Cookie防串号</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

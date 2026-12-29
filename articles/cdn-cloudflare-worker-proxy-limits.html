@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CDN中转与Anycast回源边界：免费节点为何高峰慢</title>
+  <meta name="description" content="客观拆解公共CDN边缘路由、Anycast就近接入与跨洋回源的三段链路，解释共享带宽调度、免费套餐降级与晚高峰拥堵的物理限制，帮用户理性看待免费节点。" />
+  <meta name="keywords" content="Cloudflare边缘路由限制" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/cdn-cloudflare-worker-proxy-limits" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="CDN中转与Anycast回源边界：免费节点为何高峰慢" />
+  <meta property="og:description" content="客观拆解公共CDN边缘路由、Anycast就近接入与跨洋回源的三段链路，解释共享带宽调度、免费套餐降级与晚高峰拥堵的物理限制，帮用户理性看待免费节点。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/cdn-cloudflare-worker-proxy-limits" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CDN中转与Anycast回源边界：免费节点为何高峰慢" />
+  <meta name="twitter:description" content="客观拆解公共CDN边缘路由、Anycast就近接入与跨洋回源的三段链路，解释共享带宽调度、免费套餐降级与晚高峰拥堵的物理限制，帮用户理性看待免费节点。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/cdn-cloudflare-worker-proxy-limits#article",
+      "headline": "基于CDN中转与Anycast回源的技术边界：为什么免费节点高峰慢",
+      "description": "客观拆解公共CDN边缘路由、Anycast就近接入与跨洋回源的三段链路，解释共享带宽调度、免费套餐降级与晚高峰拥堵的物理限制，帮用户理性看待免费节点。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/cdn-cloudflare-worker-proxy-limits",
+      "keywords": "Cloudflare边缘路由限制",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/cdn-cloudflare-worker-proxy-limits#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "基于CDN中转与Anycast回源的技术边界：为什么免费节点高峰慢",
+          "item": "https://jichangbianli.org/articles/cdn-cloudflare-worker-proxy-limits"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/cdn-cloudflare-worker-proxy-limits#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么很多人在白天测试公共CDN中转节点速度很快，一到晚上就不行？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "白天国际出口和公共边缘节点的闲置容量充足，BGP路由通常能将流量就近送入负荷较轻的机房，排队延迟低、丢包少，所以测速表现不错。到了晚高峰，海量家庭宽带流量同时涌向出口，不仅入口排队膨胀、共享带宽被挤占，Anycast调度还可能把免费流量泄洪到更远的区域节点，多重延迟与丢包叠加导致速度断崖下跌。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "所谓优选CDN IP到底是在优化哪一段链路？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "优选IP本质上是在手动替BGP挑一个当前时刻第1段（本地宽带到公共边缘机房）丢包更少、延迟更低的Anycast接入地址。它确实可能短时间内改善接入体验，但无法改变第2段平台内部对免费流量的优先级策略，也无法消除第3段跨洋回源的物理延迟。更麻烦的是，运营商和CDN路由会动态变化，昨天好用的IP今天可能就失效。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Anycast不是号称就近接入吗，为什么国内连公共CDN有时会绕去欧美？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "网络路由中的近是由BGP商业结算关系和互联带宽策略决定的，而不是拿尺子在地图上量直线距离。由于亚洲近邻边缘节点的优质直连带宽成本高昂、容量有限，很多免费流量会被运营商或CDN主动引导至带宽更充裕但地理距离更远的欧美对等点。这样虽然避免了近端彻底塞死，却牺牲了基础往返延迟。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用公共CDN做中转能享受到它的缓存加速红利吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "几乎完全不能。CDN真正加速普通网站的秘密是缓存静态网页、图片和脚本，让边缘节点直接响应后续访客。而加密代理隧道转发的是私有、动态、每次内容都不同的实时会话流量，缓存命中率为零。它不仅省不了跨洋回源，反而增加了边缘节点解析请求、终止TLS再重新建连的额外开销。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用免费Worker或边缘脚本中转最容易碰到哪些限制？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "首先是配额硬上限，平台通常对每日请求次数、同时并发数和单次请求CPU执行耗时设有免费天花板，日常刷网页或拉取多资源页面很快就会触顶；其次是长连接约束，持续传输大文件或长时间空闲的会话容易被边缘容器回收断开；最后还有服务条款风险，违规把免费计算资源当作通用代理池可能触发账户限制。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "CDN付费企业版和免费版在路由上有本质区别吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "有明显区别。商业付费方案尤其是企业定制层级，往往可以享受更优的BGP路由优先级、专用或更高权重的边缘网络通道、更高的连接配额以及明确的SLA服务保障；部分高级方案甚至提供专门的骨干网智能回源优化。免费层则主要共享基础资源池，在拥塞时段会最先受到限速或远端调度泄洪的影响。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么经由CDN中转后，源站VPS明明CPU很闲却感觉网页还是慢？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为瓶颈根本不在源站算力，而在网络传输的往返时间与拥塞窗口。每次打开包含数十个资源元素的现代网页，若请求都要穿过拥塞的第1段入口、低优先级的第2段转发与远距离的第3段回源，光等待握手、首包往返和丢包重传就能耗去几秒钟。此时即便源站处理器利用率只有百分之几，用户端依然感觉响应迟钝。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "免费CDN中转适合用来玩外服联机游戏吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "非常不适合。外服游戏对延迟抖动、丢包率和连接稳定性极其敏感，而公共CDN中转主要面向HTTP/HTTPS网页分发设计，既存在Anycast动态绕路带来的高基础延迟，也缺乏面向实时游戏UDP小包的高优先级队列保障。想评估游戏线路是否合格，应当关注连续丢包率、固定路由和晚高峰抖动表现。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么快速分辨慢是源于CDN边缘限流，还是源于目标源站故障？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以从日志状态码和直连对照两方面判断。如果客户端或边缘平台返回429、1027等配额或频率限制提示，多半触及了边缘层上限；若出现522、524等回源超时码，则说明边缘已经收到请求但迟迟连不上或等不到源站响应；若绕过CDN直接测试源站同样丢包卡顿，那么根因就在源站机房网络或跨境直连链路。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果只是个人学习研究，合理看待公共CDN中转应该坚持什么原则？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "坚持合规、轻量和预期管理三个原则。只把它用于理解Anycast调度、TLS回源与边缘计算模型等技术实验，不压入主力高带宽流量、不滥用免费配额；同时做好心理预期，明白它天然不适合承担低延迟高频任务。需要长期稳定访问时，应当转向路由透明、带宽规划清晰的正规方案，减少无意义的折腾时间。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">CDN中转边界</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">基于CDN中转与Anycast回源的技术边界：为什么免费节点高峰慢</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">不少人尝试用公共CDN边缘节点或免费Worker搭建低成本中转，白天测速偶尔能跑出亮眼数字，可一到晚高峰便延迟飙升、连接频断。这并非配置手艺欠佳，而是Anycast边缘路由与跨洋回源架构本身存在难以跨越的技术边界。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>不少人尝试用公共CDN边缘节点或免费Worker搭建低成本中转，白天测速偶尔能跑出亮眼数字，可一到晚高峰便延迟飙升、连接频断。这并非配置手艺欠佳，而是Anycast边缘路由与跨洋回源架构本身存在难以跨越的技术边界。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">Anycast到底是什么：就近接入并不等于就近到达目标</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">从浏览器到源站的三段旅程：边缘节点、骨干网与跨洋回源</h2>
+        <div class="space-y-3">
+
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">CDN之所以能加速普通网站，核心靠的是把热门静态资源缓存在边缘就近吐出。而加密代理转发的属于实时私有会话，边缘节点缓存命中率恒等于零，它只能充当一个没有优先级的二传手，反而多了一次协议解析和转发开销。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">公共免费CDN中转的三道天花板：共享出口、路由策略与配额边界</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">公共CDN边缘中转、普通直连VPS与商业中转/专线架构边界对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">公共免费CDN/边缘中转</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">普通直连海外VPS</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">商业多线中转/优化线路</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">入口路由可控性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，完全由BGP与平台Anycast动态决定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，固定单机房IP，受去回程路由制约</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较高，通常配有国内入口调度与多线优化</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">带宽独占与隔离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全局海量用户共享，邻里噪声干扰极强</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单机虚拟端口共享宿主母机与机房出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按套餐与集群容量规划，高峰期控噪更稳</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">动态转发与长连接</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受请求配额、CPU时间与长连接时长约束</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无边缘函数限制，取决于VPS自身协议栈</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">专为持续转发设计，无短函数配额断流问题</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">典型晚高峰表现</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">波动剧烈，常见绕路、限速与随机超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视机房线路而定，普通廉价国际线易丢包</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">相对平滑，延迟抖动与丢包率更易预期</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主要适用定位</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">静态站点分发、应急备用、技术原理实验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">轻量自建、学习运维、特定直连优质地区</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常高频办公、稳定流媒体与多端长期使用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">晚高峰掉速与高延迟的叠加效应：为什么白天凑合晚上崩盘</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">免费CDN中转场景下的典型瓶颈因素、触发机制与可感知影响</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">瓶颈因素</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">底层触发机制</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要影响阶段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">用户侧可感知症状</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Anycast远端绕路</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内出口拥塞或BGP低成本策略引导至远洋POP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第1段接入</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基础延迟骤增，首包响应明显拖沓</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">边缘共享池过载</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同节点大量动态转发与突发流量争抢出口队列</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第1至第2段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">下载速度骤降，曲线锯齿状剧烈起伏</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">非缓存回源损耗</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理流量无法命中缓存，每次必经源站往返</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第2至第3段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">小文件与API并发请求整体变慢</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">边缘计算配额触顶</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">超出免费请求数、并发数或单次CPU耗时上限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第2段边缘层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">连接突发断开，日志出现429或5xx报错</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP双重重传放大</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">外层CDN传输与内层应用连接各自维护重传</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全链路叠加</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网页加载到一半停滞，需手动刷新恢复</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">什么时候适合借助CDN边缘能力，什么时候必须回归直连或专线</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>仅适合低频应急与技术验证：用于理解WebSocket回源、TLS终止与Anycast路由机制，而非承担主力流量。</li><li>切忌迷信单次白日测速：衡量一条链路是否靠谱，必须观察晚高峰的连续延迟抖动、重传表现与长时间连接存活率。</li><li>避免无意义的套娃中转：在本来已经绕路的公共CDN后面再叠加一层廉价落地机，只会把三段损耗拉长成五段。</li><li>按实际需求分层选型：轻度文本查阅和静态资源可容忍偶尔抖动；高频办公、实时语音与低延迟场景应优先选择直连优质路由或合规优化线路。</li></ul>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/http3-quic-head-of-line-blocking" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">HTTP/3与QUIC弱网提速机制</a>、<a href="/articles/sniffer-domain-sniffing-in-proxy" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">代理客户端流量嗅探Sniffer原理</a>、<a href="/articles/reading-client-core-logs-guide" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">3分钟读懂客户端核心日志关键错误词</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱的晚高峰评估方法</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么很多人在白天测试公共CDN中转节点速度很快，一到晚上就不行？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">白天国际出口和公共边缘节点的闲置容量充足，BGP路由通常能将流量就近送入负荷较轻的机房，排队延迟低、丢包少，所以测速表现不错。到了晚高峰，海量家庭宽带流量同时涌向出口，不仅入口排队膨胀、共享带宽被挤占，Anycast调度还可能把免费流量泄洪到更远的区域节点，多重延迟与丢包叠加导致速度断崖下跌。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>所谓优选CDN IP到底是在优化哪一段链路？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">优选IP本质上是在手动替BGP挑一个当前时刻第1段（本地宽带到公共边缘机房）丢包更少、延迟更低的Anycast接入地址。它确实可能短时间内改善接入体验，但无法改变第2段平台内部对免费流量的优先级策略，也无法消除第3段跨洋回源的物理延迟。更麻烦的是，运营商和CDN路由会动态变化，昨天好用的IP今天可能就失效。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Anycast不是号称就近接入吗，为什么国内连公共CDN有时会绕去欧美？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">网络路由中的近是由BGP商业结算关系和互联带宽策略决定的，而不是拿尺子在地图上量直线距离。由于亚洲近邻边缘节点的优质直连带宽成本高昂、容量有限，很多免费流量会被运营商或CDN主动引导至带宽更充裕但地理距离更远的欧美对等点。这样虽然避免了近端彻底塞死，却牺牲了基础往返延迟。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用公共CDN做中转能享受到它的缓存加速红利吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">几乎完全不能。CDN真正加速普通网站的秘密是缓存静态网页、图片和脚本，让边缘节点直接响应后续访客。而加密代理隧道转发的是私有、动态、每次内容都不同的实时会话流量，缓存命中率为零。它不仅省不了跨洋回源，反而增加了边缘节点解析请求、终止TLS再重新建连的额外开销。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用免费Worker或边缘脚本中转最容易碰到哪些限制？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">首先是配额硬上限，平台通常对每日请求次数、同时并发数和单次请求CPU执行耗时设有免费天花板，日常刷网页或拉取多资源页面很快就会触顶；其次是长连接约束，持续传输大文件或长时间空闲的会话容易被边缘容器回收断开；最后还有服务条款风险，违规把免费计算资源当作通用代理池可能触发账户限制。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>CDN付费企业版和免费版在路由上有本质区别吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">有明显区别。商业付费方案尤其是企业定制层级，往往可以享受更优的BGP路由优先级、专用或更高权重的边缘网络通道、更高的连接配额以及明确的SLA服务保障；部分高级方案甚至提供专门的骨干网智能回源优化。免费层则主要共享基础资源池，在拥塞时段会最先受到限速或远端调度泄洪的影响。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么经由CDN中转后，源站VPS明明CPU很闲却感觉网页还是慢？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为瓶颈根本不在源站算力，而在网络传输的往返时间与拥塞窗口。每次打开包含数十个资源元素的现代网页，若请求都要穿过拥塞的第1段入口、低优先级的第2段转发与远距离的第3段回源，光等待握手、首包往返和丢包重传就能耗去几秒钟。此时即便源站处理器利用率只有百分之几，用户端依然感觉响应迟钝。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>免费CDN中转适合用来玩外服联机游戏吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">非常不适合。外服游戏对延迟抖动、丢包率和连接稳定性极其敏感，而公共CDN中转主要面向HTTP/HTTPS网页分发设计，既存在Anycast动态绕路带来的高基础延迟，也缺乏面向实时游戏UDP小包的高优先级队列保障。想评估游戏线路是否合格，应当关注连续丢包率、固定路由和晚高峰抖动表现。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么快速分辨慢是源于CDN边缘限流，还是源于目标源站故障？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">可以从日志状态码和直连对照两方面判断。如果客户端或边缘平台返回429、1027等配额或频率限制提示，多半触及了边缘层上限；若出现522、524等回源超时码，则说明边缘已经收到请求但迟迟连不上或等不到源站响应；若绕过CDN直接测试源站同样丢包卡顿，那么根因就在源站机房网络或跨境直连链路。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果只是个人学习研究，合理看待公共CDN中转应该坚持什么原则？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">坚持合规、轻量和预期管理三个原则。只把它用于理解Anycast调度、TLS回源与边缘计算模型等技术实验，不压入主力高带宽流量、不滥用免费配额；同时做好心理预期，明白它天然不适合承担低延迟高频任务。需要长期稳定访问时，应当转向路由透明、带宽规划清晰的正规方案，减少无意义的折腾时间。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/http3-quic-head-of-line-blocking" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">HTTP/3与QUIC弱网提速机制</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解公共CDN普遍支持的HTTP/3/QUIC在弱网丢包场景下为何能缓解部分卡顿但不能突破带宽上限。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/sniffer-domain-sniffing-in-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">代理客户端流量嗅探Sniffer原理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理解经由CDN或IP直连转发时，客户端如何靠流量嗅探还原域名以正确命中分流规则。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/reading-client-core-logs-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">3分钟读懂客户端核心日志关键错误词</a>
+            <span class="text-xs text-[#6B6560] block mt-1">当CDN中转出现超时或上游报错时，借助日志关键词快速判断瓶颈所在层级。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱的晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">学习用晚高峰抖动与持续连接测试替代白日单次跑分，理性评估任何中转方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比外服游戏对低抖动UDP路由的硬要求，理解为何CDN中转不适合联机场景。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">返回专栏继续阅读更多协议原理与链路排查笔记。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若是刚接触客户端配置的新手，可先从基础导入与上手教程建立整体认知。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ipv6-dual-stack-happy-eyeballs" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">双栈网络Happy Eyeballs机制科普</a>
+            <span class="text-xs text-[#6B6560] block mt-1">叠加双栈环境排查时，了解IPv6路径绕路如何进一步放大Anycast回源的建连耗时。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

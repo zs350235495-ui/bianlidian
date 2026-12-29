@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>安卓锁屏断代理排查：电池白名单与后台保活指南</title>
+  <meta name="description" content="汇总小米澎湃OS、华为HarmonyOS、OPPO ColorOS、vivo OriginOS、三星One UI及原生安卓的后台保活与电池白名单入口，区分系统杀进程与网络休眠断连。" />
+  <meta name="keywords" content="安卓后台自动断连, 安卓锁屏断代理, 电池优化白名单, 多任务锁定保活, 始终开启的VPN, 国产ROM后台回收" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/android-background-kill-fixes" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="安卓锁屏断代理排查：电池白名单与后台保活指南" />
+  <meta property="og:description" content="汇总小米澎湃OS、华为HarmonyOS、OPPO ColorOS、vivo OriginOS、三星One UI及原生安卓的后台保活与电池白名单入口，区分系统杀进程与网络休眠断连。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/android-background-kill-fixes" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="安卓锁屏断代理排查：电池白名单与后台保活指南" />
+  <meta name="twitter:description" content="汇总小米澎湃OS、华为HarmonyOS、OPPO ColorOS、vivo OriginOS、三星One UI及原生安卓的后台保活与电池白名单入口，区分系统杀进程与网络休眠断连。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/android-background-kill-fixes#article",
+      "headline": "安卓手机锁屏几分钟就断代理：电池优化白名单与多任务锁定排查",
+      "description": "汇总小米澎湃OS、华为HarmonyOS、OPPO ColorOS、vivo OriginOS、三星One UI及原生安卓的后台保活与电池白名单入口，区分系统杀进程与网络休眠断连。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/android-background-kill-fixes",
+      "keywords": "安卓后台自动断连, 安卓锁屏断代理, 电池优化白名单, 多任务锁定保活, 始终开启的VPN, 国产ROM后台回收",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/android-background-kill-fixes#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "安卓手机锁屏几分钟就断代理：电池优化白名单与多任务锁定排查",
+          "item": "https://jichangbianli.org/articles/android-background-kill-fixes"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/android-background-kill-fixes#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "我已经把代理软件在多任务界面加了小锁，为什么息屏十几分钟还是断连了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "多任务加锁在多数国产 ROM 里只防手动“一键清理”划掉卡片，并不能豁免省电冻结或低内存回收。必须同时把电池策略设为“无限制”（或允许后台高耗电）、打开自启动并保留常驻通知。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "“始终开启的 VPN”到底该不该开？下面“屏蔽未通过 VPN 的连接”要不要勾选？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "建议打开“始终开启的 VPN”，便于重启或被系统回收后优先自动拉起隧道。下面的“屏蔽未通过 VPN 的连接”一般不建议勾选，否则一旦节点故障、订阅过期或临时想断开处理国内事务，整部手机就会彻底失去网络。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "状态栏小钥匙明明一直都在，可每次锁屏解锁后前十几秒都刷不出网页怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是典型的隧道假死而非杀进程：息屏休眠或基站切换后，旧连接已超时断开，解锁瞬间还未完成重连。排查时检查自动重连开关、关掉高频切线，并核实节点晚高峰是否严重丢包。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把代理软件设成“无限制耗电”并挂在后台，手机会明显费电发热吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "正常情况下不会明显费电发热。只要精简掉冗余规则、拉长或关闭高频 URL-Test 自动测速，并通过按应用分流排除国内视频、网盘与购物等高吞吐 App，代理客户端一整晚待机多出来的耗电通常非常克制。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么一打开大型手游或者拍 4K 视频，切回桌面代理小钥匙就消失了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "游戏与相机瞬间申请大量内存，触发内核低内存回收（LMK）结束了后台高占用进程。开游戏前清理无用后台，并在客户端里精简庞大规则集与地理数据库、关掉详细调试日志来降内存。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "屏蔽了代理客户端的通知栏提示后，为什么断连变得比以前更频繁了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "安卓要求持续转发的服务必须挂载可见前台通知以保权重；彻底屏蔽通知会让进程降级为普通后台并极易被冻结。嫌碍眼可以把通知设成静音或折叠显示，但千万不要直接彻底关闭该应用的通知权限。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么国产手机每次升级完大版本系统后，本来很稳的保活又开始频繁掉线？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "跨代升级常伴随系统管家重构电源白名单结构或静默重置电池优化策略。升完大版本后花一分钟重新复查一遍“无限制”“自启动/关联启动”“睡眠待机白名单”和“多任务卡片加锁”，通常就能恢复先前的稳态。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "按应用分流（分应用代理）对防止断连和省电有什么帮助？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "把微信、国内视频与网盘排除在代理隧道外后，只有少数跨境应用经过 VPN 转发，能明显降低后台 CPU 负载与手机发热，减少被省电策略冻结的概率，也避免国内常用应用弹出异地风控验证。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "三星 One UI 除了改“不受限制”，还有哪些容易漏掉的隐藏保活开关？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最容易漏掉“设备维护 → 电池 → 后台使用限制 → 从不自动休眠的应用”，以及“自适应电池”和“省电模式”叠加的后台限制。同时别忘了在最近任务界面点应用图标选择“保持打开”，双重兜底更稳妥。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怀疑是系统杀进程还是节点不稳定，有没有最省事的对照排查办法？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在稳定 Wi-Fi 下连接后息屏十分钟看小钥匙还在不在：掉了就先治保活与内存占用；小钥匙稳稳在却没网，就换同地区节点或对比移动网络，并看实时日志分辨是超时、握手失败还是 TLS 被中断。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">安卓保活排查</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">安卓手机锁屏几分钟就断代理：电池优化白名单与多任务锁定排查</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">明明刚连上代理息屏放兜里，过五分钟掏出来钥匙图标还在或干脆没了，通知和聊天软件全都收不到消息。这类断连十有八九不是节点突然挂掉，而是安卓定制系统的后台省电和内存回收动了手。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>想让代理客户端在锁屏后稳定在线，必须同时过三道关：允许后台无限制耗电、开启自启动/关联启动、在多任务界面加锁并常驻前台通知。</li>
+          <li>不同国产 ROM 的电池策略藏得极深，只改“通用电池优化”远远不够，往往还要额外关闭“智能后台冻结”“睡眠待机优化”或“暂停未使用的应用”。</li>
+          <li>务必区分“进程被杀掉（状态栏钥匙消失）”和“进程还在但隧道休眠断流（钥匙还在却转圈）”：前者查电源和内存，后者查节点心跳与切网重连。</li>
+          <li>盲目塞进上万条冗余规则和超大地理数据库会暴涨客户端常驻内存，反而更容易成为系统低内存回收（LMK）优先清理的对象。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">一、锁屏断连不一定是节点波动：识别安卓系统的四类后台回收机制</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">解锁手机的第一眼先看顶部状态栏：如果原本的 VPN 小钥匙图标直接消失了，或者下拉通知栏里代理软件的常驻通知没了，点开 App 还需要冷启动重新加载列表——那几乎百分之百是被系统回收了；如果小钥匙稳稳还在，只是网页打不开需要手动点断开重连，则应重点排查网络切换休眠、IPv6 变更或节点本身抖动。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">二、通用核心设置：始终开启的VPN、通知常驻与免电池优化白名单</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>开启“无限制”电池策略：长按代理软件图标 → 应用信息 → 耗电管理/电池 → 从默认的“智能控制”或“优化”改为“无限制（不受限制）”。</li><li>保留前台常驻通知权限：进入应用通知设置，确保代理软件的服务通知处于开启状态且不要设为静默折叠。安卓机制要求前台服务（Foreground Service）必须挂出可见通知，一旦被用户手动彻底屏蔽通知，服务权重会暴跌并随时被回收。</li><li>打开“始终开启的 VPN”：在系统设置里搜索“VPN”，点进你所用代理客户端右侧的齿轮图标，打开“始终开启的 VPN”。注意下方“屏蔽未通过 VPN 的连接”开关要慎开，除非你确实需要全局阻断直连，否则万一 VPN 重连瞬间失败会导致整机彻底断网。</li><li>关闭“暂停未使用的应用活动”：在应用信息页面确认权限回收开关已关闭，同时在“移动数据与 Wi-Fi”里打开“后台数据”及“不受数据流量节省程序限制”。</li></ol>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">安卓锁屏断代理四类根因的典型现象、诊断特征与处理顺序</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">断连根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">解锁瞬间状态栏特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">再次打开App表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">高频触发时机</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先排查抓手</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统省电冻结/杀进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">VPN 小钥匙直接消失</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需冷启动重载配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">息屏 3–15 分钟或夜间</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无限制电池策略 + 自启动 + 睡眠白名单</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多任务误清或管家清理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">小钥匙与常驻通知同步消失</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">回到未连接初始状态</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">点了一键清理内存后</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多任务卡片加锁 + 关闭管家自动加速</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低内存回收（LMK）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">小钥匙消失，但平时锁屏不掉</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切出游戏/相机后需重启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">重度使用其他高内存 App 时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精简臃肿规则集与 Geo 库、关闭冗余日志</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切网/Doze 隧道假死</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">小钥匙仍在但完全没网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">显示已连接，手动重启即恢复</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Wi-Fi/5G 切换或久置唤醒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启始终开启VPN、排查 IPv6 与节点心跳</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端高频测速/报错崩溃</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">小钥匙偶发闪烁或消失</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">提示内核异常退出或超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点大面积丢包或规则语法冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拉长测速间隔、核对订阅格式与版本更新</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">三、主流定制系统后台保活入口速查与隐藏耗电策略差异</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>多任务卡片加锁≠彻底免死：加锁通常只防止你点“一键清理垃圾”时误关 App，并不能阻止深度耗电冻结或极端低内存下的内核回收，必须配合无限制电池策略使用。</li><li>分屏/小窗或双开环境留意：尽量不要把代理客户端放进系统“应用分身”或工作空间里运行，跨空间 VPN 接口权限往往更加受限，极易息屏即断。</li><li>系统大版本升级后复查一次：每次升完大版本（如跨代 OS 更新），记得点进应用信息重新看一眼“无限制”和“自启动”有没有被重置。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">四、低内存回收（LMK）与长连接心跳超时：分清被杀进程还是被断隧道</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>观察内存占用：在代理客户端里把不必要的海量广告拦截库、超大冷门规则集剔除，关闭无用的高频测速和详细调试日志写入，常驻内存往往能立降一半。</li><li>留意订阅自动更新频率：过于频繁拉取订阅不仅容易触发服务端限流，还会导致内核反复重载配置引发瞬断，合理间隔可参考订阅更新间隔最佳实践。</li><li>切网卡顿验证：从 Wi-Fi 走到 5G 若总要卡十几秒，先关掉省电相关“Wi-Fi 与移动数据智能切换”，再在客户端设置里确认已启用网络变化自动重载/快速重连选项。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">主流安卓定制系统后台保活、电池白名单与多任务锁定入口速查表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">系统与品牌</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">电池优化白名单路径</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">自启动/关联启动入口</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">多任务加锁与隐藏限制项</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">小米 澎湃OS / MIUI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用信息 → 省电策略 → 无限制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用管理 → 自启动管理 → 开启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">后台长按卡片点锁；关闭“智能后台冻结”与过度省电</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">华为 HarmonyOS / EMUI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用启动管理 → 关闭自动管理并全开三项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">同路径手动勾选“允许自启动/后台活动”</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">任务界面下拉卡片出现锁；电池内关注“休眠时始终保持网络连接”</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">OPPO ColorOS / 一加</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用信息 → 耗电管理 → 允许完全后台行为</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用信息 → 自启动 → 开启（及关联启动）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">任务界面右上三点“锁定”；留意“睡眠待机优化”避免夜间断网</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">vivo OriginOS / iQOO</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用信息 → 耗电管理 → 允许后台高耗电</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">权限管理 → 自启动 / 关联启动 → 开启</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">任务界面下拉或点菜单锁定；关闭过度省电与后台冻结</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">三星 One UI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用信息 → 电池 → 不受限制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设备维护 → 电池 → 后台使用限制 → 从不休眠</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">任务界面点 App 图标选择“保持打开”；关闭自适应电池中的误限制</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生 Pixel / 类原生 Android</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">应用信息 → 应用电池用量 → 不受限制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常无需单独开关，重点开启“始终开启的 VPN”</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">确保常驻通知未屏蔽，关闭系统省电模式与“暂停未使用的应用”</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">五、保活与续航的平衡点：何时该精简订阅规则和后台常驻插件</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>把延迟自动测速（URL-Test）间隔从激进的几十秒拉长到数分钟甚至改为手动选择，避免锁屏期间反复唤醒射频芯片发包。</li><li>只在明确需要分流时开启全局日志，平时设为 warning 或 silent，减少频繁磁盘 I/O 唤醒 CPU。</li><li>检查客户端自带的“按应用分流（绕过/仅代理列表）”：把国产高频推流、网盘、视频、短视频软件和国内银行支付 App 排除在 VPN 隧道之外，既降低转发耗电与发热，又能明显减轻风控误报。</li><li>定期在“测速冰箱”中复核常用节点的晚高峰丢包与抖动情况；如果确实是因为线路频繁波动导致应用反复重连费电，换用更平稳的链路（也可参考 2026 深度横评中的基础选型指标）比死磕保活开关更有用。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/ios-vpn-disconnect-sleep-issue" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iPhone 息屏重连与按需连接排查</a>、<a href="/articles/captcha-frequent-google-cloudflare" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Google 与 Cloudflare 验证码频繁弹出排查</a>、<a href="/articles/subscription-auto-update-best-practice" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅更新间隔最佳实践</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见避坑问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我已经把代理软件在多任务界面加了小锁，为什么息屏十几分钟还是断连了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">多任务加锁在多数国产 ROM 里只防手动“一键清理”划掉卡片，并不能豁免省电冻结或低内存回收。必须同时把电池策略设为“无限制”（或允许后台高耗电）、打开自启动并保留常驻通知。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>“始终开启的 VPN”到底该不该开？下面“屏蔽未通过 VPN 的连接”要不要勾选？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">建议打开“始终开启的 VPN”，便于重启或被系统回收后优先自动拉起隧道。下面的“屏蔽未通过 VPN 的连接”一般不建议勾选，否则一旦节点故障、订阅过期或临时想断开处理国内事务，整部手机就会彻底失去网络。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>状态栏小钥匙明明一直都在，可每次锁屏解锁后前十几秒都刷不出网页怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是典型的隧道假死而非杀进程：息屏休眠或基站切换后，旧连接已超时断开，解锁瞬间还未完成重连。排查时检查自动重连开关、关掉高频切线，并核实节点晚高峰是否严重丢包。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把代理软件设成“无限制耗电”并挂在后台，手机会明显费电发热吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">正常情况下不会明显费电发热。只要精简掉冗余规则、拉长或关闭高频 URL-Test 自动测速，并通过按应用分流排除国内视频、网盘与购物等高吞吐 App，代理客户端一整晚待机多出来的耗电通常非常克制。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么一打开大型手游或者拍 4K 视频，切回桌面代理小钥匙就消失了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">游戏与相机瞬间申请大量内存，触发内核低内存回收（LMK）结束了后台高占用进程。开游戏前清理无用后台，并在客户端里精简庞大规则集与地理数据库、关掉详细调试日志来降内存。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>屏蔽了代理客户端的通知栏提示后，为什么断连变得比以前更频繁了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">安卓要求持续转发的服务必须挂载可见前台通知以保权重；彻底屏蔽通知会让进程降级为普通后台并极易被冻结。嫌碍眼可以把通知设成静音或折叠显示，但千万不要直接彻底关闭该应用的通知权限。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么国产手机每次升级完大版本系统后，本来很稳的保活又开始频繁掉线？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">跨代升级常伴随系统管家重构电源白名单结构或静默重置电池优化策略。升完大版本后花一分钟重新复查一遍“无限制”“自启动/关联启动”“睡眠待机白名单”和“多任务卡片加锁”，通常就能恢复先前的稳态。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>按应用分流（分应用代理）对防止断连和省电有什么帮助？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">把微信、国内视频与网盘排除在代理隧道外后，只有少数跨境应用经过 VPN 转发，能明显降低后台 CPU 负载与手机发热，减少被省电策略冻结的概率，也避免国内常用应用弹出异地风控验证。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>三星 One UI 除了改“不受限制”，还有哪些容易漏掉的隐藏保活开关？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最容易漏掉“设备维护 → 电池 → 后台使用限制 → 从不自动休眠的应用”，以及“自适应电池”和“省电模式”叠加的后台限制。同时别忘了在最近任务界面点应用图标选择“保持打开”，双重兜底更稳妥。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怀疑是系统杀进程还是节点不稳定，有没有最省事的对照排查办法？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在稳定 Wi-Fi 下连接后息屏十分钟看小钥匙还在不在：掉了就先治保活与内存占用；小钥匙稳稳在却没网，就换同地区节点或对比移动网络，并看实时日志分辨是超时、握手失败还是 TLS 被中断。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ios-vpn-disconnect-sleep-issue" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPhone 息屏重连与按需连接排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照 iOS 端的息屏与切网机制，解决多端用户的移动端重连问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/captcha-frequent-google-cloudflare" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Google 与 Cloudflare 验证码频繁弹出排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查隧道重连或节点信誉波动导致的搜索与站点频繁弹验证码问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-auto-update-best-practice" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅更新间隔最佳实践</a>
+            <span class="text-xs text-[#6B6560] block mt-1">避免过频拉取订阅导致限流与内核频繁重载引发的移动端瞬断。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查询更多高频报错、权限提示与基础安全自检解答。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果排查确认断流源于节点波动，可对照深度横评中的客观线路维度。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱</a>
+            <span class="text-xs text-[#6B6560] block mt-1">使用延迟、抖动与晚高峰评估方法核实节点稳定性。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当</a>
+            <span class="text-xs text-[#6B6560] block mt-1">新设备从零导入订阅、核对权限与完成基础上手配置的参考流程。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ipv6-leak-and-disable-troubleshooting" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">分流与 IPv6 泄露排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查蜂窝网络与 Wi-Fi 切换时引发的双栈 IPv6 旁路泄露与断流。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

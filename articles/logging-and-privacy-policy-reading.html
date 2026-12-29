@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>代理服务隐私政策怎么看：TLS加密能防什么不能防什么</title>
+  <meta name="description" content="理性拆解代理服务隐私政策与无日志声明，划清端到端加密能保护的网页表单正文与无法隐藏的目标域名元数据边界，教你识破含糊免责条款、核查留存周期并理性评估基础运维日志与审计规则。" />
+  <meta name="keywords" content="代理服务隐私政策怎么看, 无日志政策怎么核验, TLS端到端加密边界, SNI与DNS元数据可见性, 代理节点能看到什么" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/logging-and-privacy-policy-reading" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="代理服务隐私政策怎么看：TLS加密能防什么不能防什么" />
+  <meta property="og:description" content="理性拆解代理服务隐私政策与无日志声明，划清端到端加密能保护的网页表单正文与无法隐藏的目标域名元数据边界，教你识破含糊免责条款、核查留存周期并理性评估基础运维日志与审计规则。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/logging-and-privacy-policy-reading" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="代理服务隐私政策怎么看：TLS加密能防什么不能防什么" />
+  <meta name="twitter:description" content="理性拆解代理服务隐私政策与无日志声明，划清端到端加密能保护的网页表单正文与无法隐藏的目标域名元数据边界，教你识破含糊免责条款、核查留存周期并理性评估基础运维日志与审计规则。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/logging-and-privacy-policy-reading#article",
+      "headline": "看懂机场隐私政策与日志说明：TLS端到端加密能保护什么、不能保护什么",
+      "description": "理性拆解代理服务隐私政策与无日志声明，划清端到端加密能保护的网页表单正文与无法隐藏的目标域名元数据边界，教你识破含糊免责条款、核查留存周期并理性评估基础运维日志与审计规则。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/logging-and-privacy-policy-reading",
+      "keywords": "代理服务隐私政策怎么看, 无日志政策怎么核验, TLS端到端加密边界, SNI与DNS元数据可见性, 代理节点能看到什么",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/logging-and-privacy-policy-reading#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "风险识别与防坑手册",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "看懂机场隐私政策与日志说明：TLS端到端加密能保护什么、不能保护什么",
+          "item": "https://jichangbianli.org/articles/logging-and-privacy-policy-reading"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/logging-and-privacy-policy-reading#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "代理服务器真的完全看不到我在网上搜了什么关键词吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要你访问的是证书正常的HTTPS搜索引擎，具体搜索词位于加密后的URL参数与正文里，代理节点只能看到你连接了搜索引擎的域名以及大概收发了多少数据，无法直接解密看到搜索内容。但如果某网站仍停留在HTTP明文状态，关键词就会直接暴露。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "既然有TLS加密，为什么还要在意服务商的隐私政策？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为TLS加密挡不住外层元数据。通过长期积累目标域名、连接时间、高频访问周期与流量体量，依然能够粗略勾勒出一个人的作息规律与兴趣画像；此外隐私政策还直接关系到你的注册邮箱、账单记录、退款信息以及账号注销后的数据如何被处置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "隐私政策里写着“不保留访问日志”，但后台能看到我用了多少GB流量，是不是骗人？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "并不是。统计累计流量只需要给你的账号递增一个字节计数数值，完全不需要保存你访问了哪些具体域名或IP地址。相反，如果一家需要精确计量月流量的服务声称“连任何数字计数都不存”，才违背基本的计费与运维常识。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启了客户端里的“加密DNS（DoH/DoT）”，节点是不是就看不到域名了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "加密DNS主要保护你的域名查询在本地宽带与DNS解析服务器之间不被明文窃听或篡改。但如果流量随后仍通过代理服务器建立标准HTTPS连接，TLS握手阶段默认携带的SNI字段依然可能被出口节点看到，而且节点本身必须依赖目标IP地址才能完成转发。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "审计规则会不会导致我正常查资料或发邮件时被误封？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常规审计多针对垃圾邮件群发端口（例如TCP 25）、恶意扫描、版权P2P下载或已知高危木马域名。日常使用网页版邮箱、查阅技术文档或观看常规视频很少触发误封。为了减少意外，选型前可以先看看服务商说明里是否清楚列出了被限制的协议与端口范围。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果目标网站要求信任一个奇怪的自签证书，还能继续访问吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "千万不要随意点击“继续前往并信任”。自签或异常证书意味着中间链路可能正在进行未授权解密拦截，或者你遭遇了本地代理/安全软件劫持与钓鱼攻击。此时TLS端到端保护已经失效，任何在页面上输入的密码与表单信息都面临明文暴露风险。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "注册代理服务时用日常工作邮箱还是独立邮箱更合适？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "更推荐使用一个专门用于网络与工具订阅的独立邮箱，并配合密码管理器生成唯一随机强密码。这样做的好处是实现风险隔离：哪怕某个服务商将来发生数据库泄露或账号被撞库，也不会顺藤摸瓜波及你的工作通信、云盘文件与金融账户。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么理解条款中提到的“仅在排障时短暂记录连接元数据”？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是比较符合工程实际的写法。当用户提交“某节点始终连不上”的工单时，运维人员可能需要短时检查报错状态码、握手延迟或丢包情况来定位问题。重点在于核查文档是否写明了“仅限故障排查、不长期归档、定期自动清除”这三个约束条件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "国内网银、政务平台和支付软件应该走直连还是走代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "强烈建议保持国内直连。首先这些业务服务器本身在境内，走代理不仅徒增延迟还可能触发异地登录风控锁卡；其次把最敏感的金融与实名政务流量排除在第三方代理路径之外，能够直接遵守“最小暴露面”原则，既更稳定也更安全。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么很多开源客户端也附带隐私说明，它们和节点服务商政策是一回事吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不是一回事。客户端隐私说明描述的是你安装在手机或电脑里的App是否上传崩溃日志、诊断数据或读取本地权限；而节点服务商政策规范的是转发流量那台服务器及账号后台如何处理你的数据。两者是上下游关系，核查时需要分开看。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>风险识别与防坑手册</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">隐私政策与加密边界</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-stone-100 text-stone-800 border-stone-300">
+          <span>风险识别与防坑手册</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">看懂机场隐私政策与日志说明：TLS端到端加密能保护什么、不能保护什么</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">不少服务商在首页醒目写着“绝对零日志”，但打开条款细则又出现“保留必要的连接统计”。要判断一份隐私政策是否坦诚靠谱，先得弄明白TLS端到端加密究竟替你挡住了什么，又留下了什么。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>正规HTTPS连接下，代理节点无法直接解密网页正文、请求路径、Cookie和密码字段，但能看到目标域名与流量规模。</li>
+          <li>任何声称“连一点基础运维数据都不记录”的说法都值得多留心眼，因为计费扣量、防滥用和排障本身就需要有限状态计数。</li>
+          <li>读隐私政策时重点盯住四个硬指标：具体收集字段、数据保留时长、是否对接第三方统计以及注销删除渠道。</li>
+          <li>比背诵厂商口号更重要的是叠加自身卫生习惯：全站HTTPS、最小化敏感提交并定期轮换独立订阅凭据。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">别被“零日志”口号绕晕：先把技术可见性摊开看</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么计费与运维日志不等于偷看浏览记录</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">拆解隐私政策里最常见的五类模糊措辞</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>“我们可能收集必要的诊断与使用数据”：若没有明确列出“必要”究竟指CPU占用、连接成功率还是完整访问目标地址，这类条款等于留了无限解释空间。</li><li>“仅保留合理期限”：不含具体数字（如24小时、7天、30天）的留存承诺几乎没有约束力，合理做法是按业务用途分别标注清理周期。</li><li>“为了改善体验与第三方合作伙伴共享”：需留意是否把用户访问元数据或设备标识发给外部广告分析组件，而非仅仅使用正常的支付网关或发信服务。</li><li>“保留随时更新本政策的权利且不另行通知”：缺乏变更公告机制时，服务条款可能在悄无声息间放宽收集范围。</li><li>“完全不保留任何信息”：若一家服务同时提供工单排查、防多端共享与精确到兆字节的流量账单，却宣称连临时内存计数都不存在，说明其文案更偏向营销包装。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">代理节点与TLS端到端加密的各层数据可见性矩阵</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-stone-100 text-stone-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">数据字段或内容</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">HTTPS站点下节点能否看到</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">HTTP明文站点下能否看到</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">技术原因说明</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网页正文与表单内容</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">受浏览器与目标站之间的TLS端到端加密保护</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完整URL路径与查询词</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">路径参数位于HTTPS加密应用层报文内部</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Cookie与登录凭证</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加密传输中代理仅转发密文，无法解包请求头</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">目标域名（DNS/SNI）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通常能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">建立连接时的DNS解析或TLS ClientHello明文SNI</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">目标服务器IP与端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">转发数据包到远端目的地的路由必需字段</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">连接时间、时长与流量大小</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">能</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点转发与计费统计层面必然可观测的元数据</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">前提是终端未安装来历不明的伪造根证书，且目标网站本身的TLS证书校验正常。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">判断一份日志说明是否靠谱的实用核查法</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>看是否区分“账号业务数据”与“网络转发元数据”，坦率交代各自存在的原因及对应保存位置。</li><li>看是否说明工单排障时的临时采样规则，例如仅在用户主动提交报错后才短时抓取连接状态。</li><li>看退款、注销账号后的数据处理承诺：是否支持用户自行删除账单以外的绑定信息与订阅记录。</li><li>看支付环节是否跳往正规独立收单页面，以及是否避免索取与网络服务完全无关的身份证号或通讯录信息。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">启用DoH/DoT可隐藏本地ISP对DNS的明文窥探，而ECH（Encrypted Client Hello）能进一步加密TLS握手中的SNI域名。不过对于代理出口节点而言，它依然必须知晓目标IP才能完成转发，因此不要把新协议神话成绝对匿名。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">如果政策里明确写了“审计规则”是什么意思</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">高敏感场景不要单靠单一隐私承诺</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">隐私政策常见表述拆解与核查优先级对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-stone-100 text-stone-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">条款常见内容</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">更坦诚靠谱的写法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">需警惕的含糊写法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核查优先级</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">收集数据范围</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">逐项区分注册邮箱、订单、已用流量与短期错误码</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">笼统写“为优化体验收集一切必要信息”</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日志保留期限</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">写明具体天数或周期，过期自动滚动销毁</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅写“根据业务需要保留适当时间”</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">审计与风控规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公开禁止的滥用类别（如垃圾邮件/扫描）与申诉路径</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不说明边界且支持无理由永久扣留余额</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">第三方共享范围</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅列明支付网关、邮件通知等必需受托方</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">允许与未具名分析或营销伙伴共享信息</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">注销与删除权</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">提供工单或面板自助删号与订阅彻底作废方式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">没有任何联系方式、删除说明或条款更新记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">一份条款措辞坦诚透明，往往比单纯在首页贴上大号“零日志”徽章更有参考价值。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">读者自己就能落地的四条日常隐私加固动作</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>开启浏览器“仅使用HTTPS”模式：遇到不支持加密的老旧站点时主动弹出警告，杜绝正文和表单被沿途设备明文读取。</li><li>尽量减少不必要的账号关联：使用独立邮箱注册网络服务，不与核心金融、政务或工作主邮箱混用同一组密码。</li><li>区分国内直连与海外分流规则：把网银、支付、单位内网和国内高频隐私业务保持直连，减少无谓绕经第三方节点。</li><li>定期检查订阅链接与客户端来源：只使用正规官方客户端，避免因软件被篡改或订阅外泄导致真正的明文风险。</li></ul>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/subscription-token-reset-emergency" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅链接意外泄露后的紧急重置与改密清单</a>、<a href="/articles/renewal-price-hike-vs-first-order" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">首月特价与续费原价差异及年度真实支出精算</a>、<a href="/faq" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错、计费争议与安全自检问答</a>。实际部署或排查阶段也可延伸参考 <a href="/top3-airports-2026" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026 机场推荐深度横评与对比</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-stone-500">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>代理服务器真的完全看不到我在网上搜了什么关键词吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要你访问的是证书正常的HTTPS搜索引擎，具体搜索词位于加密后的URL参数与正文里，代理节点只能看到你连接了搜索引擎的域名以及大概收发了多少数据，无法直接解密看到搜索内容。但如果某网站仍停留在HTTP明文状态，关键词就会直接暴露。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>既然有TLS加密，为什么还要在意服务商的隐私政策？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为TLS加密挡不住外层元数据。通过长期积累目标域名、连接时间、高频访问周期与流量体量，依然能够粗略勾勒出一个人的作息规律与兴趣画像；此外隐私政策还直接关系到你的注册邮箱、账单记录、退款信息以及账号注销后的数据如何被处置。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>隐私政策里写着“不保留访问日志”，但后台能看到我用了多少GB流量，是不是骗人？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">并不是。统计累计流量只需要给你的账号递增一个字节计数数值，完全不需要保存你访问了哪些具体域名或IP地址。相反，如果一家需要精确计量月流量的服务声称“连任何数字计数都不存”，才违背基本的计费与运维常识。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启了客户端里的“加密DNS（DoH/DoT）”，节点是不是就看不到域名了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">加密DNS主要保护你的域名查询在本地宽带与DNS解析服务器之间不被明文窃听或篡改。但如果流量随后仍通过代理服务器建立标准HTTPS连接，TLS握手阶段默认携带的SNI字段依然可能被出口节点看到，而且节点本身必须依赖目标IP地址才能完成转发。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>审计规则会不会导致我正常查资料或发邮件时被误封？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">常规审计多针对垃圾邮件群发端口（例如TCP 25）、恶意扫描、版权P2P下载或已知高危木马域名。日常使用网页版邮箱、查阅技术文档或观看常规视频很少触发误封。为了减少意外，选型前可以先看看服务商说明里是否清楚列出了被限制的协议与端口范围。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果目标网站要求信任一个奇怪的自签证书，还能继续访问吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">千万不要随意点击“继续前往并信任”。自签或异常证书意味着中间链路可能正在进行未授权解密拦截，或者你遭遇了本地代理/安全软件劫持与钓鱼攻击。此时TLS端到端保护已经失效，任何在页面上输入的密码与表单信息都面临明文暴露风险。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>注册代理服务时用日常工作邮箱还是独立邮箱更合适？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">更推荐使用一个专门用于网络与工具订阅的独立邮箱，并配合密码管理器生成唯一随机强密码。这样做的好处是实现风险隔离：哪怕某个服务商将来发生数据库泄露或账号被撞库，也不会顺藤摸瓜波及你的工作通信、云盘文件与金融账户。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么理解条款中提到的“仅在排障时短暂记录连接元数据”？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是比较符合工程实际的写法。当用户提交“某节点始终连不上”的工单时，运维人员可能需要短时检查报错状态码、握手延迟或丢包情况来定位问题。重点在于核查文档是否写明了“仅限故障排查、不长期归档、定期自动清除”这三个约束条件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>国内网银、政务平台和支付软件应该走直连还是走代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">强烈建议保持国内直连。首先这些业务服务器本身在境内，走代理不仅徒增延迟还可能触发异地登录风控锁卡；其次把最敏感的金融与实名政务流量排除在第三方代理路径之外，能够直接遵守“最小暴露面”原则，既更稳定也更安全。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么很多开源客户端也附带隐私说明，它们和节点服务商政策是一回事吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不是一回事。客户端隐私说明描述的是你安装在手机或电脑里的App是否上传崩溃日志、诊断数据或读取本地权限；而节点服务商政策规范的是转发流量那台服务器及账号后台如何处理你的数据。两者是上下游关系，核查时需要分开看。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-token-reset-emergency" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅链接意外泄露后的紧急重置与改密清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">相比理论上的日志猜测，订阅凭据本身意外外泄往往更迫切，建议收藏这份应急止损步骤。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/renewal-price-hike-vs-first-order" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">首月特价与续费原价差异及年度真实支出精算</a>
+            <span class="text-xs text-[#6B6560] block mt-1">审阅条款时别只看隐私段，续费价差与退订规则同样决定长期使用是否省心。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错、计费争议与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">汇总了证书异常、审计触发与隐私自检等常见疑问，方便日常对照排查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 机场推荐深度横评与对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要横向比较综合口碑与透明度表现更稳妥的服务时，可结合深度横评参考。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志：协议原理与排查笔记专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">阅读更多关于加密协议边界、网络排障与风险防范的技术解析文章。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/reviews" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">店长严选：15 款主流品牌参数对照与评分</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按清晰的参数维度逐款对比主流品牌的服务说明与历史稳定性记录。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/password-reuse-and-email-isolation" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">注册代理服务时为什么要独立密码和专用邮箱：防撞库与隐私隔离习惯</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/domain-change-and-backup-contact" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">机场官网突然打不开是跑路还是换域名：核验官方公告与防冒充频道方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

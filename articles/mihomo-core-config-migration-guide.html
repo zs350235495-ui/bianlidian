@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>从停更旧版Clash迁移到Mihomo内核：废弃字段变更与配置兼容清单</title>
+  <meta name="description" content="帮助仍在使用停更旧版内核的用户平滑迁入现代Mihomo内核，逐项梳理常见废弃字段报错原因、地理数据库自动更新切换、紧凑二进制规则集改写、域名解析与嗅探协同、虚拟网卡协议栈调整及离线语法预检方法。" />
+  <meta name="keywords" content="Clash迁移Mihomo教程, Mihomo配置兼容清单, Clash报错字段变更, Mihomo mrs规则集, GEO数据库更新配置" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/mihomo-core-config-migration-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="从停更旧版Clash迁移到Mihomo内核：废弃字段变更与配置兼容清单" />
+  <meta property="og:description" content="帮助仍在使用停更旧版内核的用户平滑迁入现代Mihomo内核，逐项梳理常见废弃字段报错原因、地理数据库自动更新切换、紧凑二进制规则集改写、域名解析与嗅探协同、虚拟网卡协议栈调整及离线语法预检方法。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/mihomo-core-config-migration-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="从停更旧版Clash迁移到Mihomo内核：废弃字段变更与配置兼容清单" />
+  <meta name="twitter:description" content="帮助仍在使用停更旧版内核的用户平滑迁入现代Mihomo内核，逐项梳理常见废弃字段报错原因、地理数据库自动更新切换、紧凑二进制规则集改写、域名解析与嗅探协同、虚拟网卡协议栈调整及离线语法预检方法。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/mihomo-core-config-migration-guide#article",
+      "headline": "从停更旧版Clash平滑迁移到Mihomo内核：字段变更与配置兼容清单",
+      "description": "帮助仍在使用停更旧版内核的用户平滑迁入现代Mihomo内核，逐项梳理常见废弃字段报错原因、地理数据库自动更新切换、紧凑二进制规则集改写、域名解析与嗅探协同、虚拟网卡协议栈调整及离线语法预检方法。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/mihomo-core-config-migration-guide",
+      "keywords": "Clash迁移Mihomo教程, Mihomo配置兼容清单, Clash报错字段变更, Mihomo mrs规则集, GEO数据库更新配置",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/mihomo-core-config-migration-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "客户端与订阅入门",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "从停更旧版Clash平滑迁移到Mihomo内核：字段变更与配置兼容清单",
+          "item": "https://jichangbianli.org/articles/mihomo-core-config-migration-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/mihomo-core-config-migration-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "还在正常使用的旧版Clash内核，真的必须花时间迁到Mihomo吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你的旧版目前只跑最简单的常规节点且暂未遇到故障，短期内确实还能维持连接；但从安全和兼容性角度看，停更内核不仅无法修复已知安全漏洞，也无法支持新一代传输协议、.mrs 规则集与新系统权限特性。一旦服务商升级节点协议或操作系统更新底层网络栈，早晚会出现全面断联，提前迁移更从容。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "只用机场订阅链接的普通新手，切换客户端后还需要自己手改YAML字段吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数情况下不需要。正规仍在维护的服务商后台都已经针对Mihomo内核做好了默认模板适配，你只需在Clash Verge Rev等新版客户端里导入原订阅URL并点击刷新，即可直接使用完整的节点、策略组和规则。只有当你自己维护了本地定制YAML或老旧覆盖脚本时，才需要对照兼容清单清理废弃键。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么Mihomo生态都推荐把 `yaml` 规则集换成 `.mrs` 二进制格式？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为传统纯文本YAML规则列表动辄包含数万行域名或IP段，内核启动时不仅要解析文本语法，还要占用大量内存建树；而 .mrs 是专门为Mihomo设计的预编译紧凑二进制格式，体积更小、网络下载省流量、冷启动加载几乎瞬时完成，同时还能在路由器等低内存设备上显著减轻资源压力。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启 `geodata-mode: true` 之后，和旧版的 `Country.mmdb` 冲突吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不冲突，它们可以按你的规则需求切换或并存。启用 geodata-mode: true 后，内核会优先使用 geoip.dat 与 geosite.dat 来支撑更细粒度的 GEOSITE 域名分类（比如精准区分不同流媒体或技术社区），这比只靠IP归属的传统MMDB文件灵活得多；但要注意确保对应的 .dat 文件路径存在且能正常更新。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "迁移时把 `tun.stack` 从 `gvisor` 改成 `mixed` 后有什么实际区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "mixed 是一种取长补短的混合网络栈：TCP流量交给操作系统原生协议栈处理，能获得更高的吞吐量和更低的CPU占用；而UDP流量仍交由兼容性好的 gvisor 栈处理，减少跨系统防火墙与NAT适配问题。如果某台机器出现特殊兼容性异常，再随时退回纯 gvisor 或测试纯 system 栈即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旧配置文件里带有很多机场自定义图标和旧版脚本规则，升级后全报错怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最干净的排查方式是“做减法”：先删掉所有非标准的 cfw-* 与废弃 script: 代码块，只保留核心节点、分组及简洁的匹配规则，先用 mihomo -t 跑通启动。确认基础代理流量完全正常后，再把真正需要的少量个性域名规则逐条迁进客户端的“扩展覆写（Merge/Script）”功能里，方便日后订阅更新不被覆盖。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么打开了 `dns.respect-rules: true` 后，一重启客户端就所有节点都连不上了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这就是典型的DNS“先有鸡还是先有蛋”死循环：开启 respect-rules 后DNS查询也会遵循分流规则，而如果你没有单独配置 proxy-server-nameserver（用来直接解析机场服务器入口域名的基础直连DNS），内核在还没连上代理之前就试图通过规则去解析节点地址，结果全部超时。补上可靠的 proxy-server-nameserver 即可立刻解开死锁。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在路由器或软路由插件里升级Mihomo内核，有什么桌面端不会遇到的额外注意点？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "嵌入式设备最需要注意两件事：一是 闪存剩余空间与内存上限，动辄几十兆的完整GEO数据文件可能会塞满小容量路由器分区，此时应优先选精简版 .mrs 规则集并关闭多余日志；二是 防火墙nftables/iptables转发规则兼容，切勿在远程SSH中盲目替换核心而不保留管理口直连和回滚备份。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么确认我的订阅是不是已经被服务商后台适配成了Mihomo新版格式？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "看两个最直观的信号：一是导入Clash Verge Rev等基于Mihomo的客户端后，节点列表中能正常显示并测通新协议节点（而不报 unsupported proxy type）；二是查阅订阅下载下来的YAML文件，里面是否出现 geodata-mode、sniffer 或新的规则集引用，且启动日志里没有成排的 deprecated 红黄报错。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旧版客户端里设的是 `7890` 端口，迁到新版变成 `7897` 后好多开发工具断了怎么改？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "你有两种同等稳妥的办法：要么去新客户端“设置”里把混合端口改回你习惯的 7890（前提是旧端已彻底卸载不占端口），这样Git、curl、IDE和浏览器插件都不用动；要么统一更新 ~/.zshrc、PowerShell脚本与IDE里的端口变量到 7897。建议全团队或自己多台设备统一记一个端口，长期省事得多。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>客户端与订阅入门</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Mihomo迁移指南</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-sky-50 text-sky-800 border-sky-200">
+          <span>客户端与订阅入门</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">从停更旧版Clash平滑迁移到Mihomo内核：字段变更与配置兼容清单</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">把两三年前保存的老YAML配置直接塞进新版客户端，轻则黄字警告刷屏、规则不生效，重则内核直接启动报错退出。按这份兼容清单逐项体检，半小时就能无痛完成迁移。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>迁移前先备份原配置文件并区分“订阅托管链接”与“手写本地YAML”——前者通常只需更换客户端并刷新，后者才需逐段改写字段。</li>
+          <li>旧版常用的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">script</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">cfw-*</code> 客户端专属扩展已不再兼容，应改用客户端独立的扩展脚本或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">override</code> 覆写机制。</li>
+          <li>Mihomo生态推荐使用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geodata-mode: true</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mrs</code> 二进制规则集，大幅降低内存占用并加快冷启动规则加载。</li>
+          <li>上线前务必在终端执行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mihomo -t -f config.yaml</code> 做语法与字段预检，避免改错一行直接断网。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">先判断你的迁移难度：订阅托管用户 vs 手写YAML玩家</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">很多人一听“内核迁移”就心里发怵，其实并不是每个人都要打开编辑器一行行重写代码。你首先应当分清自己手里拿的是哪类配置：<strong class="font-semibold text-[#2E2A27]">如果你平时只从机场后台复制订阅URL导入</strong>，绝大多数仍在维护的服务商早已同步适配了Mihomo输出格式。这种情况只需卸载旧版停更客户端、换装Clash Verge Rev等现代外壳并重新拉取订阅，基本就算迁移完毕。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">真正会撞上字段报错与规则失灵的，是那些<strong class="font-semibold text-[#2E2A27]">长期手写本地YAML、套用老旧订阅转换模板或依赖旧版Clash Premium专属特性</strong>的用户。由于早期开源内核与闭源Premium分支早已停止演进，现代Mihomo在协议支持、规则格式、DNS策略和TUN参数上都做了系统重构，旧字段直接照搬很容易被内核拒绝加载。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">最常见的五类废弃与易错字段对照梳理</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">导入老配置后，内核通常会在日志窗口标出类似 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">unsupported field</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">invalid type</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">deprecated</code> 的提示。与其盲目删行凑合跑，不如认清下面几类核心变化背后的设计目的：</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>**客户端专属字段（<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">cfw-*</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">clash-for-windows</code>）**：诸如旧版面板里的自定义CSS、快捷键与界面覆写键根本不属于内核配置规范，迁移时应整块剔除，改用新客户端设置页或JavaScript覆写脚本。</li><li><strong class="font-semibold text-[#2E2A27]">老旧 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">script</code> 规则引擎</strong>：旧版Premium内嵌Python风格的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">script:</code> 路由判断块在Mihomo里已被移除或弃用。复杂条件分流现在通常通过 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">rule-providers</code> 规则集配合 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">AND</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">OR</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">NOT</code> 逻辑组合规则直接实现，性能更高也更易读。</li><li><strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dns.enhanced-mode</code> 与分流解析</strong>：早年不少教程喜欢写 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">redir-host</code> 或依赖已废弃的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">experimental.ignore-resolve-fail</code>。在Mihomo下，建议明确迁移到 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fake-ip</code> 模式，并用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">nameserver-policy</code> 为国内域与企业内网精准指定本地解析器。</li><li><strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tun</code> 协议栈名称与选项</strong>：旧版常见的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gvisor</code> 虽然跨平台兼容性尚可，但在高吞吐场景下CPU开销偏高。Mihomo普遍支持 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mixed</code>（TCP走system栈、UDP走gvisor栈）或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">system</code> 栈，兼顾吞吐与稳定性，并可通过 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">auto-detect-interface: true</code> 自动跟随出口网卡。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">旧版 Clash 配置字段向 Mihomo 内核迁移的常见变更对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">旧版常见字段/写法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">在 Mihomo 中的状态</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型报错或异常表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">现代推荐替代写法</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">cfw-*</code> 客户端扩展块</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不支持 / 非内核标准</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">字段忽略或日志警告</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">移至客户端独立设置或覆写脚本</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">script:</code> Python式分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">已弃用移除</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启动时报解析失败</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改用逻辑规则 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">AND/OR/NOT</code> + <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">rule-providers</code></td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">experimental.ignore-resolve-fail</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">已淘汰冗余项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启动警告 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">deprecated</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">删除该项，用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">nameserver-policy</code> 精细分流</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">rule-providers</code> 纯文本 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">yaml</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仍兼容但偏慢耗内存</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加载缓慢、内存占用高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">逐步切换为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">format: mrs</code> 二进制规则集</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">tun.stack: gvisor</code>（老默认值）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可用但吞吐偏保守</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高带宽下载时CPU占用偏高</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">桌面端优先尝试 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mixed</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">system</code> 栈</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">DNS</code> 未配 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy-server-nameserver</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">易导致解析死循环</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点域名全部超时无法建连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">显式指定可靠直连DNS解析节点入口域名</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">具体支持的新协议与字段细节随Mihomo版本持续演进，动手大改前建议先核对当前客户端内嵌的核心版本号。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">GEO数据库与 `mrs` 二进制规则集：给配置文件瘦身提速</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">老旧配置动辄挂载十几份纯文本 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">yaml</code> 规则文件，每次开机都要花费数秒做解析匹配，还会吃掉不少常驻内存。Mihomo引入了紧凑高效的 <strong class="font-semibold text-[#2E2A27]"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.mrs</code>（Mihomo Rule Set）</strong> 二进制规则集格式，同时原生支持自动更新 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.dat</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geosite.dat</code> 数据库。迁移时把高频规则源替换成 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">format: mrs</code>，不仅启动更快，匹配开销也会明显下降。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">下面给出一段精简且符合现代Mihomo规范的配置片段，涵盖GEO自动更新、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sniffer</code> 域名嗅探与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mrs</code> 规则集引用（实际URL请按自己信任的规则仓库填写）：</p>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>geodata-mode: true
+geo-auto-update: true
+geo-update-interval: 24
+
+sniffer:
+  enable: true
+  parse-pure-ip: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+
+tun:
+  enable: false
+  stack: mixed
+  auto-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - any:53
+
+rule-providers:
+  cn_domain:
+    type: http
+    behavior: domain
+    format: mrs
+    url: &quot;https://example.com/rules/cn.mrs&quot;
+    path: ./ruleset/cn.mrs
+    interval: 86400</code></pre>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6"><span class="font-bold text-[#2E2A27] mr-1">GEO 库初次下载失败的坑：</span>新装客户端首次开启 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geodata-mode: true</code> 时，若本机尚未处于联网或代理就绪状态，自动拉取外部 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.dat</code> / <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geosite.dat</code> 可能会超时导致内核启动卡住。建议提前确认客户端安装包是否内置了基础GEO文件，或在网络通畅后再开启定期自动更新。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">DNS与 `sniffer` 协同：为什么迁移后偶尔“浏览器能开、终端报错”</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不少用户在迁移完YAML后遇到诡异症状：Chrome浏览一切正常，但命令行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">curl</code>、Docker或部分原生桌面应用却解析超时或误走海外。这往往不是节点挂了，而是新版内核里 <strong class="font-semibold text-[#2E2A27]">DNS与嗅探机制的默认配合方式</strong> 发生了改变。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果采用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fake-ip</code> 模式，一定要把局域网域名、公司内网后缀、校园认证地址以及 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*.local</code> 写进 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fake-ip-filter</code> 列表中，否则客户端会给内网设备返回一个 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">198.18.x.x</code> 的假地址，导致内网SSH、共享打印机和本地开发服务器瞬间失联。同时，如果你同时开启了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">dns.respect-rules: true</code>，请务必确保已经配置了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy-server-nameserver</code>（专门用来解析代理节点自身域名的上游DNS），避免出现“解析节点域名需要走代理，但连上代理前又得先解析节点域名”的死循环。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Mihomo 迁移后高频启动失败与分流异常排障清单</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-sky-50/90 text-sky-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">现象特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">高概率根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">快速验证手段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">修复动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">刚启动即报 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mapping values not allowed</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">YAML 缩进混用 Tab 或冒号后漏空格</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">运行 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mihomo -t -f config.yaml</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按错误行号统一改为两格空格缩进</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启动卡在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">downloading geoip.dat</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地首次拉取GEO外部库超时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看内核启动日志下载URL</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先预置本地GEO文件或更换可用镜像源</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内网共享或本地开发端口打不开</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fake-ip-filter</code> 缺少内网域后缀</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">nslookup</code> 看是否返回 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">198.18.x.x</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将内网域与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">*.local</code> 加入 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fake-ip-filter</code></td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则里写了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">PROCESS-NAME</code> 却未命中</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核心缺少权限或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">find-process-mode</code> 关闭</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在连接面板查看进程列是否为空</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">设为 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">strict</code> 并确保服务模式或权限到位</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点协议提示 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">unsupported proxy type</code></td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点使用了旧订阅或非标准私有字段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">比对核心版本与节点 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">type</code> 字段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">升级Mihomo核心或让服务商更新订阅格式</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">排障时建议临时把 `log-level` 调至 `info` 或 `debug` 定位问题，修复完成后再改回 `warning` 减少磁盘日志写入。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-sky-400 leading-snug">五步无痛迁移与回滚预检流程</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">无论你平时使用的是桌面图形端还是路由器/无头服务器部署，切勿直接覆盖原有正在工作的旧配置文件。按以下五个步骤稳步推进，就算中途语法写错也能五秒回退：</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li><strong class="font-semibold text-[#2E2A27]">完整快照备份</strong>：复制旧版配置文件夹与自定义规则到本地安全目录，并记录旧版监听端口号（如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7897</code>）及绕过列表。</li><li><strong class="font-semibold text-[#2E2A27]">新建纯净配置骨架</strong>：以Mihomo官方最小兼容模板或新客户端默认配置为底座，只把必要的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxies</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy-groups</code> 与自定义业务 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">rules</code> 逐步迁入，绝不整段照搬三年前的废弃头部参数。</li><li><strong class="font-semibold text-[#2E2A27]">执行离线语法预检</strong>：在终端运行内核自带的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">-t</code> 测试参数（如 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mihomo -t -f config.yaml</code>），提前抓出缩进错误、非法字段值或缺失规则文件。</li><li><strong class="font-semibold text-[#2E2A27]">小范围验证三类流量</strong>：依次测试国内直连网站（确认未绕远）、海外常规域名（确认命中代理）以及局域网私有IP/终端命令（确认未被Fake-IP误伤）。</li><li><strong class="font-semibold text-[#2E2A27]">观察二十四小时再清理旧端</strong>：确认休眠唤醒、订阅自动刷新与晚高峰连接均稳定无警告后，再禁用旧版自启项并卸载停更客户端。</li></ol>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code># 正式切换前使用 Mihomo 内核进行配置文件合法性预检
+mihomo -t -d /path/to/config_dir -f /path/to/config_dir/config.yaml</code></pre>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你在迁移完成后打算顺便把手机端也理顺，可以进一步阅读iPhone端Shadowrocket的订阅更新与分流入门，或深入排查终端与浏览器代理行为不一致的问题。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/shadowrocket-ios-beginner-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iPhone使用Shadowrocket小火箭入门</a>、<a href="/articles/shadowrocket-module-and-rules-guide" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Shadowrocket自定义分流规则与模块管理</a>、<a href="/articles/browser-opens-but-terminal-fails" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">浏览器能开但Git和终端连不上排查</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-sky-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜全平台客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-sky-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>还在正常使用的旧版Clash内核，真的必须花时间迁到Mihomo吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你的旧版目前只跑最简单的常规节点且暂未遇到故障，短期内确实还能维持连接；但从安全和兼容性角度看，停更内核不仅无法修复已知安全漏洞，也无法支持新一代传输协议、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.mrs</code> 规则集与新系统权限特性。一旦服务商升级节点协议或操作系统更新底层网络栈，早晚会出现全面断联，提前迁移更从容。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>只用机场订阅链接的普通新手，切换客户端后还需要自己手改YAML字段吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数情况下不需要。正规仍在维护的服务商后台都已经针对Mihomo内核做好了默认模板适配，你只需在Clash Verge Rev等新版客户端里导入原订阅URL并点击刷新，即可直接使用完整的节点、策略组和规则。只有当你自己维护了本地定制YAML或老旧覆盖脚本时，才需要对照兼容清单清理废弃键。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么Mihomo生态都推荐把 `yaml` 规则集换成 `.mrs` 二进制格式？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为传统纯文本YAML规则列表动辄包含数万行域名或IP段，内核启动时不仅要解析文本语法，还要占用大量内存建树；而 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.mrs</code> 是专门为Mihomo设计的预编译紧凑二进制格式，体积更小、网络下载省流量、冷启动加载几乎瞬时完成，同时还能在路由器等低内存设备上显著减轻资源压力。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启 `geodata-mode: true` 之后，和旧版的 `Country.mmdb` 冲突吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不冲突，它们可以按你的规则需求切换或并存。启用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geodata-mode: true</code> 后，内核会优先使用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geoip.dat</code> 与 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geosite.dat</code> 来支撑更细粒度的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">GEOSITE</code> 域名分类（比如精准区分不同流媒体或技术社区），这比只靠IP归属的传统MMDB文件灵活得多；但要注意确保对应的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.dat</code> 文件路径存在且能正常更新。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>迁移时把 `tun.stack` 从 `gvisor` 改成 `mixed` 后有什么实际区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7"><code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mixed</code> 是一种取长补短的混合网络栈：TCP流量交给操作系统原生协议栈处理，能获得更高的吞吐量和更低的CPU占用；而UDP流量仍交由兼容性好的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gvisor</code> 栈处理，减少跨系统防火墙与NAT适配问题。如果某台机器出现特殊兼容性异常，再随时退回纯 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">gvisor</code> 或测试纯 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">system</code> 栈即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旧配置文件里带有很多机场自定义图标和旧版脚本规则，升级后全报错怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最干净的排查方式是“做减法”：先删掉所有非标准的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">cfw-*</code> 与废弃 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">script:</code> 代码块，只保留核心节点、分组及简洁的匹配规则，先用 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">mihomo -t</code> 跑通启动。确认基础代理流量完全正常后，再把真正需要的少量个性域名规则逐条迁进客户端的“扩展覆写（Merge/Script）”功能里，方便日后订阅更新不被覆盖。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么打开了 `dns.respect-rules: true` 后，一重启客户端就所有节点都连不上了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这就是典型的DNS“先有鸡还是先有蛋”死循环：开启 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">respect-rules</code> 后DNS查询也会遵循分流规则，而如果你没有单独配置 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy-server-nameserver</code>（用来直接解析机场服务器入口域名的基础直连DNS），内核在还没连上代理之前就试图通过规则去解析节点地址，结果全部超时。补上可靠的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">proxy-server-nameserver</code> 即可立刻解开死锁。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在路由器或软路由插件里升级Mihomo内核，有什么桌面端不会遇到的额外注意点？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">嵌入式设备最需要注意两件事：一是 <strong class="font-semibold text-[#2E2A27]">闪存剩余空间与内存上限</strong>，动辄几十兆的完整GEO数据文件可能会塞满小容量路由器分区，此时应优先选精简版 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">.mrs</code> 规则集并关闭多余日志；二是 <strong class="font-semibold text-[#2E2A27]">防火墙nftables/iptables转发规则兼容</strong>，切勿在远程SSH中盲目替换核心而不保留管理口直连和回滚备份。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么确认我的订阅是不是已经被服务商后台适配成了Mihomo新版格式？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">看两个最直观的信号：一是导入Clash Verge Rev等基于Mihomo的客户端后，节点列表中能正常显示并测通新协议节点（而不报 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">unsupported proxy type</code>）；二是查阅订阅下载下来的YAML文件，里面是否出现 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">geodata-mode</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">sniffer</code> 或新的规则集引用，且启动日志里没有成排的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">deprecated</code> 红黄报错。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旧版客户端里设的是 `7890` 端口，迁到新版变成 `7897` 后好多开发工具断了怎么改？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">你有两种同等稳妥的办法：要么去新客户端“设置”里把混合端口改回你习惯的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7890</code>（前提是旧端已彻底卸载不占端口），这样Git、curl、IDE和浏览器插件都不用动；要么统一更新 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">~/.zshrc</code>、PowerShell脚本与IDE里的端口变量到 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">7897</code>。建议全团队或自己多台设备统一记一个端口，长期省事得多。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/shadowrocket-ios-beginner-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPhone使用Shadowrocket小火箭入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理顺桌面端Mihomo后，同步掌握iOS小火箭的基础路由与订阅更新。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/shadowrocket-module-and-rules-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Shadowrocket自定义分流规则与模块管理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对比桌面YAML规则集与移动端模块分流的互通思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/browser-opens-but-terminal-fails" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">浏览器能开但Git和终端连不上排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">解决迁移端口或Fake-IP调整后命令行工具无法联网的问题。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜全平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">确认不同系统平台当前推荐维护的现代内核客户端。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估与排查指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">结合TUN协议栈与UDP转发特性评估低延迟联机体验。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与入门教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">重温从拉取订阅到启用规则分流的清晰操作顺序。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑高频报错与安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">集中解答迁移过程中的报错、端口冲突与计费安全疑问。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/stash-ios-macos-clash-config" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Apple生态用Stash复用Clash配置：iPhone、iPad与Mac同步实践</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

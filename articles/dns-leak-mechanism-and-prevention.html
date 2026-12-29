@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>什么是DNS泄露：自检方法、分流机制与防本地解析外泄实用指南</title>
+  <meta name="description" content="从浏览器请求时序出发剖析DNS泄露如何暴露真实地域与访问记录，对比加密解析与明文查询差异，详解Clash与mihomo中规则前置、分流策略与回退机制的协同配置要点，并附多网卡抢答与软件冲突的完整自检步骤，帮你构建清晰防泄露环境。" />
+  <meta name="keywords" content="DNS泄露怎么检测, respect-rules配置, Clash fallback防泄露, nameserver-policy分流, WebRTC与DNS差异" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/dns-leak-mechanism-and-prevention" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="什么是DNS泄露：自检方法、分流机制与防本地解析外泄实用指南" />
+  <meta property="og:description" content="从浏览器请求时序出发剖析DNS泄露如何暴露真实地域与访问记录，对比加密解析与明文查询差异，详解Clash与mihomo中规则前置、分流策略与回退机制的协同配置要点，并附多网卡抢答与软件冲突的完整自检步骤，帮你构建清晰防泄露环境。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/dns-leak-mechanism-and-prevention" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="什么是DNS泄露：自检方法、分流机制与防本地解析外泄实用指南" />
+  <meta name="twitter:description" content="从浏览器请求时序出发剖析DNS泄露如何暴露真实地域与访问记录，对比加密解析与明文查询差异，详解Clash与mihomo中规则前置、分流策略与回退机制的协同配置要点，并附多网卡抢答与软件冲突的完整自检步骤，帮你构建清晰防泄露环境。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/dns-leak-mechanism-and-prevention#article",
+      "headline": "什么是DNS泄露：为什么IP显示海外但网站仍知道你在国内",
+      "description": "从浏览器请求时序出发剖析DNS泄露如何暴露真实地域与访问记录，对比加密解析与明文查询差异，详解Clash与mihomo中规则前置、分流策略与回退机制的协同配置要点，并附多网卡抢答与软件冲突的完整自检步骤，帮你构建清晰防泄露环境。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/dns-leak-mechanism-and-prevention",
+      "keywords": "DNS泄露怎么检测, respect-rules配置, Clash fallback防泄露, nameserver-policy分流, WebRTC与DNS差异",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/dns-leak-mechanism-and-prevention#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "什么是DNS泄露：为什么IP显示海外但网站仍知道你在国内",
+          "item": "https://jichangbianli.org/articles/dns-leak-mechanism-and-prevention"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/dns-leak-mechanism-and-prevention#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "检测网页显示有五六个海外DNS，没有一个国内的，这算泄露吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不算泄露。大型公共加密DNS（如Cloudflare或Google）在全球部署了众多边缘节点与上游解析集群，检测页面看到的通常是代理出口附近的那组海外递归服务器IP。只要列表里的所有ASN均位于海外且与你的代理出口路由合理对应，同时没有任何来自你本地宽带运营商或国内省市节点的地址混入，就说明解析隔离已经达标。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么我开了全局代理（Global），检测结果里还是出现国内DNS？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "全局模式通常只影响流量分流规则的最终走向，但很多客户端并不自动把核心自身的DNS上游查询、系统自带安全DNS或节点服务器解析也改成全局代理出口。如果浏览器单独开启了国内DoH，或者Windows虚拟网卡没有拦住物理网卡发出的53端口查询，即便节点连接是全局转发，解析请求仍可能绕过隧道走本地宽带。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启respect-rules之后所有网页突然都打不开，常见原因是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "九成以上是因为遗漏了proxy-server-nameserver或default-nameserver导致死循环。内核想要连上代理节点，得先解析节点域名；开启respect-rules后如果节点域名解析本身又被要求通过代理节点发出，就会彻底卡死。解决办法是在配置里明确填写纯IP的default-nameserver以及直连可达的proxy-server-nameserver，确保节点本身能顺利建立握手。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在nameserver里写国内DNS，在fallback里写海外DNS，靠geoip过滤不行吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这种旧方案能缓解一部分域名污染带来的访问报错，但很难彻底防止隐私层面的DNS泄露。原因在于多数核心默认会同时向nameserver和fallback发起查询以追求最快响应，geoip过滤只是在收到结果后决定“采纳哪一个”，并不会撤回已经发给国内DNS的查询数据包。追求防泄露必须改用事前按域名分类的策略。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用Fake-IP模式还需要额外关注DNS泄露吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "仍然需要。Fake-IP只是在操作系统层面返回了一个198.18网段的占位地址，让本地应用别抢着直接用真实IP建连。但代理核心自身在执行规则判断、匹配GEOIP规则或者处理被fake-ip-filter豁免的域名时，后台依然要向外部DNS发起查询。如果核心的上游策略配置不当，泄露照样发生在核心与上游DNS之间。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启防DNS泄露后，访问国内电商或视频App会不会变卡？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只要配置了合理的nameserver-policy（例如将geosite:cn和private指定给国内加密DNS），国内站点就不会受影响，依然能精准调度到你所在省市的就近CDN机房。只有那种一刀切把所有域名不分国内外全部塞进海外代理DNS的做法，才会把国内流量绕到境外解析节点，造成视频缓冲变慢甚至触发异地账号提示。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机端同时开着蜂窝数据与Wi-Fi辅助功能，会不会引起DNS泄露？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "有可能。部分手机系统自带Wi-Fi助理或双通道加速特性，在感觉当前Wi-Fi响应偏慢时，会自动把部分解析或连接切换到蜂窝网络直接发出。在排查移动端泄露时，除了核对客户端内的DNS策略，也可以留意系统是否开启了“私人DNS”（Private DNS）覆盖选项，避免安卓系统的私有DoT直接绕开代理软件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "既然海外网站能看到DNS来源，我是不是应该禁用EDNS Client Subnet（ECS）？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数注重隐私的公共加密DNS默认就不向权威服务器转发完整客户端子网，或者只由代理节点出口发起，本身已经隔断了你的真实宽带前缀。在自建上游或选用特殊DNS服务时，如果服务明确提供关闭ECS的选项，关闭后能减少位置推断线索；代价仅仅是少数依赖精确市级调度的CDN节点可能略微退化为国家级调度。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "配置防泄露后，为什么有些AI服务或流媒体依然提示所在地区不支持？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "DNS防泄露解决的是解析源暴露问题，但平台判断地区通常依赖多维度信号：除DNS之外，还包括代理出口IP是否被标记为数据中心或共享住宅、账户注册地与支付卡归属、IPv6是否绕过、浏览器语言与时区设置等。如果DNS检测已完全无国内节点，就说明问题大概率落在出口IP信誉或账号风控层，不必继续在DNS参数里反复折腾。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "局域网多台设备共享旁路由时，怎么防止手机偷偷绕过旁路由DNS？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "首先要检查主路由或光猫的DHCP设置，确保下发给局域网终端的网关和首选DNS唯一指向旁路由，不要保留备用公共DNS（如114或运营商地址）。其次，部分智能设备内置了硬编码的53端口或公共DoH地址，可在旁路由防火墙层面拦截或重定向非本机发出的53端口查询，并注意排查软路由与终端上的其他加速软件冲突。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">DNS泄露与防护</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">什么是DNS泄露：为什么IP显示海外但网站仍知道你在国内</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">很多人打开查询网站确认出口IP已经落在海外，却依然遇到区域提示、异常验证码或风控拦截。大多数情况下并不是出口失效，而是你在发起连接之前，先把域名查询悄悄交给了国内的DNS解析器。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>DNS泄露指的是代理流量虽经由海外节点出口，但对应的域名解析请求却经由本地宽带运营商或国内递归DNS发出，暴露了真实地域与查询记录。</li>
+          <li>检测时不仅要看网页显示的出口IP，还要观察DNS检测工具列出的解析服务器ASN归属地，并区分浏览器自带安全DNS与系统默认通道。</li>
+          <li>正确配置nameserver-policy与respect-rules能让海外域名解析严格跟随代理规则出站，避免fallback并发抢答时把海外域名顺带问给国内服务器。</li>
+          <li>追求绝对零泄露前需兼顾CDN体验：国内站点若强行交给海外DNS解析会被调度至远距离节点导致变慢，理想方案是按域名归属精准分流。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">为什么出口IP在海外，解析记录却暴露了你在国内</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">如何自己验证是否存在DNS泄露并读懂检测结果</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>看解析ASN归属：海外测试中若出现本地宽带运营商IP，基本可坐实存在外泄。</li><li>警惕混合竞速结果：列表同时有海外与国内公共DNS，说明开启了并发抢答，只要走了本地就算泄露。</li><li>核对浏览器安全DNS：Chrome、Edge内置DoH若单独指向国内服务，会绕开代理直接外发。</li><li>识别假阳性误判：少数泛播DNS地理库标错时，应以IP所属ASN名称为准。</li></ul>
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">Windows多网卡并发解析（Smart Multi-Homed Name Resolution）</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">三种常见“泄露”现象的本质区分</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">泄露类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">发生的网络环节</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">网页检测的典型信号</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先排查方向</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS泄露</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">域名解析阶段（A/AAAA查询）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS列表出现国内宽带运营商ASN</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">nameserver-policy、respect-rules及浏览器DoH</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WebRTC泄露</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器音视频穿透ICE探测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">STUN返回真实局域网或宽带公网IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器WebRTC策略扩展或UDP接管状态</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IPv6直连绕过</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双栈网络选路阶段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IPv4显示海外，IPv6地址显示国内</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">客户端IPv6开关与虚拟网卡路由表</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">时区与语言指纹</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器JavaScript环境读取</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP与DNS均在海外，但系统时区仍为东八区</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅在强风控业务中按需使用独立环境</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">不同层级泄露互不替代，排查时建议先确认出口与IPv6，再看DNS归属，最后评估浏览器指纹。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">Fallback机制为何有时反而亲手制造了泄露</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">DoH（DNS over HTTPS）和DoT（DNS over TLS）确实能防止宽带链路上的中间人篡改或明文窥探，但如果内核在连接海外DoH服务器时走的是本地直连出口，那么解析请求不仅容易超时抖动，上游服务商依然能看到来自国内宽带的源IP。只有让海外解析请求同样走代理隧道，才算闭合完整链路。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">Nameserver-policy与Respect-rules正确协同方案</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">配置海外DNS时别忘了规则兜底</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见DNS协议与分流方案的隐私及体验对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置方案</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">本地ISP能否看到查询域名</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">海外DNS能否看到真实宽带IP</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">国内站点CDN命中效果</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯明文UDP 53直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">完全可见，易遭劫持或篡改</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">若指向海外则直接暴露来源IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内解析器命中好，海外解析器差</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地直连DoH/DoT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">看不到明文域名，但可见连接目标</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依然直接暴露本地宽带源IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内DoH解析命中精准</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">传统nameserver+fallback并发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仍可能向国内服务器发出查询</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视fallback出站策略而定</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼顾速度但隐私隔离不彻底</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">respect-rules+域名分流policy</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">海外查询进入隧道，本地不可见</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">经代理节点发出，隐藏本地宽带IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内域名独立走国内DoH，体验均衡</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全量强制远端代理DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地完全不可见</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">由代理节点出口发起，隐私最强</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">国内站点易调度至远端节点变慢</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">大多数日常用户推荐使用respect-rules配合nameserver-policy，在隐私隔离与国内加载速度之间取得平衡。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">软件冲突、局域网绕过与完整排查顺序</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>查企业VPN、加速器与杀软：驱动层劫持53端口或注入私有DNS会令代理接管不全。</li><li>调整浏览器独立DoH：改为跟随系统默认解析，或确保目标DoH域名走代理。</li><li>核对双栈IPv6绕过：宽带分配公网IPv6却未接管时，系统可能优先经IPv6发查询。</li><li>查旁路由DHCP设置：确保主路由未保留备用运营商DNS，防止终端慢时直接退回光猫。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/ech-encrypted-client-hello-basics" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">ECH加密Client Hello与SNI隐私</a>、<a href="/articles/bgp-anycast-and-peering-explained" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">BGP多线入口与Peering互联原理</a>、<a href="/articles/vpn-software-conflict-matrix" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见网络软件与加速器冲突矩阵</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱：延迟与晚高峰评估方法</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>检测网页显示有五六个海外DNS，没有一个国内的，这算泄露吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不算泄露。大型公共加密DNS（如Cloudflare或Google）在全球部署了众多边缘节点与上游解析集群，检测页面看到的通常是代理出口附近的那组海外递归服务器IP。只要列表里的所有ASN均位于海外且与你的代理出口路由合理对应，同时没有任何来自你本地宽带运营商或国内省市节点的地址混入，就说明解析隔离已经达标。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我开了全局代理（Global），检测结果里还是出现国内DNS？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">全局模式通常只影响流量分流规则的最终走向，但很多客户端并不自动把核心自身的DNS上游查询、系统自带安全DNS或节点服务器解析也改成全局代理出口。如果浏览器单独开启了国内DoH，或者Windows虚拟网卡没有拦住物理网卡发出的53端口查询，即便节点连接是全局转发，解析请求仍可能绕过隧道走本地宽带。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启respect-rules之后所有网页突然都打不开，常见原因是什么？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">九成以上是因为遗漏了proxy-server-nameserver或default-nameserver导致死循环。内核想要连上代理节点，得先解析节点域名；开启respect-rules后如果节点域名解析本身又被要求通过代理节点发出，就会彻底卡死。解决办法是在配置里明确填写纯IP的default-nameserver以及直连可达的proxy-server-nameserver，确保节点本身能顺利建立握手。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在nameserver里写国内DNS，在fallback里写海外DNS，靠geoip过滤不行吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这种旧方案能缓解一部分域名污染带来的访问报错，但很难彻底防止隐私层面的DNS泄露。原因在于多数核心默认会同时向nameserver和fallback发起查询以追求最快响应，geoip过滤只是在收到结果后决定“采纳哪一个”，并不会撤回已经发给国内DNS的查询数据包。追求防泄露必须改用事前按域名分类的策略。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用Fake-IP模式还需要额外关注DNS泄露吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">仍然需要。Fake-IP只是在操作系统层面返回了一个198.18网段的占位地址，让本地应用别抢着直接用真实IP建连。但代理核心自身在执行规则判断、匹配GEOIP规则或者处理被fake-ip-filter豁免的域名时，后台依然要向外部DNS发起查询。如果核心的上游策略配置不当，泄露照样发生在核心与上游DNS之间。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启防DNS泄露后，访问国内电商或视频App会不会变卡？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">只要配置了合理的nameserver-policy（例如将geosite:cn和private指定给国内加密DNS），国内站点就不会受影响，依然能精准调度到你所在省市的就近CDN机房。只有那种一刀切把所有域名不分国内外全部塞进海外代理DNS的做法，才会把国内流量绕到境外解析节点，造成视频缓冲变慢甚至触发异地账号提示。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机端同时开着蜂窝数据与Wi-Fi辅助功能，会不会引起DNS泄露？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">有可能。部分手机系统自带Wi-Fi助理或双通道加速特性，在感觉当前Wi-Fi响应偏慢时，会自动把部分解析或连接切换到蜂窝网络直接发出。在排查移动端泄露时，除了核对客户端内的DNS策略，也可以留意系统是否开启了“私人DNS”（Private DNS）覆盖选项，避免安卓系统的私有DoT直接绕开代理软件。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>既然海外网站能看到DNS来源，我是不是应该禁用EDNS Client Subnet（ECS）？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数注重隐私的公共加密DNS默认就不向权威服务器转发完整客户端子网，或者只由代理节点出口发起，本身已经隔断了你的真实宽带前缀。在自建上游或选用特殊DNS服务时，如果服务明确提供关闭ECS的选项，关闭后能减少位置推断线索；代价仅仅是少数依赖精确市级调度的CDN节点可能略微退化为国家级调度。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>配置防泄露后，为什么有些AI服务或流媒体依然提示所在地区不支持？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">DNS防泄露解决的是解析源暴露问题，但平台判断地区通常依赖多维度信号：除DNS之外，还包括代理出口IP是否被标记为数据中心或共享住宅、账户注册地与支付卡归属、IPv6是否绕过、浏览器语言与时区设置等。如果DNS检测已完全无国内节点，就说明问题大概率落在出口IP信誉或账号风控层，不必继续在DNS参数里反复折腾。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>局域网多台设备共享旁路由时，怎么防止手机偷偷绕过旁路由DNS？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">首先要检查主路由或光猫的DHCP设置，确保下发给局域网终端的网关和首选DNS唯一指向旁路由，不要保留备用公共DNS（如114或运营商地址）。其次，部分智能设备内置了硬编码的53端口或公共DoH地址，可在旁路由防火墙层面拦截或重定向非本机发出的53端口查询，并注意排查软路由与终端上的其他加速软件冲突。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ech-encrypted-client-hello-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">ECH加密Client Hello与SNI隐私</a>
+            <span class="text-xs text-[#6B6560] block mt-1">搞定DNS查询防泄露后，进一步了解TLS握手阶段如何通过ECH保护SNI域名。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/bgp-anycast-and-peering-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">BGP多线入口与Peering互联原理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理解上游解析与中转入口路由如何共同影响首包耗时和CDN就近调度。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/vpn-software-conflict-matrix" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见网络软件与加速器冲突矩阵</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若配置正确仍间歇性出现本地DNS，重点排查企业VPN、杀软与加速器劫持。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱：延迟与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">调整分流与解析出口后，科学对比连接延迟、抖动与晚高峰稳定性。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subconverter-self-hosted-subscription-security-guide-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Subconverter私有化与订阅安全</a>
+            <span class="text-xs text-[#6B6560] block mt-1">防止第三方订阅转换服务悄悄改写DNS字段或留存配置信息。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志协议与排障专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延伸阅读更多跨境网络协议原理、规则调优与实用排障文档。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">刚接触分流概念的新手可先按入门步骤完成客户端基础部署。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/trojan-protocol-strengths-and-limits" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Trojan协议特征与TLS开销分析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照上层代理协议的加密与转发行为，理解远程DNS解析经由隧道传输的全链路。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tcp-bbr-vs-cubic-throughput" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">TCP BBR与Cubic算法差异：为什么高延迟跨境链路需要BBR</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

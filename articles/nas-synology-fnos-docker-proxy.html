@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>群晖与飞牛NAS代理环境变量设置实战：解决Docker镜像拉取与元数据刮削而不拖慢内网</title>
+  <meta name="description" content="针对群晖DSM与飞牛fnOS家用NAS场景，拆解系统级代理、Docker daemon镜像拉取代理与单个容器HTTP_PROXY环境变量的作用边界，并给出NO_PROXY内网排除规范，确保镜像更新与影视刮削顺畅，同时SMB挂载、WebDAV与远程直连绝不绕路。" />
+  <meta name="keywords" content="群晖NAS配置代理, 飞牛fnOS代理设置, Docker daemon镜像代理, NO_PROXY内网直连, 影视元数据刮削代理" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/nas-synology-fnos-docker-proxy" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="群晖与飞牛NAS代理环境变量设置实战：解决Docker镜像拉取与元数据刮削而不拖慢内网" />
+  <meta property="og:description" content="针对群晖DSM与飞牛fnOS家用NAS场景，拆解系统级代理、Docker daemon镜像拉取代理与单个容器HTTP_PROXY环境变量的作用边界，并给出NO_PROXY内网排除规范，确保镜像更新与影视刮削顺畅，同时SMB挂载、WebDAV与远程直连绝不绕路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/nas-synology-fnos-docker-proxy" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="群晖与飞牛NAS代理环境变量设置实战：解决Docker镜像拉取与元数据刮削而不拖慢内网" />
+  <meta name="twitter:description" content="针对群晖DSM与飞牛fnOS家用NAS场景，拆解系统级代理、Docker daemon镜像拉取代理与单个容器HTTP_PROXY环境变量的作用边界，并给出NO_PROXY内网排除规范，确保镜像更新与影视刮削顺畅，同时SMB挂载、WebDAV与远程直连绝不绕路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/nas-synology-fnos-docker-proxy#article",
+      "headline": "群晖与飞牛NAS环境变量代理设置：Docker镜像拉取与元数据刮削优化",
+      "description": "针对群晖DSM与飞牛fnOS家用NAS场景，拆解系统级代理、Docker daemon镜像拉取代理与单个容器HTTP_PROXY环境变量的作用边界，并给出NO_PROXY内网排除规范，确保镜像更新与影视刮削顺畅，同时SMB挂载、WebDAV与远程直连绝不绕路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/nas-synology-fnos-docker-proxy",
+      "keywords": "群晖NAS配置代理, 飞牛fnOS代理设置, Docker daemon镜像代理, NO_PROXY内网直连, 影视元数据刮削代理",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/nas-synology-fnos-docker-proxy#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "群晖与飞牛NAS环境变量代理设置：Docker镜像拉取与元数据刮削优化",
+          "item": "https://jichangbianli.org/articles/nas-synology-fnos-docker-proxy"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/nas-synology-fnos-docker-proxy#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "我在影视容器里配好了HTTP_PROXY，为什么执行docker pull拉取镜像还是超时？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为容器环境变量只作用于已经启动运行起来的容器内部进程，而拉取镜像的动作是由宿主机上的Docker守护进程（dockerd）发起的。要让拉取镜像走代理，必须单独为dockerd配置systemd drop-in环境变量或在Docker守护进程配置文件中设置proxies项。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "群晖控制面板里已经填了代理服务器，为什么本地SMB读写感觉没变快也没断开，还需要管NO_PROXY吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SMB协议本身跑在四层局域网端口445上，通常不读取HTTP代理设置，但NAS上很多基于HTTP的内部服务、Docker容器回调、局域网管理页面与内网Webhook会严格读取代理变量。一旦漏写NO_PROXY私网段，这些本该毫秒级直达的内网HTTP接口就会绕路甚至直接报错。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在docker-compose.yml里写127.0.0.1:7890，为什么容器连不上NAS本机跑的代理容器？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是Docker网络命名空间的经典误区。在默认的bridge桥接模式下，每个容器都有自己独立的127.0.0.1回环地址，指向容器本身而非NAS宿主机。正确的做法是填写NAS或旁路由的固定局域网IP（并确保代理核心允许局域网接入），或者将相关服务接入同一自定义Docker网络后使用服务名。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么同样在environment里写了HTTP_PROXY，有的刮削工具生效、有的完全不理会？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不同编程语言和软件库对环境变量大小写及支持程度不同：有的只认小写http_proxy，有的只认大写HTTP_PROXY，还有些应用必须在其自带的网页设置界面里单独填入代理地址。建议Compose里大小写双写，并查阅该容器文档是否内置独立代理开关。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "NAS改了默认网关指向旁路由后，外网通过路由器端口映射怎么连不回家了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这通常是典型的非对称路由问题：外网请求从主路由进来直接交给NAS，而NAS回复数据包时按默认网关扔给了旁路由，旁路由看到一条没经过自己握手的陌生会话就会直接丢弃。解决方法是让NAS默认网关保持指向主路由，改为通过环境变量精确给需要代理的进程指定出口。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "NO_PROXY里面到底应该写哪些地址才算稳妥？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "基础排除清单应当覆盖localhost、127.0.0.1以及三个常用RFC1918私网网段（10.0.0.0/8、172.16.0.0/12、192.168.0.0/16），再加上局域网常用的.local和.lan域名后缀。如果你在家里还有自建私有域或DDNS直连域名，也可以一并加入，避免内网访问绕远。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "飞牛fnOS和群晖DSM在配置Docker镜像代理时，最容易忽略哪一步？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最容易忽略的是修改systemd drop-in文件后必须执行systemctl daemon-reload和重启docker服务才会生效；另外每次在SSH修改前最好先确认是否已配置了国内镜像加速器，如果二者叠加而代理机规则又没放行国内加速域名，反而可能出现握手绕路报错。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果我把代理核心直接部署在NAS的Docker里，再让dockerd指向它，重启NAS会不会死锁？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会导致系统无法启动，但要注意依赖时序：在代理容器尚未启动完成的头几十秒内，如果立刻触发镜像拉取必然报错失败；同时给所有容器重启前应确认本地已有镜像缓存。生产习惯上，把代理机独立放在旁路由或另一台低功耗设备上是解耦最清晰的方案。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "给媒体库容器配了代理环境变量后，局域网电视播放4K电影会不会耗光节点流量？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会，前提是你的NO_PROXY正确排除了局域网网段，而且局域网播放通常走直连流媒体地址或SMB挂载，压根不会去匹配HTTP代理出口。不过仍建议定期在代理面板的连接日志里抽查一次，确保大体积视频流没有误入外部代理节点。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "群晖或飞牛NAS把系统升级到大版本后，之前写好的代理配置会失效吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "有可能。尤其是群晖DSM在执行大版本更新时，可能会重置部分套件目录下的手动脚本或覆盖系统级修改。建议把Docker Compose文件统一存放在独立的用户共享目录里，把systemd drop-in内容记录在文档中，升级完毕后花一分钟跑docker info复核即可。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">群晖飞牛NAS代理</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">群晖与飞牛NAS环境变量代理设置：Docker镜像拉取与元数据刮削优化</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">给NAS折腾代理最怕“治好了小病惹出大灾”：为了拉取一个容器镜像或刮削几部影片海报，结果把整台NAS网关改指旁路由，连本地SMB拷贝和外网DDNS远程访问都被拖慢甚至失联。正确做法是用环境变量把代理精准锁在需要它的进程里。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>拉取镜像走的是Docker守护进程（dockerd）本身，给容器里填HTTP_PROXY完全管不到docker pull，反之亦然。</li>
+          <li>NAS属于高带宽局域网存储与远程回源入口，应尽量保持默认网关直连，仅对dockerd和影视/下载工具等具体容器按需注入代理环境变量。</li>
+          <li>无论是系统级还是容器级配置，NO_PROXY必须完整覆盖localhost、RFC1918私网段、容器内部网桥网段以及本地域名后缀。</li>
+          <li>群晖DSM与飞牛fnOS的持久化配置文件位置与界面入口不同，升级系统后应复核daemon.json或Compose文件是否依然生效。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">先分清责任边界：镜像拉取代理 ≠ 容器内部代理 ≠ 整机全局代理</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">很多群晖（Synology DSM）或飞牛（fnOS）玩家在排查网络超时时，最容易陷入一个误区：以为在控制面板或某个容器里填了一次HTTP代理，NAS上所有和国外有关的网络请求都会乖乖走过去。事实上，Linux与容器化架构把流量分成了三层完全不同的执行主体。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">第一层是NAS宿主机本身（包括套件更新、NTP校时、DDNS回源报告、SMB/NFS文件共享以及反向代理对外服务）。第二层是Docker守护进程（dockerd），负责执行docker pull拉取仓库镜像、鉴权与层校验。第三层才是每个独立运行的业务容器，比如负责影视海报与简介刮削的媒体库服务、或按订阅同步的辅助工具。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>给dockerd配代理：只解决镜像仓库连接超时、拉取失败问题，完全不会影响正在运行容器里的刮削流量。</li><li>给容器环境变量配HTTP_PROXY：只影响该容器内部遵守代理变量的应用进程，完全管不到宿主机SMB和docker pull。</li><li>直接改NAS默认网关指向旁路由：虽然省事，却最容易让外部端口映射、DDNS回包不对称和局域网大流量吞吐莫名踩坑。</li></ul>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">把这三个层次拆开后，你会发现NAS最优雅的姿势从来不是“全机接管”，而是“宿主直连保稳定、守护进程与指定容器按需走代理”。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">第一处配置：只让Docker守护进程通过代理拉取镜像</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">无论是在群晖的SSH命令行里，还是在飞牛fnOS的底层Debian环境中，docker pull真正发起HTTP/HTTPS请求的进程都是systemd托管的dockerd。要精准加速或打通镜像拉取，最标准、副作用最小的办法是给docker服务写一个systemd drop-in环境变量文件（或使用新版本Docker支持的daemon.json proxies段）。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">使用drop-in方式时，只需在/etc/systemd/system/docker.service.d/下创建http-proxy.conf，写明HTTP_PROXY、HTTPS_PROXY以及NO_PROXY，然后重载配置并重启docker服务即可。这样一来，只有docker pull和镜像层校验会走你局域网里那台代理主机的HTTP端口，NAS系统本身的远程连接、照片同步与SMB传输纹丝不动。</p>
+
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">群晖DSM在旧版本（如Container Manager或Docker套件）中，服务单元名和配置文件路径可能因DSM小版本略有差异（部分机型需在/var/packages/ContainerManager/etc/或对应pkgctl服务脚本下配合验证），而飞牛fnOS基于标准Debian内核，systemd路径与常规Linux高度一致。修改前务必先备份原文件，并在业务空闲时段执行重启。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么NO_PROXY里必须包含172.16.0.0/12网段</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">Docker默认创建桥接网络时会从172.17.0.0/16等私网段分配容器IP。如果NO_PROXY漏写了172.16.0.0/12，dockerd或容器内服务在访问本地自建Registry镜像库或同网段兄弟容器API时，就可能傻乎乎地把内网请求扔给局域网代理机，轻则报错重则环路。</p></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">NAS常见代理配置层级的生效范围与副作用对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">配置层级</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">实际接管对象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对SMB与远程访问影响</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐程度</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">dockerd systemd环境变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅docker pull与镜像层校验</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">零影响，完全隔离</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拉取镜像场景首选</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单容器Compose环境变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅该容器内遵守变量的进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">零影响，按容器精细控制</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">影视刮削场景首选</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">NAS控制面板系统代理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">宿主机套件中心及部分系统组件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可能拖累云备份或更新回调</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">谨慎按需开启</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">修改NAS默认网关至旁路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">整台NAS几乎全部出站IPv4流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">易引发非对称路由与DDNS失联</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">非必要不推荐</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">对同时承担家庭存储、影音服务与外网回源任务的NAS来说，作用范围越小往往越稳定。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">第二处配置：在Compose里精准给影视刮削容器注入代理</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">解决完镜像拉取，另一个高频需求是媒体库元数据刮削——例如访问TMDB、TVDB或相关演员头像与字幕源时经常超时。最克制、可复现的办法是在对应容器的docker-compose.yml（或群晖Container Manager / 飞牛Docker图形界面的环境变量栏）里单独声明代理变量。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">这样做有两个极佳的工程优势：第一，代理开关随项目文件走，想让哪一个媒体工具走代理就只加哪一个，绝对不会波及负责PT做种、网盘挂载或家庭相册的容器；第二，以后需要迁移NAS或重装系统时，只需备份一份Compose YAML，所有环境变量和排除列表立刻原样还原。</p>
+
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">你可能注意到上面同时写了大写HTTP_PROXY和小写http_proxy。这并不是多余重复：部分Go、Python或Java运行时只认小写或只认大写，双写一遍可以省去大半“明明填了变量刮削器却完全没走代理”的莫名排查。但要小心一点：如果某款媒体客户端内建了独立的“代理设置”UI表单，先确认它是否优先读取自己的配置文件而非环境变量。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">保护SMB、远程访问与内网回调：绝对不能踩的三个坑</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不少用户在群晖DSM控制面板的“网络 - 常规 - 手动配置代理服务器”里直接勾选了系统代理，结果没两天发现手机从外网连回家里的QuickConnect、DDNS或反向代理异常卡顿，甚至某些第三方套件备份到国内对象存储时速度腰斩。原因就是NAS既要做“向外拉取的客户端”，又要做“向你提供服务的服务端”。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>切忌把NAS的默认网关盲目改成旁路由，除非你清楚如何配置策略路由避免公网端口映射回包不对称（非对称路由会导致外网完全连不回家）。</li><li>如果你使用双宽带或Mesh Wi-Fi组网，先固定好局域网代理机自身的静态内网IP，否则DHCP租期到期换了IP，所有容器里的环境变量会集体失联。</li><li>大流量上传下载类容器（例如PT客户端、国内云盘同步、本地NVR监控录像）绝不要继承代理环境变量，以免无谓耗尽套餐流量或压垮软路由转发CPU。</li></ol>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">另外，关于Docker的host网络模式与bridge网络模式也要留个心眼：处于bridge模式的容器里，127.0.0.1指的是容器自己，不是NAS宿主机！所以无论代理核心是跑在另一台软路由上，还是跑在NAS自己的某个容器里，建议填写稳定的局域网IP（并确保代理端开启允许局域网连接与内网访问控制），不要瞎填127.0.0.1。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">群晖DSM与飞牛fnOS代理配置路径及排障重点对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">群晖DSM（Container Manager）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">飞牛fnOS（标准Debian底座）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">通用排查动作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Docker镜像代理位置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依DSM版本而异，多见于套件环境或dockerd覆写</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">标准systemd drop-in或daemon.json</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">执行docker info核对Proxy字段是否生效</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单容器刮削变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Container Manager项目YAML或UI环境变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Docker应用Compose管理或命令行编排</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大小写HTTP_PROXY与NO_PROXY建议双写</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统升级持久化</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DSM大版本升级后需复核SSH手动改动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统更新后检查drop-in与Compose文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将自定义YAML备份在独立共享文件夹</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理目标地址写法</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">填局域网固定IP加端口（避开bridge下127）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">填局域网固定IP加端口（或专用网桥网关）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在NAS终端用curl -x先测端口连通性</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">若不愿在NAS上维护任何systemd文件，也可用局域网电脑提前配置镜像仓库或由上游旁路由按域名精确分流。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">验证与长期运维：怎么确认代理只管了该管的流量</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">配置完成后，务必做一次正向与反向双重验证。正向验证看“该走代理的是否通畅”：对dockerd来说，运行docker info检查HTTP Proxy/HTTPS Proxy字段是否已正确打印，再试拉取一个小体积测试镜像；对刮削容器来说，在代理核心的连接记录面板里观察tmdb或相关域名是否准确命中代理规则。反向验证看“该直连的是否依然直连”：在局域网电脑上向NAS通过SMB读写一个大文件，确认速度跑满千兆或2.5G内网且代理面板里零连接记录；再切到手机蜂窝网络测试你的DDNS/远程访问是否秒开。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你的NAS后续还要配合多宽带防断线、Mesh节点漫游切换或者跨设备WebRTC远程访问调优，可以接着查阅下文关联的家庭网络与客户端聚合指南，把家里每一台设备的网络职责理成一张清晰不打架的拓扑图。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">若局域网代理机监听了0.0.0.0供NAS调用，请务必确保它没有被路由器端口转发意外暴露到公网；如果条件允许，为HTTP/SOCKS入站加上鉴权或仅允许NAS内网IP访问，防止局域网里的无关设备或访客Wi-Fi误用流量。</div></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/dual-wan-home-network-proxy" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">双宽带家庭网络防断线与出口固定策略</a>、<a href="/articles/mesh-wifi-compatibility-with-gateway" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Mesh Wi-Fi接旁路由常见问题排查</a>、<a href="/articles/karing-unified-client-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Karing多订阅聚合与分流模板入门</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜多平台客户端指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我在影视容器里配好了HTTP_PROXY，为什么执行docker pull拉取镜像还是超时？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为容器环境变量只作用于已经启动运行起来的容器内部进程，而拉取镜像的动作是由宿主机上的Docker守护进程（dockerd）发起的。要让拉取镜像走代理，必须单独为dockerd配置systemd drop-in环境变量或在Docker守护进程配置文件中设置proxies项。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>群晖控制面板里已经填了代理服务器，为什么本地SMB读写感觉没变快也没断开，还需要管NO_PROXY吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">SMB协议本身跑在四层局域网端口445上，通常不读取HTTP代理设置，但NAS上很多基于HTTP的内部服务、Docker容器回调、局域网管理页面与内网Webhook会严格读取代理变量。一旦漏写NO_PROXY私网段，这些本该毫秒级直达的内网HTTP接口就会绕路甚至直接报错。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在docker-compose.yml里写127.0.0.1:7890，为什么容器连不上NAS本机跑的代理容器？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是Docker网络命名空间的经典误区。在默认的bridge桥接模式下，每个容器都有自己独立的127.0.0.1回环地址，指向容器本身而非NAS宿主机。正确的做法是填写NAS或旁路由的固定局域网IP（并确保代理核心允许局域网接入），或者将相关服务接入同一自定义Docker网络后使用服务名。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么同样在environment里写了HTTP_PROXY，有的刮削工具生效、有的完全不理会？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不同编程语言和软件库对环境变量大小写及支持程度不同：有的只认小写http_proxy，有的只认大写HTTP_PROXY，还有些应用必须在其自带的网页设置界面里单独填入代理地址。建议Compose里大小写双写，并查阅该容器文档是否内置独立代理开关。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>NAS改了默认网关指向旁路由后，外网通过路由器端口映射怎么连不回家了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这通常是典型的非对称路由问题：外网请求从主路由进来直接交给NAS，而NAS回复数据包时按默认网关扔给了旁路由，旁路由看到一条没经过自己握手的陌生会话就会直接丢弃。解决方法是让NAS默认网关保持指向主路由，改为通过环境变量精确给需要代理的进程指定出口。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>NO_PROXY里面到底应该写哪些地址才算稳妥？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">基础排除清单应当覆盖localhost、127.0.0.1以及三个常用RFC1918私网网段（10.0.0.0/8、172.16.0.0/12、192.168.0.0/16），再加上局域网常用的.local和.lan域名后缀。如果你在家里还有自建私有域或DDNS直连域名，也可以一并加入，避免内网访问绕远。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>飞牛fnOS和群晖DSM在配置Docker镜像代理时，最容易忽略哪一步？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最容易忽略的是修改systemd drop-in文件后必须执行systemctl daemon-reload和重启docker服务才会生效；另外每次在SSH修改前最好先确认是否已配置了国内镜像加速器，如果二者叠加而代理机规则又没放行国内加速域名，反而可能出现握手绕路报错。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果我把代理核心直接部署在NAS的Docker里，再让dockerd指向它，重启NAS会不会死锁？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会导致系统无法启动，但要注意依赖时序：在代理容器尚未启动完成的头几十秒内，如果立刻触发镜像拉取必然报错失败；同时给所有容器重启前应确认本地已有镜像缓存。生产习惯上，把代理机独立放在旁路由或另一台低功耗设备上是解耦最清晰的方案。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>给媒体库容器配了代理环境变量后，局域网电视播放4K电影会不会耗光节点流量？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会，前提是你的NO_PROXY正确排除了局域网网段，而且局域网播放通常走直连流媒体地址或SMB挂载，压根不会去匹配HTTP代理出口。不过仍建议定期在代理面板的连接日志里抽查一次，确保大体积视频流没有误入外部代理节点。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>群晖或飞牛NAS把系统升级到大版本后，之前写好的代理配置会失效吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">有可能。尤其是群晖DSM在执行大版本更新时，可能会重置部分套件目录下的手动脚本或覆盖系统级修改。建议把Docker Compose文件统一存放在独立的用户共享目录里，把systemd drop-in内容记录在文档中，升级完毕后花一分钟跑docker info复核即可。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/dual-wan-home-network-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">双宽带家庭网络防断线与出口固定策略</a>
+            <span class="text-xs text-[#6B6560] block mt-1">多宽带家庭环境下固定出口能减少NAS外网DDNS和容器长连接的会话漂移。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mesh-wifi-compatibility-with-gateway" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Mesh Wi-Fi接旁路由常见问题排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解旁路由、桥接模式与IPv6在家庭Mesh中的冲突点，避免NAS被错误接管。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/karing-unified-client-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Karing多订阅聚合与分流模板入门</a>
+            <span class="text-xs text-[#6B6560] block mt-1">需要给多台终端统一维护分流模板与局域网代理入口时可参考该篇。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜多平台客户端指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查阅除NAS之外的其他常见终端客户端配置指引。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/webrtc-stun-turn-p2p-optimization-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境 WebRTC 穿透调优与 P2P 音视频指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">远程串流或点对点访问家庭NAS出现穿透受阻时的专项排查思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">不熟悉代理端口、HTTP/SOCKS区别或订阅导入的新手可先阅读入门教程。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑与高频报错自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">快速对照排查证书报错、内网绕路和端口冲突等常见问题。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

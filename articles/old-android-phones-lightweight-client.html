@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>老旧安卓机轻量代理客户端选择：省内存、精简规则与防闪退</title>
+  <meta name="description" content="面向小内存旧安卓手机和入门平板，剖析系统低内存强杀机制与运行时堆空间膨胀原因，讲解处理器指令集核查、精简二进制规则集、关闭日志写入与高频测速，以及改装家庭低功耗备用热点的电池安全提醒。" />
+  <meta name="keywords" content="老旧安卓机轻量客户端, 低内存安卓代理防闪退, armeabi-v7a代理软件, 精简规则集省内存, 关闭日志降低卡顿" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/old-android-phones-lightweight-client" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="老旧安卓机轻量代理客户端选择：省内存、精简规则与防闪退" />
+  <meta property="og:description" content="面向小内存旧安卓手机和入门平板，剖析系统低内存强杀机制与运行时堆空间膨胀原因，讲解处理器指令集核查、精简二进制规则集、关闭日志写入与高频测速，以及改装家庭低功耗备用热点的电池安全提醒。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/old-android-phones-lightweight-client" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="老旧安卓机轻量代理客户端选择：省内存、精简规则与防闪退" />
+  <meta name="twitter:description" content="面向小内存旧安卓手机和入门平板，剖析系统低内存强杀机制与运行时堆空间膨胀原因，讲解处理器指令集核查、精简二进制规则集、关闭日志写入与高频测速，以及改装家庭低功耗备用热点的电池安全提醒。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/old-android-phones-lightweight-client#article",
+      "headline": "旧手机或低配平板内存小怎么选客户端：减少规则数与关闭日志开销",
+      "description": "面向小内存旧安卓手机和入门平板，剖析系统低内存强杀机制与运行时堆空间膨胀原因，讲解处理器指令集核查、精简二进制规则集、关闭日志写入与高频测速，以及改装家庭低功耗备用热点的电池安全提醒。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/old-android-phones-lightweight-client",
+      "keywords": "老旧安卓机轻量客户端, 低内存安卓代理防闪退, armeabi-v7a代理软件, 精简规则集省内存, 关闭日志降低卡顿",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/old-android-phones-lightweight-client#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "旧手机或低配平板内存小怎么选客户端：减少规则数与关闭日志开销",
+          "item": "https://jichangbianli.org/articles/old-android-phones-lightweight-client"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/old-android-phones-lightweight-client#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "2GB内存的老安卓手机装哪个代理协议或内核会明显更省内存？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "单看协议本身，轻量简洁的加密协议在低算力CPU上的加解密开销确实比层层嵌套复杂混淆的协议更克制一些；但真正拉开内存差距的往往不是协议名称，而是客户端加载了多少规则库、是否常驻重型图形面板以及日志和连接追踪开没开满。先把客户端瘦身到精简内核+小规则集，通常比反复折腾切换协议立竿见影得多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么老旧的Android 7平板导入订阅后，所有节点都报证书错误或TLS握手失败？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的原因是系统出厂太早且长期未更新，内置的受信任根证书库已经过期或缺少新的CA根证书，访问采用现代证书链的订阅地址和HTTPS网站时会直接校验失败。除了检查设备日期时间是否准确外，部分开源客户端支持更新自带证书链；如果浏览器本身也大量报安全警告，说明该老系统已到退休边缘，更适合仅作离线阅读用途。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "分应用代理选“白名单模式”还是“黑名单模式”对低配旧机更划算？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "绝大多数情况下白名单模式（仅勾选需要走代理的那几款软件）更适合内存紧张的老机器。因为手机里装的往往是几十个高频刷流量的日常国内应用，把它们排除在外可以大幅减少进入虚拟网卡的数据包数量和连接追踪条目，既替弱鸡CPU减负，也能避免支付宝、网银或国内视频软件误触发异地登录风控。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "把老手机里的“强制停止后台进程限制”改小，会不会顺便让代理更流畅？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "刚好相反。如果在开发者选项里把后台进程限制压到“不允许后台进程”或“最多1个”，一旦你把代理客户端切到后台去开浏览器，系统自己就会优先杀掉网络服务导致瞬间断网。正确的做法是保持系统默认进程上限，手动卸掉或停用不常开的商业垃圾应用，再只给代理客户端放行电池优化白名单。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么判断我手上的旧平板到底该下armeabi-v7a还是arm64-v8a的APK？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最准的办法是连上电脑执行adb shell getprop ro.product.cpu.abi，输出arm64-v8a就下64位版，输出armeabi-v7a就只能下32位版。如果你不方便插电脑，也可以在应用商店装一个轻量硬件检测工具查看CPU架构字段，或者注意很多老机器就算处理器硬件是64位芯片，厂商出于省内存考虑出厂刷的依然可能是32位安卓系统，一定要以系统报告的ABI为准。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "关闭了所有日志和广告拦截之后，老手机还是经常半夜断流是怎么回事？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了内存回收之外，夜间锁屏断流多半和系统深度Doze休眠策略以及Wi-Fi“休眠期间保持连接”设置有关。建议进系统WLAN高级选项确认休眠不断网，检查代理客户端是否被列入省电模式冻结名单，同时留意路由器是不是开了定时重启或夜间省电降频。排查完这三项，锁屏长连稳定性通常会改善很多。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "拿旧安卓机长期插着充电器给全屋当备用热点或代理节点，安不安全？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "老设备最大的物理隐患是锂电池长期处于满电浮充和微热状态后容易老化鼓包，严重时甚至有起火风险。如果确实想把旧机固定放在桌面当备用小网关，最好放在通风散热良好的非易燃台面上，定期目视检查屏幕和后盖有没有轻微翘起；能搭配支持电量上限保护的内核模块或定时供电插座控制充电周期会更安心。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旧手机存储空间只剩几百MB了，会不会直接影响代理客户端运行？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会，而且影响很明显。安卓系统可用存储空间逼近底线时，不仅无法正常更新或解压订阅与规则文件，系统自身的SQLite数据库缓存和虚拟交换机制也会变得极慢，导致打开客户端界面就卡死甚至直接闪退。清理微信视频缓存、卸掉闲置游戏并关掉代理日志落盘，至少腾出2GB以上空闲空间后整机流畅度会明显回升。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么老安卓机打开代理后，开热点共享给电脑却发现电脑依然无法走代理？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是因为Android系统默认机制不会把手机自己运行VPN虚拟网卡的流量直接路由给下方Wi-Fi热点客户机，这是出于系统安全与运营商计费边界设计的限制。未经Root的普通老手机如果希望给同局域网电脑共享代理，通常需要客户端开启“允许局域网连接”监听HTTP/SOCKS端口，再由电脑端手动填入手机热点网关IP和对应端口。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "给旧机刷精简的第三方类原生ROM，真的能改善跑代理时的卡顿吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果原厂系统堆满了删不掉的预装后台服务和激进广告组件，刷入一套干净、来源可信的精简ROM确实能释放不少可用运存，从而让前台应用与代理服务更从容。但刷机存在变砖、丢失基带驱动甚至失去安全校验的风险，而且老旧冷门机型未必有人维护安全补丁。只在本身就是闲置备用机且具备基础救砖经验时才建议尝试。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">老安卓轻量优化</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">旧手机或低配平板内存小怎么选客户端：减少规则数与关闭日志开销</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">抽屉里翻出来的2GB到4GB运存老安卓机，拿来看网课、读电子书或者当备用热点其实还能再战两年，偏偏一开代理就卡顿杀后台。与其盲目换包，不如按内存账本把指令集、规则库和日志逐项瘦身。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>老旧安卓机频繁闪退往往不是节点掉线，而是Android低内存杀手LMKD回收了过度膨胀的规则树与Go/GC运行时堆空间。</li>
+          <li>下载安装包前务必核实设备ABI是armeabi-v7a还是arm64-v8a，并留意Android 7及更老系统自带根证书过期引发的HTTPS报错。</li>
+          <li>把数万条全量文本规则换成精简二进制规则集，同时将日志级别压到error并关掉后台高频测速，通常能立刻释放可观内存。</li>
+          <li>旧机长期插电当作固定网关或备用热点时，一定要警惕锂电池老化鼓包风险，远离高温密闭环境。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">拆解内存账本：为什么2GB–4GB旧机一开代理就闪退</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>运行时内存水位：不少跨平台内核采用带垃圾回收（GC）机制的语言编写，频繁创建连接对象会拉高堆内存峰值。</li><li>全量规则树常驻：一次性加载全球所有分类的域名列表与正则匹配规则，对只上几个常用站点的小设备完全是浪费。</li><li>旧系统根证书缺失：运行Android 7.1及更早系统的老机器容易因Let's Encrypt等根证书链更新而突然报TLS握手失败。</li><li>闪存老化叠加日志风暴：debug级日志配合高频测速失败记录，既耗CPU又拖垮慢速eMMC读写。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">挑对轻量化客户端与核查老设备CPU指令集</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">没装GMS或深度精简的国产定制平板怎么排雷</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同内存容量与系统版本旧安卓设备的客户端路线建议</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">设备档位与系统</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型瓶颈</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议客户端取向</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">规则策略建议</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">额外兼容提醒</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">2GB RAM / Android 7–8</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可用内存极窄，证书易过期</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极简UI单协议/基础内核版</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅保留核心直连域名与私有网段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">留意TLS根证书更新与WebView老化</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">3GB RAM / Android 9–10</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">前台多开易触发LMKD回收</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">轻量配置v2rayNG或精简内核壳</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">紧凑二进制规则集，剔除广告规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启分应用代理减少连接并发</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">4GB RAM / Android 10–11</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">闪存老化叠加日志I/O掉帧</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">主流活跃开源端（关掉扩展功能）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">基础国内直连加常用分组即可</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭debug落盘与高频节点测速</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ARMv7（32位）老平板</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">新版包可能不再提供32位构建</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">认准armeabi-v7a官方存档版本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最小化规则数量，避免巨型正则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切勿强行安装arm64安装包</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无GMS或深度魔改系统机</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">VPN授权接口可能残缺</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">先实测基础连通再决定是否留用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">如接口残缺则改由路由器接管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">避免装来历不明的魔改系统工具</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">挑选旧设备安装包时，务必核实项目官方发行页是否仍针对该ABI提供安全修复与基础兼容支持。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">规则集与DNS模块瘦身：砍掉九成用不上的条目</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">关掉日志、测速与视觉开销，让系统留出喘息空间</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>将日志输出等级调至error或彻底关闭文件落盘，日常正常联网期间根本不需要debug明细。</li><li>关闭订阅自动静默测速与高频URL健康检查，改在自己察觉变慢时再手动测一次主力分组。</li><li>取消通知栏实时网速和CPU波形显示，减少系统状态栏反复重绘引起的额外唤醒。</li><li>启用按应用分流（分应用代理），只勾选确实需要走代理的那几款浏览器或学习App，避开大型国产社交与购物软件，直接砍掉大半并发连接数。</li><li>清理长期不用的历史连接记录与崩溃转储文件，顺便为安卓系统留出至少2GB以上的空闲存储空间。</li></ol>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">不要为了防止老手机杀后台就同时给五六个无关软件全开无限制保活。只为代理客户端单独关闭电池优化，并卸掉或冻结后台自启动的清理类/省电类“管家”工具，效果通常比强开一堆悬浮窗保活可靠得多。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">老旧安卓机常见高开销选项与瘦身动作对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">客户端开销项</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">默认常见状态</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">主要拖累方面</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐调整目标</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对正常上网的影响</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">运行日志级别</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">info或debug并写入文件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拖慢eMMC闪存并占存储空间</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改为error或关闭落盘</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无影响，排障时再临时开启</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">规则库规模与格式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全量明文列表及广告拦截</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大幅推高常驻内存与启动耗时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">精简核心二进制规则集</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅减少无用分类匹配</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">后台定时测速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">每隔几分钟并发探测全部节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">持续唤醒CPU并拉高功耗</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭定时测速，按需手动触发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">减少后台卡顿与掉电</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通知栏实时网速</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">每秒刷新显示速率字符</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">频繁触发UI线程重绘</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭速率或改用静态状态通知</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无影响，通知栏更清爽</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全局代理覆盖范围</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">所有App无差别经由隧道</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大量无关国产应用撑爆连接表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">改为分应用白名单接管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">显著降低并发负载并减少误走</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">历史连接记录保留</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">保留数千条明细与统计图表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">后台数据库膨胀与内存波动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">缩短保留上限或定期清空</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常联网体验完全一致</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">建议每次关闭一至两项后正常使用一天观察体感，更容易确认哪一项是自己设备上的主要卡顿源。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">发挥余热：老旧安卓机的两种低功耗玩法与安全红线</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">何时该果断放弃单机硬扛</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/v2rayn-windows-complete-guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Windows端v2rayN多协议与内核切换指南</a>、<a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">跨平台代理客户端设备总览</a>、<a href="/top3-airports-2026" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026机场服务综合评估与对比</a>。实际部署或排查阶段也可延伸参考 <a href="/guide" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">从零上手订阅导入与基础分流教程</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>2GB内存的老安卓手机装哪个代理协议或内核会明显更省内存？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">单看协议本身，轻量简洁的加密协议在低算力CPU上的加解密开销确实比层层嵌套复杂混淆的协议更克制一些；但真正拉开内存差距的往往不是协议名称，而是客户端加载了多少规则库、是否常驻重型图形面板以及日志和连接追踪开没开满。先把客户端瘦身到精简内核+小规则集，通常比反复折腾切换协议立竿见影得多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么老旧的Android 7平板导入订阅后，所有节点都报证书错误或TLS握手失败？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的原因是系统出厂太早且长期未更新，内置的受信任根证书库已经过期或缺少新的CA根证书，访问采用现代证书链的订阅地址和HTTPS网站时会直接校验失败。除了检查设备日期时间是否准确外，部分开源客户端支持更新自带证书链；如果浏览器本身也大量报安全警告，说明该老系统已到退休边缘，更适合仅作离线阅读用途。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>分应用代理选“白名单模式”还是“黑名单模式”对低配旧机更划算？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">绝大多数情况下白名单模式（仅勾选需要走代理的那几款软件）更适合内存紧张的老机器。因为手机里装的往往是几十个高频刷流量的日常国内应用，把它们排除在外可以大幅减少进入虚拟网卡的数据包数量和连接追踪条目，既替弱鸡CPU减负，也能避免支付宝、网银或国内视频软件误触发异地登录风控。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>把老手机里的“强制停止后台进程限制”改小，会不会顺便让代理更流畅？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">刚好相反。如果在开发者选项里把后台进程限制压到“不允许后台进程”或“最多1个”，一旦你把代理客户端切到后台去开浏览器，系统自己就会优先杀掉网络服务导致瞬间断网。正确的做法是保持系统默认进程上限，手动卸掉或停用不常开的商业垃圾应用，再只给代理客户端放行电池优化白名单。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么判断我手上的旧平板到底该下armeabi-v7a还是arm64-v8a的APK？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最准的办法是连上电脑执行adb shell getprop ro.product.cpu.abi，输出arm64-v8a就下64位版，输出armeabi-v7a就只能下32位版。如果你不方便插电脑，也可以在应用商店装一个轻量硬件检测工具查看CPU架构字段，或者注意很多老机器就算处理器硬件是64位芯片，厂商出于省内存考虑出厂刷的依然可能是32位安卓系统，一定要以系统报告的ABI为准。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>关闭了所有日志和广告拦截之后，老手机还是经常半夜断流是怎么回事？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了内存回收之外，夜间锁屏断流多半和系统深度Doze休眠策略以及Wi-Fi“休眠期间保持连接”设置有关。建议进系统WLAN高级选项确认休眠不断网，检查代理客户端是否被列入省电模式冻结名单，同时留意路由器是不是开了定时重启或夜间省电降频。排查完这三项，锁屏长连稳定性通常会改善很多。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>拿旧安卓机长期插着充电器给全屋当备用热点或代理节点，安不安全？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">老设备最大的物理隐患是锂电池长期处于满电浮充和微热状态后容易老化鼓包，严重时甚至有起火风险。如果确实想把旧机固定放在桌面当备用小网关，最好放在通风散热良好的非易燃台面上，定期目视检查屏幕和后盖有没有轻微翘起；能搭配支持电量上限保护的内核模块或定时供电插座控制充电周期会更安心。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旧手机存储空间只剩几百MB了，会不会直接影响代理客户端运行？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会，而且影响很明显。安卓系统可用存储空间逼近底线时，不仅无法正常更新或解压订阅与规则文件，系统自身的SQLite数据库缓存和虚拟交换机制也会变得极慢，导致打开客户端界面就卡死甚至直接闪退。清理微信视频缓存、卸掉闲置游戏并关掉代理日志落盘，至少腾出2GB以上空闲空间后整机流畅度会明显回升。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么老安卓机打开代理后，开热点共享给电脑却发现电脑依然无法走代理？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是因为Android系统默认机制不会把手机自己运行VPN虚拟网卡的流量直接路由给下方Wi-Fi热点客户机，这是出于系统安全与运营商计费边界设计的限制。未经Root的普通老手机如果希望给同局域网电脑共享代理，通常需要客户端开启“允许局域网连接”监听HTTP/SOCKS端口，再由电脑端手动填入手机热点网关IP和对应端口。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>给旧机刷精简的第三方类原生ROM，真的能改善跑代理时的卡顿吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果原厂系统堆满了删不掉的预装后台服务和激进广告组件，刷入一套干净、来源可信的精简ROM确实能释放不少可用运存，从而让前台应用与代理服务更从容。但刷机存在变砖、丢失基带驱动甚至失去安全校验的风险，而且老旧冷门机型未必有人维护安全补丁。只在本身就是闲置备用机且具备基础救砖经验时才建议尝试。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/v2rayn-windows-complete-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Windows端v2rayN多协议与内核切换指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果你打算把重度代理规则和节点测速留在电脑端维护，可配合这篇Windows指南搭建主力环境。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨平台代理客户端设备总览</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想同时给家里平板、笔记本或路由器挑选匹配工具时，可直接浏览各系统入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026机场服务综合评估与对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查完终端性能瓶颈后，若需要重新评估线路稳定度与套餐合理性，可参考这份综合对比。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零上手订阅导入与基础分流教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">初次接触订阅链接、分应用代理和核心规则概念的朋友，不妨先通读一遍上手流程。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频故障排错、资费核对与安全问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到节点报错、订阅泄漏担忧或账单争议时，可以在常见问题库中快速找到核查要点。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/chromeos-chromebook-proxy-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Chromebook在Linux容器与Android层配置代理：路径与局域网模式对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/steam-deck-handheld-proxy-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Steam Deck掌机联网配置：桌面模式安装、游戏模式调用与下载分流</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/mesh-wifi-compatibility-with-gateway" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Mesh Wi-Fi环境接旁路由常见问题：桥接模式、漫游切换与IPv6冲突</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

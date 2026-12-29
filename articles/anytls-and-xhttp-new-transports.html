@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnyTLS与XHTTP传输层区别全面科普：填充机制、会话复用与多内核兼容现状</title>
+  <meta name="description" content="面向想搞懂新兴代理传输方案的读者，系统拆解AnyTLS的填充规则与空闲会话复用机制，讲解XHTTP的请求拆分模式、上下行分离与反代适配逻辑，并客观核对主流代理内核之间的版本差异、常见报错原因与保守选型思路。" />
+  <meta name="keywords" content="AnyTLS和XHTTP区别, AnyTLS填充方案, XHTTP传输层原理, TLS套娃特征缓解, CDN代理传输适配, Mihomo Xray兼容性" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/anytls-and-xhttp-new-transports" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="AnyTLS与XHTTP传输层区别全面科普：填充机制、会话复用与多内核兼容现状" />
+  <meta property="og:description" content="面向想搞懂新兴代理传输方案的读者，系统拆解AnyTLS的填充规则与空闲会话复用机制，讲解XHTTP的请求拆分模式、上下行分离与反代适配逻辑，并客观核对主流代理内核之间的版本差异、常见报错原因与保守选型思路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/anytls-and-xhttp-new-transports" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AnyTLS与XHTTP传输层区别全面科普：填充机制、会话复用与多内核兼容现状" />
+  <meta name="twitter:description" content="面向想搞懂新兴代理传输方案的读者，系统拆解AnyTLS的填充规则与空闲会话复用机制，讲解XHTTP的请求拆分模式、上下行分离与反代适配逻辑，并客观核对主流代理内核之间的版本差异、常见报错原因与保守选型思路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/anytls-and-xhttp-new-transports#article",
+      "headline": "AnyTLS与XHTTP传输层新方案科普：缓解TLS套娃与CDN适配思路",
+      "description": "面向想搞懂新兴代理传输方案的读者，系统拆解AnyTLS的填充规则与空闲会话复用机制，讲解XHTTP的请求拆分模式、上下行分离与反代适配逻辑，并客观核对主流代理内核之间的版本差异、常见报错原因与保守选型思路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T15:00:00+08:00",
+      "dateModified": "2026-12-29T15:00:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/anytls-and-xhttp-new-transports",
+      "keywords": "AnyTLS和XHTTP区别, AnyTLS填充方案, XHTTP传输层原理, TLS套娃特征缓解, CDN代理传输适配, Mihomo Xray兼容性",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/anytls-and-xhttp-new-transports#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "AnyTLS与XHTTP传输层新方案科普：缓解TLS套娃与CDN适配思路",
+          "item": "https://jichangbianli.org/articles/anytls-and-xhttp-new-transports"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/anytls-and-xhttp-new-transports#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "AnyTLS和XHTTP能叠加在同一条节点里吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "日常部署一般不会把两者硬拼在一起。AnyTLS跑在标准TLS上，专注会话复用与早期包长填充；XHTTP是承载VLESS等协议的HTTP传输封装，面向反代与CDN。按“直连还是过CDN”二选一更合理，强行叠加只会徒增配置复杂度与延迟。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "订阅导进客户端后，新协议节点完全消失是什么原因？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见原因有两个：一是软件内置的代理内核过旧，不认识新字段并在解析时直接跳过；二是经过了老旧订阅转换接口，脚本过滤掉了未知类型。建议先查看内核版本号，再直接导入服务商原生订阅格式，通常能马上定位问题。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "AnyTLS的填充方案会大幅增加每月流量吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这取决于服务端下发的规则。合理配置只整形连接初期的少数握手包，进入视频或大文件连续传输后会触发停止规则，整体额外消耗可控。若在高频短连接下把填充字节拉得过高，账单膨胀会更明显，按量套餐用户建议多看后台统计。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "XHTTP一定比WebSocket或gRPC更快吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定。传输层解决的是封装和中间件兼容问题，无法改变物理带宽和CDN节点负载。若地区到边缘节点存在绕路或晚高峰丢包，换哪种封装都难现奇迹。XHTTP的实际优势在于HTTP/2和HTTP/3环境下更灵活，不易因旧升级头断流。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用了AnyTLS或XHTTP就绝对不会被识别吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不是。任何公开的填充方案、分片上传或握手借用手段都是提高识别门槛的工程工具，不存在百分之百无法识别或永久免限速的方案。检测技术同样在演进，IP信誉、并发习惯与线路本身都会影响连通性，理性看待更稳妥。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "XHTTP里的几种上传模式该怎么选？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "关键看中间代理的限制。如果CDN对单次请求体长度或长流缓冲比较敏感，packet-up分包模式更不容易卡死；若是直连可控的HTTP/2或HTTP/3反代，stream-up或stream-one能减少额外请求开销，最终以实测断流率与日志为准。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "升级Xray-core后XHTTP节点突然断连怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "活跃演进的传输方案难免调整参数名、默认模式或反代兼容行为。遇到升级后断连，先在日志里确认是否提示未知模式或字段废弃，再核对客户端与服务端内核的发行差距。主力环境务必留一条常规协议备选节点方便回退。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "AnyTLS和VLESS加REALITY哪个更适合普通人？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "两者分工不同。VLESS加REALITY借用正常站点握手降低自备证书门槛，生态普及度高；AnyTLS侧重在标准TLS里优化包长特征与短连接复用。对普通用户而言，哪条在你的宽带和客户端上长期断流少、首屏快就用哪条。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "普通家庭宽带有必要折腾XHTTP上下行分离吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数日常浏览和流媒体用户没必要刻意配置。拆开上传与下载路径确实能应对个别单向限速，但也要求两端证书、超时和转发规则严丝合缝，多一份配置就多一处故障点。单路径模式只要平稳顺畅，就完全够用了。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么客观检验切换新传输方案后是否真有改善？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "别只信单点测速数值。建议在相同设备和相近时段下，重点挑晚上八点到十一点连续观察几天：看网页首屏是否干脆、长视频或在线文档是否偶发重连、手机切换Wi-Fi与流量后的恢复快慢，综合判断才不容易被偶然波动误导。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">新传输方案科普</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">AnyTLS与XHTTP传输层新方案科普：缓解TLS套娃与CDN适配思路</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">最近节点面板和内核更新说明里频繁出现AnyTLS与XHTTP。它们并非取代一切的新神药，而是分别针对嵌套TLS长度特征与反向代理适配痛点给出的工程补丁，读懂分工才能少踩版本坑。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>AnyTLS聚焦外层TLS记录长度整形，靠可调填充方案与空闲会话池缓解嵌套特征，通常独立用于直连或TLS转发。</li>
+          <li>XHTTP属于传输层封装，常搭配VLESS等上层协议，利用HTTP请求语义拆分与上下行分离改善反代和CDN兼容度。</li>
+          <li>两类方案在Xray-core、Mihomo和sing-box中的进度与字段命名仍在演进，客户端或转换器过旧容易静默丢节点。</li>
+          <li>任何填充或分帧手段只能抬高识别门槛并改善特定链路适配，不存在“绝对无法识别”或免于限速干扰的永久方案。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">老一代传输方式卡在哪里：嵌套特征与中间件摩擦</h2>
+        <div class="space-y-3"></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">嵌套加密带来的长度与节奏痕迹</h3>
+          <div class="space-y-3"></div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">穿过反向代理与CDN时的协议摩擦</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">AnyTLS的设计取向：填充规则、分帧与会话复用</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">填充字节改变的是外显长度分布，不是密码学强度。规则设得过激会显著放大移动端流量消耗与弱网重传，更合理做法是在敏感握手阶段整形，后续吞吐阶段收敛。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">AnyTLS与XHTTP核心设计机制对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">AnyTLS</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">XHTTP</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">协议层级</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">独立轻量代理协议，运行于TLS上</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">传输层封装，常配VLESS等上层协议</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核心痛点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">缓解TLS套娃记录长度与节奏特征</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">适配CDN与反代的HTTP语义与缓冲限制</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">分帧与填充</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按规则整形早期包长，后续按条件停止</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">拆为HTTP请求响应，支持字段填充</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">连接复用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内置空闲会话池，减少重复握手</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依托HTTP/2或HTTP/3，支持上下行分离</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">CDN适配</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不以CDN反代为主，偏直连转发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">原生面向HTTP中间件与CDN设计</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：参数细节会随各内核后续版本演进调整。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">XHTTP的工作机制：模式选择与上下行分离</h2>
+        <div class="space-y-3"></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">常见模式的权衡</h3>
+          <div class="space-y-3"></div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">上下行分离与CDN代价</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">三大内核兼容现状：为什么同个订阅结果不同</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">先核对软件“关于”页里实际运行的内核名称和版本号，再绕过第三方转换直接导入原生订阅。只有看到解析日志报未知字段，才能确定该升级内核还是换回常规节点。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">主流内核生态兼容与核对要点</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">内核或组件</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">AnyTLS支持</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">XHTTP支持</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核对要点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Xray-core</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">非主力路线，视发行分支</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">支持最完整，新选项率先落地</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">服务端与客户端版本尽量同步</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Mihomo</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">近期版本原生支持基础选项</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">随版本演进，部分参数或滞后</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核实内置内核而非界面版本号</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">sing-box</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较早原生引入</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">视大版本进度，未必完全对齐</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">升级留意配置结构变更公告</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旧版静态内核</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普遍无法解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">普遍无法解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无法升级时留用成熟传统协议</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">老旧转换脚本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">易静默丢弃字段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">复杂参数易变形缺失</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排障优先直导原生订阅格式</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">注：以当前软件运行日志与官方发布说明为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">选型与排障建议：何时尝鲜，何时求稳</h2>
+        <div class="space-y-3"><ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>先定位真实瓶颈：晚高峰出口拥塞或Wi-Fi丢包，换传输封装几乎无效，应先核查时段与线路负载。</li><li>按拓扑对号入座：直连想优化嵌套特征并复用短连接，观察AnyTLS或REALITY；需过CDN或严苛反代保活源站，再看XHTTP。</li><li>照顾旧设备：家有旧路由或长期不更新的手机端时，订阅中务必保留Trojan、VLESS或SS等高兼容备选节点。</li><li>摒弃绝对化预期：任何填充、分片或借用握手都不承诺“百分之百不可识别”，配合多时段网页首屏与断流次数综合评估更靠谱。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">多时段延迟与晚高峰评估方法</a>、<a href="/top3-airports-2026" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026机场推荐深度横评</a>、<a href="/blog" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">协议原理与排查笔记专栏</a>。实际部署或排查阶段也可延伸参考 <a href="/guide" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅导入与客户端上手教程</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>AnyTLS和XHTTP能叠加在同一条节点里吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">日常部署一般不会把两者硬拼在一起。AnyTLS跑在标准TLS上，专注会话复用与早期包长填充；XHTTP是承载VLESS等协议的HTTP传输封装，面向反代与CDN。按“直连还是过CDN”二选一更合理，强行叠加只会徒增配置复杂度与延迟。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>订阅导进客户端后，新协议节点完全消失是什么原因？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见原因有两个：一是软件内置的代理内核过旧，不认识新字段并在解析时直接跳过；二是经过了老旧订阅转换接口，脚本过滤掉了未知类型。建议先查看内核版本号，再直接导入服务商原生订阅格式，通常能马上定位问题。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>AnyTLS的填充方案会大幅增加每月流量吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这取决于服务端下发的规则。合理配置只整形连接初期的少数握手包，进入视频或大文件连续传输后会触发停止规则，整体额外消耗可控。若在高频短连接下把填充字节拉得过高，账单膨胀会更明显，按量套餐用户建议多看后台统计。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>XHTTP一定比WebSocket或gRPC更快吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不一定。传输层解决的是封装和中间件兼容问题，无法改变物理带宽和CDN节点负载。若地区到边缘节点存在绕路或晚高峰丢包，换哪种封装都难现奇迹。XHTTP的实际优势在于HTTP/2和HTTP/3环境下更灵活，不易因旧升级头断流。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用了AnyTLS或XHTTP就绝对不会被识别吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不是。任何公开的填充方案、分片上传或握手借用手段都是提高识别门槛的工程工具，不存在百分之百无法识别或永久免限速的方案。检测技术同样在演进，IP信誉、并发习惯与线路本身都会影响连通性，理性看待更稳妥。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>XHTTP里的几种上传模式该怎么选？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">关键看中间代理的限制。如果CDN对单次请求体长度或长流缓冲比较敏感，packet-up分包模式更不容易卡死；若是直连可控的HTTP/2或HTTP/3反代，stream-up或stream-one能减少额外请求开销，最终以实测断流率与日志为准。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>升级Xray-core后XHTTP节点突然断连怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">活跃演进的传输方案难免调整参数名、默认模式或反代兼容行为。遇到升级后断连，先在日志里确认是否提示未知模式或字段废弃，再核对客户端与服务端内核的发行差距。主力环境务必留一条常规协议备选节点方便回退。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>AnyTLS和VLESS加REALITY哪个更适合普通人？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">两者分工不同。VLESS加REALITY借用正常站点握手降低自备证书门槛，生态普及度高；AnyTLS侧重在标准TLS里优化包长特征与短连接复用。对普通用户而言，哪条在你的宽带和客户端上长期断流少、首屏快就用哪条。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>普通家庭宽带有必要折腾XHTTP上下行分离吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数日常浏览和流媒体用户没必要刻意配置。拆开上传与下载路径确实能应对个别单向限速，但也要求两端证书、超时和转发规则严丝合缝，多一份配置就多一处故障点。单路径模式只要平稳顺畅，就完全够用了。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么客观检验切换新传输方案后是否真有改善？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">别只信单点测速数值。建议在相同设备和相近时段下，重点挑晚上八点到十一点连续观察几天：看网页首屏是否干脆、长视频或在线文档是否偶发重连、手机切换Wi-Fi与流量后的恢复快慢，综合判断才不容易被偶然波动误导。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">多时段延迟与晚高峰评估方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">切换后可参考此方法区分真实体验改善与单点测速偶然波动。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解不同定位服务商在协议支持与线路兼容上的整体取舍。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">协议原理与排查笔记专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延伸阅读其他协议拆解、套餐精算与日常排障记录。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅导入与客户端上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到新协议导入解析报错时，回到基础流程逐步核对。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/vless-reality-protocol-explained" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">VLESS与REALITY原理解析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对照理解握手借用与传输层填充之间的职责边界。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/wireguard-vs-proxy-protocols" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">WireGuard VPN和常规代理协议有什么不同：内核态性能、分流与识别特征</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/dns-doh-dot-doq-comparison" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">DoH、DoT与DoQ加密DNS怎么选：端口、延迟与防污染效果对照</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/system-proxy-left-on-no-network" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">退出代理软件后全电脑断网怎么办：Windows与macOS残留系统代理清理</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ech-encrypted-client-hello-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">ECH（Encrypted Client Hello）科普：SNI加密原理与当前落地限制</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

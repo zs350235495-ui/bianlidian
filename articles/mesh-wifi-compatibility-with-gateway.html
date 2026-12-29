@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mesh Wi-Fi接旁路由常见坑：桥接模式、漫游掉线与IPv6冲突排查</title>
+  <meta name="description" content="分布式Mesh组网接入旁路由后容易出现子路由断网、走动漫游卡顿以及IPv6绕行泄漏。本文整理稳定接线拓扑、DHCP职责划分与IPv6关闭避坑清单，帮你一次性理顺全屋网络。" />
+  <meta name="keywords" content="Mesh组网加旁路由, Mesh桥接模式拓扑, 旁路由漫游断线, 旁路由IPv6冲突, 全屋Wi-Fi代理接线" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/mesh-wifi-compatibility-with-gateway" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Mesh Wi-Fi接旁路由常见坑：桥接模式、漫游掉线与IPv6冲突排查" />
+  <meta property="og:description" content="分布式Mesh组网接入旁路由后容易出现子路由断网、走动漫游卡顿以及IPv6绕行泄漏。本文整理稳定接线拓扑、DHCP职责划分与IPv6关闭避坑清单，帮你一次性理顺全屋网络。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/mesh-wifi-compatibility-with-gateway" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Mesh Wi-Fi接旁路由常见坑：桥接模式、漫游掉线与IPv6冲突排查" />
+  <meta name="twitter:description" content="分布式Mesh组网接入旁路由后容易出现子路由断网、走动漫游卡顿以及IPv6绕行泄漏。本文整理稳定接线拓扑、DHCP职责划分与IPv6关闭避坑清单，帮你一次性理顺全屋网络。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/mesh-wifi-compatibility-with-gateway#article",
+      "headline": "Mesh Wi-Fi环境接旁路由常见问题：桥接模式、漫游切换与IPv6冲突",
+      "description": "分布式Mesh组网接入旁路由后容易出现子路由断网、走动漫游卡顿以及IPv6绕行泄漏。本文整理稳定接线拓扑、DHCP职责划分与IPv6关闭避坑清单，帮你一次性理顺全屋网络。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:30:00+08:00",
+      "dateModified": "2026-12-29T16:30:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/mesh-wifi-compatibility-with-gateway",
+      "keywords": "Mesh组网加旁路由, Mesh桥接模式拓扑, 旁路由漫游断线, 旁路由IPv6冲突, 全屋Wi-Fi代理接线",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/mesh-wifi-compatibility-with-gateway#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Mesh Wi-Fi环境接旁路由常见问题：桥接模式、漫游切换与IPv6冲突",
+          "item": "https://jichangbianli.org/articles/mesh-wifi-compatibility-with-gateway"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/mesh-wifi-compatibility-with-gateway#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Mesh 路由器切成 AP 桥接模式后，还能用原来的手机 App 管理子路由吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "大多数主流品牌在 AP 模式下依然支持用官方 App 查看在线设备、拓扑图和子路由信号强度，只是与拨号、防火墙、端口转发和限速相关的路由级功能会被灰掉或隐藏，这些职责统一交回给前面的主路由负责即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "只给电视和电脑手填旁路由网关，手机连 Mesh 保持自动获取，这样安全吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这种“按需旁路”恰恰是普通家庭最不容易翻车的方案。主路由和原厂 Mesh 照常管理全家 Wi-Fi，旁路由哪怕死机或升级重启，也只会影响那几台手工改了网关的设备，家人的监控、智能音箱和日常微信完全不受牵连。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旁路由直接插在 Mesh 子路由的空 LAN 口上可以吗，一定要插母路由吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果全套 Mesh 处于 AP 桥接且是有线回程，插在子路由上理论也能通，但稳定性不如直接插在主路由或母路由旁。无线回程下把旁路由挂在子路由，所有代理流量都会多走一跳无线回程，延迟翻倍且容易拖慢整屋无线吞吐。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么光猫里找不到关闭 RA 的按钮，手机还是一直拿到公网 IPv6？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "部分运营商定制光猫隐藏了 LAN 侧 IPv6 广播开关。遇到这种情况，可以在光猫后接一台可控的主路由拨号，改用桥接模式接管网络；如果暂时无法改桥接，也可尝试把 Mesh 放在独立路由网段测试或联系运营商确认桥接权限。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "旁路由没开 DHCP，为什么家里新连的设备偶尔还是会拿到奇怪的网关地址？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了主路由和旁路由，光猫本身自带的 DHCP 经常是被遗忘的第三股势力。还有些无线中继或旧路由器插错 LAN 口也会偷偷发地址。拔掉排查或用抓包工具看一眼是谁回复了 DHCP Offer 报文，很快就能抓出抢答的盒子。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Mesh 组网开启有线回程后，能直接接在旁路由多余的网口上吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不建议让全屋高吞吐的 Mesh 回程流量全部穿过单机性能有限的旁路由网桥。除非旁路由本身就是性能充裕的多网口软路由兼主路由，否则还是让交换机或主路由承担 Mesh 节点互联，旁路由只负责需要处理的代理转发。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "关闭了 IPv6 之后，微信发图片或访问国内视频网站会变慢吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。目前国内主流应用和网站对 IPv4 的支持依然非常成熟，CDN 节点覆盖甚至往往比 IPv6 更全面。收敛 IPv6 主要是为了消除旁路由环境下的双栈分流盲区，避免出现“代理以为接管了、系统却偷偷直连超时”的诡异卡顿。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在家里用 iPhone 连接 Mesh 走旁路由时，开启代理客户端会有冲突吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "同时叠加两层代理容易出现重复加密、MTU 变小导致分片丢包以及分流规则打架。最干净的用法是二选一：在家里靠旁路由时就把手机端代理开关停掉，出门切蜂窝后再开启；如果你一定要开客户端，记得把该手机网关改回主路由直连。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么确认旁路由的防火墙 NAT 伪装到底该开还是该关？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最直观的判断标准是：当你走动或打开网页出现“能连上但瞬间断开、上传有包下载为零”时，说明大概率存在非对称路由丢弃。在单臂旁路由模式下通常开启 LAN 区域动态伪装即可兼容绝大多数原厂主路由与 Mesh 套装。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "升级 Mesh 固件后突然所有手动填旁路由的设备都上不了网了，先查哪里？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "固件升级偶尔会把原本设好的 AP 桥接模式重置回路由模式，或者重新打开了 IPv6 广播与防火墙状态检测。先登录 Mesh 后台确认工作模式和主路由网段有没有变化，再核对旁路由静态 IP 是否被重新分配给了其他设备。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Mesh接旁路由</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Mesh Wi-Fi环境接旁路由常见问题：桥接模式、漫游切换与IPv6冲突</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">单台路由器接旁路由往往插上线就能跑，换成三节点 Mesh 套装却经常变成客厅秒开、卧室转圈。问题大多不在代理核心，而是多层 NAT、DHCP 抢答和 IPv6 广播把数据包绕晕了。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Mesh 套装接入已有软路由主路由时，应尽量切到 AP（桥接）模式，让所有终端和旁路由处在同一二层广播域里。</li>
+          <li>不要同时保留主路由、Mesh 母路由和旁路由三份 DHCP 服务，全屋只能有一个明确的分配源，且按需指派默认网关与 DNS。</li>
+          <li>客厅切卧室断流十几秒，通常是终端手里缓存的网关 MAC 与实际转发路径不对称，或者开启了未配套的 ICMP 重定向。</li>
+          <li>只要局域网还在下发公网 IPv6 地址，双栈手机和电脑就会优先走直连通道绕开旁路由，排查时先统一收敛 IPv6 开关。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">Mesh 套装遇上旁路由，数据包到底绕了哪几道弯</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">在传统单路由家里，无线发射、DHCP 分配和宽带拨号都由一台盒子包办，旁路由只需要安静地接在 LAN 口旁边充当透明网关。但 Mesh 套装为了实现无缝漫游，内部自带一套控制平面、回程链路和默认路由模式。如果你直接把 Mesh 母路由当成普通二级路由插在主路由后面，它默认会再建一层全新的子网。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">双层子网一旦形成，麻烦接踵而至：旁路由躺在 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.1.x</code> 网段，连接无线网的手机却被 Mesh 分到了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.50.x</code> 网段。此时手机既找不到旁路由做默认网关，也无法访问同屋的 NAS 或打印机；就算勉强手工填了静态路由，子路由通过有线回程或无线回程转发数据帧时，也可能因为二层隔离策略丢弃非本网段应答包。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">想让全屋漫游和旁路由和平共处，核心原则其实只有一句话：减少路由器数量意义上的“三层边界”，把 Mesh 彻底还原成一台覆盖范围更大的智能交换机加无线接入点。</p></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">三种常见接线拓扑：哪一种适合普通户型</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">装修完毕、弱电箱已经定型的家里，往往没办法推倒重来，可以根据光猫位置、网线分布和手头设备选一条最省力的拓扑。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">方案一是软路由当主路由拨号，Mesh 全套切到 AP 桥接模式，旁路由挂在主路由 LAN 口或任意交换机下。所有节点共享同一网段，管理面板清晰，也是漫游最顺的接法。代价是弱电箱里得塞得下软路由和交换机。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">方案二保留原厂 Mesh 主路由拨号，把软路由仅作为单臂旁路插在 Mesh 母路由 LAN 口上，同时关闭旁路由的 DHCP，只给需要代理的手机和电脑手动填写旁路由网关和 DNS。这种改造成本最低，家里老人孩子的电视、监控完全不受影响。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">方案三是在双网口软路由下让 Mesh 保持路由模式，但只把 Mesh 的 WAN 口接到旁路由。虽然逻辑上也能走通，但遇到内网互访、游戏联机端口映射和双层 NAT 延迟时排查成本偏高，只适合临时过渡测试。</p>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">Mesh 切到 AP 桥接模式后，部分品牌要求子路由仍需接在母路由的 LAN 口下，或者通过支持透传私有漫游协议的傻瓜交换机互联。若插上去后子路由变成红色离线或退回无线回程，先检查弱电箱交换机是否开启了 VLAN 隔离或 IGMP 过滤。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Mesh Wi-Fi 接入旁路由三种拓扑对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">拓扑方案</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">网段与NAT层数</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">漫游表现</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">全家影响范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">推荐程度</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">软路由主路由＋Mesh AP桥接＋旁路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单网段单层NAT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">很顺滑，二层统一广播</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可按需全局或按设备接管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最推荐，长期最省心</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Mesh主路由拨号＋单臂旁路由（关DHCP）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单网段单层NAT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">顺滑，原厂Mesh逻辑完整</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅手动指定网关的设备生效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">推荐，最适合轻改造家庭</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Mesh保持路由模式接在旁路由后</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双网段双层NAT</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">子网内正常，跨网段互访麻烦</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">全Mesh终端均受旁路由制约</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅建议临时测试使用</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">光猫拨号＋Mesh AP＋旁路由全屋DHCP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单网段，注意光猫防抢答</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较顺滑，但依赖旁路由在线</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">旁路由重启时全屋可能断网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需提前确认光猫已关DHCP和v6</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">切记先理清唯一DHCP分配源再调整接线，防止双DHCP互相抢答造成随机断网。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">跨节点漫游掉线的真凶：ARP、DHCP 与非对称转发</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不少用户反映坐在客厅看视频一切正常，端着手机走进卧室切换子路由的瞬间，网页卡死十秒甚至直接提示无网络连接。很多人第一时间怪代理节点不稳，其实只要看一眼旁路由日志就会发现，问题往往出在局域网转发不对称上。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">当手机把默认网关指向旁路由时，去程数据包会先发给旁路由，再由旁路由转给主路由出外网；回程数据包如果不经过旁路由做源地址伪装（Masquerade），主路由会直接把回程包扔回手机。部分开启了状态防火墙的路由器或 Mesh 系统，见到“没看见去程却突然冒出回程”的数据包，就会直接当成非法包丢弃，漫游切换触发重新认证时这种现象会被成倍放大。</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>确认全屋只有一个 DHCP 服务器在发地址：如果决定由旁路由统一接管代理，就关闭主路由 DHCP 并确保 Mesh 处于 AP 模式；如果只想部分设备走代理，则保留主路由 DHCP，旁路由 DHCP 彻底关闭。</li><li>检查旁路由防火墙区域转发：在单臂旁路由模式下，按固件习惯正确配置动态伪装（NAT）与允许同区域转发，消除非对称路径引发的丢包。</li><li>谨慎看待 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">802.11r</code> 快速漫游与双频合一：部分老旧物联网设备或特定机型在跨频段切换时会短暂失联，先关闭激进漫游参数验证稳定性，再逐项打开。</li><li>关闭冲突的 ICMP 重定向：当主路由和旁路由在同一网段互相转发时，主路由不断发送重定向通知可能让手机的网关缓存反复抖动，在旁路由内核参数中禁用即可安静许多。</li></ol>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">排查漫游期间也可以顺便验证单机客户端的表现。如果你手头有安卓备用机，不妨先装好单机代理对比一下是全屋无线问题还是旁路由规则问题，配置细节可以参考[Clash Meta for Android上手指南](/articles/clash-meta-for-android-setup)；若是手机出门前后希望自动切开代理，配合[iPhone快捷指令一键开关](/articles/ipad-iphone-shortcuts-proxy-toggle)体验会更顺滑。</p></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么手动填了旁路由网关却还是慢半拍</h3>
+          <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">手机静态配置里如果只填了网关 IP 没改 DNS，域名解析依然会发给主路由或光猫，拿到的可能是国内 CDN 地址或被干扰的解析结果。静态指派时请把网关、DNS 同步指向旁路由，并顺手核对子网掩码是不是 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">255.255.255.0</code>。此外，苹果和安卓新系统默认开启“私有无线局域网地址”（随机 MAC），如果旁路由用了按 MAC 分流规则，记得针对家庭 Wi-Fi 关掉随机 MAC。</p></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">IPv6 穿透泄漏：为什么关了旁路由的 v6 还是绕行</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">这是 Mesh 加旁路由组合里最隐蔽、也最容易让人崩溃的问题。明明你在旁路由界面里把 IPv6 选项全关了，终端浏览器打开测试页面却发现依然在直连海外站点，甚至部分网站时而能开、时而超时。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">真相往往藏在光猫或主路由身上：它们仍在局域网内不停广播 RA（路由通告）和 DHCPv6，只要 Mesh 处于桥接模式，这些广播帧会原封不动穿透到每一台子路由下面的手机和电脑。现代操作系统默认实行“IPv6 优先”策略，手里只要拿到一个公网 IPv6 地址，请求就直接跳过只处理 IPv4 的旁路由，径直奔向光猫出口了。</p>
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>如果暂时用不到外网直连 IPv6 访问家中设备，最省事的方法是在光猫或主路由的 LAN 侧同时停掉 RA 广播与 DHCPv6 下发，把全屋收敛到纯 IPv4 旁路由路径。</li><li>如果确实需要保留 IPv6（比如 PT 或远程回家），就让主路由只为直连白名单或特定主机提供 v6 地址，或者把代理核心升级到完整支持双栈接管并正确配置 IPv6 规则集的版本。</li><li>别忘了关闭旁路由自身的 IPv6 DNS 解析返回（如丢弃或过滤 AAAA 记录），避免客户端拿到 v6 地址后却找不到对应通道而卡死数十秒等待回退。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">在连着 Mesh 的电脑或手机 Wi-Fi 详情里看一眼地址列表。只要除了常见的 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">192.168.x.x</code> 和 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">fe80::</code> 链路本地地址外，还多出了 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">2408</code>、<code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">2409</code> 或 <code class="px-1.5 py-0.5 rounded bg-oat/80 text-[#2E2A27] text-[0.9em] font-mono">240e</code> 开头的长地址，就说明终端拿到了运营商公网 IPv6，先从源头检查光猫和主路由广播。</div>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果你还在对比不同平台的客户端与路由固件组合，可以逛逛[设备专柜](/devices)对照排查；选型上不确定哪些链路适合长期家庭稳连，也能参考[2026 机场推荐深度横评](/top3-airports-2026)做综合评估。</p></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Mesh 加旁路由高频故障速查表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">异常现象</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见根因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先排查点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">修复思路</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">子路由附近打不开网页</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">有线回程经过带隔离交换机或双DHCP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看手机获取到的网关IP是否正确</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">换普通透传交换机并关闭多余DHCP</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">走动切换节点时卡顿十秒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">非对称路由丢包或ICMP重定向干扰</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">抓取旁路由转发日志与防火墙区域规则</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核对NAT伪装设置并禁用ICMP重定向</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关了旁路由v6仍直连漏流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">光猫或主路由继续广播RA与DHCPv6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查终端是否拿到运营商公网IPv6地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">在源头关闭RA/DHCPv6或完整适配双栈</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">苹果设备规则分流突然失效</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Wi-Fi开启了随机私有MAC地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比设备列表与实际接入MAC是否一致</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">针对家中Wi-Fi关闭随机MAC重新绑定</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分智能家居连不上Wi-Fi</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">双频合一或802.11r快速漫游不兼容</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">看掉线设备是否均为2.4G老款芯片</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单独拆分IoT访客频段或关闭激进漫游</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">若同时出现多个异常，建议按“关闭IPv6广播 → 单一DHCP → 检查NAT伪装 → 调优漫游”的顺序逐项排查。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">主流 Mesh 品牌的接线顺序与验收方法</h2>
+        <div class="space-y-3"><p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">不同品牌对桥接模式和回程的叫法略有差异，但验收动作完全通用。华为、小米、领势（Linksys）、华硕、TP-Link 等主流套装里，只要在组网管理后台把工作模式从“路由模式”切为“AP 模式 / 无线接入点 / 桥接模式”，就能卸掉多余的 NAT 和 DHCP 功能。个别品牌切到桥接后会隐藏家长控制或访客网络限速，提前心里有数即可。</p>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">改完拓扑后，别光靠网页刷得开就急着收工，建议按下面四步走一遍全屋验收：</p>
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>在主路由旁边的房间记录一次手机获取到的 IP、网关与 DNS，确认没有公网 IPv6 地址冒出。</li><li>开着一段持续播放的网页或终端长 ping，慢走穿过家里每一个子路由覆盖区，观察切换瞬间是否有明显断流或超时飙升。</li><li>断电重启一次旁路由，确认未走代理的家人设备或手动回退方案仍能立刻恢复国内上网，避免单点故障拖累全家。</li><li>分别在客厅和最远卧室检查局域网互访，确保 NAS、打印机和投屏功能不会因为 Mesh 桥接而失联。</li></ol>
+<p class="text-[#4A4541] leading-7 text-sm md:text-[15px]">如果是第一次接触订阅导入与旁路由基础接管，可以先对照[新手便当](/guide)把客户端规则跑顺；验收中遇上证书报错、打不开后台或 DNS 异常，也能在[常见避坑问答](/faq)里快速核对对应条目。</p></div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/ipad-iphone-shortcuts-proxy-toggle" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iPhone快捷指令一键开关</a>、<a href="/articles/clash-meta-for-android-setup" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Clash Meta for Android上手指南</a>、<a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">设备专柜</a>。实际部署或排查阶段也可延伸参考 <a href="/top3-airports-2026" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">2026 机场推荐深度横评</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Mesh 路由器切成 AP 桥接模式后，还能用原来的手机 App 管理子路由吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">大多数主流品牌在 AP 模式下依然支持用官方 App 查看在线设备、拓扑图和子路由信号强度，只是与拨号、防火墙、端口转发和限速相关的路由级功能会被灰掉或隐藏，这些职责统一交回给前面的主路由负责即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>只给电视和电脑手填旁路由网关，手机连 Mesh 保持自动获取，这样安全吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这种“按需旁路”恰恰是普通家庭最不容易翻车的方案。主路由和原厂 Mesh 照常管理全家 Wi-Fi，旁路由哪怕死机或升级重启，也只会影响那几台手工改了网关的设备，家人的监控、智能音箱和日常微信完全不受牵连。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旁路由直接插在 Mesh 子路由的空 LAN 口上可以吗，一定要插母路由吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果全套 Mesh 处于 AP 桥接且是有线回程，插在子路由上理论也能通，但稳定性不如直接插在主路由或母路由旁。无线回程下把旁路由挂在子路由，所有代理流量都会多走一跳无线回程，延迟翻倍且容易拖慢整屋无线吞吐。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么光猫里找不到关闭 RA 的按钮，手机还是一直拿到公网 IPv6？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">部分运营商定制光猫隐藏了 LAN 侧 IPv6 广播开关。遇到这种情况，可以在光猫后接一台可控的主路由拨号，改用桥接模式接管网络；如果暂时无法改桥接，也可尝试把 Mesh 放在独立路由网段测试或联系运营商确认桥接权限。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>旁路由没开 DHCP，为什么家里新连的设备偶尔还是会拿到奇怪的网关地址？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了主路由和旁路由，光猫本身自带的 DHCP 经常是被遗忘的第三股势力。还有些无线中继或旧路由器插错 LAN 口也会偷偷发地址。拔掉排查或用抓包工具看一眼是谁回复了 DHCP Offer 报文，很快就能抓出抢答的盒子。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Mesh 组网开启有线回程后，能直接接在旁路由多余的网口上吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不建议让全屋高吞吐的 Mesh 回程流量全部穿过单机性能有限的旁路由网桥。除非旁路由本身就是性能充裕的多网口软路由兼主路由，否则还是让交换机或主路由承担 Mesh 节点互联，旁路由只负责需要处理的代理转发。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>关闭了 IPv6 之后，微信发图片或访问国内视频网站会变慢吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会。目前国内主流应用和网站对 IPv4 的支持依然非常成熟，CDN 节点覆盖甚至往往比 IPv6 更全面。收敛 IPv6 主要是为了消除旁路由环境下的双栈分流盲区，避免出现“代理以为接管了、系统却偷偷直连超时”的诡异卡顿。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在家里用 iPhone 连接 Mesh 走旁路由时，开启代理客户端会有冲突吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">同时叠加两层代理容易出现重复加密、MTU 变小导致分片丢包以及分流规则打架。最干净的用法是二选一：在家里靠旁路由时就把手机端代理开关停掉，出门切蜂窝后再开启；如果你一定要开客户端，记得把该手机网关改回主路由直连。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么确认旁路由的防火墙 NAT 伪装到底该开还是该关？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最直观的判断标准是：当你走动或打开网页出现“能连上但瞬间断开、上传有包下载为零”时，说明大概率存在非对称路由丢弃。在单臂旁路由模式下通常开启 LAN 区域动态伪装即可兼容绝大多数原厂主路由与 Mesh 套装。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>升级 Mesh 固件后突然所有手动填旁路由的设备都上不了网了，先查哪里？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">固件升级偶尔会把原本设好的 AP 桥接模式重置回路由模式，或者重新打开了 IPv6 广播与防火墙状态检测。先登录 Mesh 后台确认工作模式和主路由网段有没有变化，再核对旁路由静态 IP 是否被重新分配给了其他设备。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ipad-iphone-shortcuts-proxy-toggle" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPhone快捷指令一键开关</a>
+            <span class="text-xs text-[#6B6560] block mt-1">出门离开Mesh无线覆盖后自动拉起手机端代理，回家自动释放避免双重接管。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-meta-for-android-setup" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Clash Meta for Android上手指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">用安卓单机客户端对比排障，快速区分是无线漫游问题还是旁路由规则异常。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">设备专柜</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查看不同终端、路由器和桌面客户端的推荐组合与排查入口。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/top3-airports-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">2026 机场推荐深度横评</a>
+            <span class="text-xs text-[#6B6560] block mt-1">规划长期居家与移动多设备方案时，可参考综合评估维度做选型。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当</a>
+            <span class="text-xs text-[#6B6560] block mt-1">尚未跑通基础订阅导入与分流的新手，建议先按教程完成单机稳定配置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到后台打不开、DNS污染或规则冲突时，快速查阅高频自检条目。</span>
+          </li>
+        
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/multiple-browsers-isolated-profiles" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">工作与生活浏览器分开走代理：多Profile端口隔离与Cookie防串号</a>
+            <span class="text-xs text-[#6B6560] block mt-1">延展对照与实操补充</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

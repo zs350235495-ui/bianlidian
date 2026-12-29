@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WSL2与Docker代理：镜像网络模式与容器镜像拉取排查设置全指南</title>
+  <meta name="description" content="面向全栈开发机场景，系统拆解Windows系统下WSL2终端和Docker容器连不上宿主机本地回环代理端口的根因，详解镜像网络模式参数、NAT动态网关兜底、守护进程配置、镜像构建传参与企业专网路由冲突的排查步骤。" />
+  <meta name="keywords" content="WSL2和Docker走代理, mirrored模式配置, Docker Desktop镜像拉取代理, WSL2访问127.0.0.1, daemon.json代理设置" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/windows11-wsl2-docker-proxy-guide" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="WSL2与Docker代理：镜像网络模式与容器镜像拉取排查设置全指南" />
+  <meta property="og:description" content="面向全栈开发机场景，系统拆解Windows系统下WSL2终端和Docker容器连不上宿主机本地回环代理端口的根因，详解镜像网络模式参数、NAT动态网关兜底、守护进程配置、镜像构建传参与企业专网路由冲突的排查步骤。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/windows11-wsl2-docker-proxy-guide" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="WSL2与Docker代理：镜像网络模式与容器镜像拉取排查设置全指南" />
+  <meta name="twitter:description" content="面向全栈开发机场景，系统拆解Windows系统下WSL2终端和Docker容器连不上宿主机本地回环代理端口的根因，详解镜像网络模式参数、NAT动态网关兜底、守护进程配置、镜像构建传参与企业专网路由冲突的排查步骤。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/windows11-wsl2-docker-proxy-guide#article",
+      "headline": "Windows 11下WSL2与Docker Desktop走代理：mirrored模式与镜像拉取设置",
+      "description": "面向全栈开发机场景，系统拆解Windows系统下WSL2终端和Docker容器连不上宿主机本地回环代理端口的根因，详解镜像网络模式参数、NAT动态网关兜底、守护进程配置、镜像构建传参与企业专网路由冲突的排查步骤。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/windows11-wsl2-docker-proxy-guide",
+      "keywords": "WSL2和Docker走代理, mirrored模式配置, Docker Desktop镜像拉取代理, WSL2访问127.0.0.1, daemon.json代理设置",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/windows11-wsl2-docker-proxy-guide#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "多设备兼容与局域网",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Windows 11下WSL2与Docker Desktop走代理：mirrored模式与镜像拉取设置",
+          "item": "https://jichangbianli.org/articles/windows11-wsl2-docker-proxy-guide"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/windows11-wsl2-docker-proxy-guide#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "开启mirrored模式后，WSL2终端里执行curl报Proxy CONNECT aborted怎么排查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这种现象通常说明TCP连接已经成功触达了宿主机代理端口，但在协议握手阶段被拒绝或提前断开。请依次核对三件事：一是客户端监听的到底是HTTP混合端口还是纯SOCKS5端口，别在HTTP_PROXY里填纯SOCKS端口；二是目标域名是否触发了代理客户端规则里的拒绝策略；三是Windows安全软件或抓包工具是否在中间重置了TLS握手。必要时打开客户端连接日志看一眼具体命中原因。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "autoProxy=true到底好不好用，要不要手动关掉？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "autoProxy会在WSL启动时自动读取Windows的系统代理开关并映射成子系统环境变量，对日常习惯把代理常开的新手确实省心。但它的局限在于变更系统代理状态后，已经打开的旧终端会话不会实时更新变量，而且部分命令行工具对带大写或小写的环境变量解析顺序不一致。如果你经常在代理与纯直连间切换，或者要跑需要精细NO_PROXY控制的脚本，关闭autoProxy并改用手动开关函数会更可控。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么配置了Docker Desktop Proxies后，拉取国内私有仓库反而变慢或报错？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这多半是因为忽略了设置页里的代理排除绕过列表。启用手动代理后，所有未列在例外中的镜像仓库域名都会尝试先绕行代理出口，内网IP或私有企业域名根本无法从公网回连，自然会报超时或解析失败。把内网镜像域、localhost、127.0.0.1以及常见私网CIDR网段完整写入绕过列表后即可恢复直连。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "WSL2里VS Code Remote安装服务端一直卡在Downloading怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "VS Code Remote插件会先尝试在Windows端下载后推送到WSL，或者直接让WSL内的脚本去访问微软分发地址。若WSL终端自身走代理不畅，或当前代理客户端开启了严格分流把部分CDN错分到不稳定出口，下载就会卡住。可以先在WSL终端里用curl测试一下网络连通性，确认环境变量已生效，必要时再检查VS Code设置里的http.proxy与remote.SSH/WSL代理继承选项。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "用host.docker.internal在容器里访问宿主代理时提示域名无法解析怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Docker Desktop默认会在内部注入host.docker.internal映射，但原生安装在Linux或WSL2里的Docker Engine并不会自动添加这条记录。在原生Engine环境下，启动容器时可以显式加上--add-host=host.docker.internal:host-gateway参数，或者改在Compose文件中使用extra_hosts声明，同时确认代理客户端允许来自docker0网桥子网的连接请求。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "mirrored模式和公司使用的零信任VPN客户端能不能和平共存？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "取决于企业VPN软件的底层驱动类型。部分基于传统全局路由接管的VPN会强制重写默认网卡和DNS，开启mirrored后容易出现WSL内能ping通公网却解析不了公司内网域名，甚至把宿主机VPN断开。遇到这类冲突时，建议先关闭dnsTunneling观察，如果依然打架，就退回默认的NAT模式并为工作目录单独建一个WSL发行版。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我修改了~/.docker/config.json的proxies段，为什么docker pull还是没变化？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是最容易混淆的两个配置位置：~/.docker/config.json里的proxies主要作用于你启动的业务容器（自动注入容器环境变量），并不会控制后台dockerd守护进程自己去拉镜像的行为。镜像拉取流量必须通过Docker Desktop图形界面的Proxies设置，或者在原生Linux Engine下通过systemd环境变量和daemon.json proxies字段来接管。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在Dockerfile里写ENV HTTPS_PROXY之后忘了删，会有什么隐患？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "除了会导致其他同事或CI服务器构建时因找不到你本机的私有IP而全部失败之外，更严重的是镜像元数据会永久保留ENV内容。如果未来镜像被上传到公开仓库或共享环境，里面若不小心包含了带账号密码或内网网段信息的代理地址，就会造成信息泄露。正确姿势是使用ARG在构建阶段临时传入，或者利用BuildKit secret机制隔离敏感信息。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows防火墙规则放行7890端口后，去咖啡馆连公共Wi-Fi会不会被别人连进来？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你在创建防火墙规则时没有限定网卡作用域，或者把配置文件放行范围勾上了“公用网络”，再加上代理软件打开了allow-lan且没设认证密码，同一局域网下的其他设备确实有可能扫到并借用你的代理端口。因此建议给规则明确绑定WSL虚拟网卡别名，同时养成在外部公共网络关闭局域网共享监听的习惯。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "git clone走SSH协议（22端口）时，HTTP_PROXY变量为什么不起作用？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "HTTP_PROXY与HTTPS_PROXY只影响走HTTP(S)协议的请求，Git的SSH协议基于原生TCP和OpenSSH连接，不会主动读取这些环境变量。遇到SSH端口连接慢或超时的情况，通常有两种处理方式：一是把仓库地址改回HTTPS形式走已有代理；二是在~/.ssh/config里为特定代码托管域名配置ProxyCommand，利用nc或connect工具把SSH流量转发至本地SOCKS5或HTTP代理端口。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>多设备兼容与局域网</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">WSL2代理设置</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-emerald-50 text-emerald-800 border-emerald-200">
+          <span>多设备兼容与局域网</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Windows 11下WSL2与Docker Desktop走代理：mirrored模式与镜像拉取设置</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">在Windows宿主上明明已经打开了代理客户端，切进WSL2跑apt更新或执行docker pull却依然超时卡死。核心症结在于虚拟网络隔离了双方的回环地址。这篇指南按真实开发机链路梳理从mirrored模式到容器构建的全套解法。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>传统NAT模式下WSL2内的127.0.0.1指向子系统自己，并非Windows宿主机；开启mirrored模式可直接打通回环访问。</li>
+          <li>Docker镜像拉取由Docker守护进程执行，与当前终端shell里的HTTP_PROXY变量是两条独立链路，必须单独配置。</li>
+          <li>容器构建阶段（docker build）不会自动继承系统代理，需要通过--build-arg传入并在Dockerfile中谨慎避免把敏感地址固化进最终镜像层。</li>
+          <li>打开allow-lan放行局域网端口时必须配合Windows防火墙作用域限制，切勿在咖啡馆或公共Wi-Fi暴露代理监听端口。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">为什么WSL2终端和容器连不上宿主的本地端口</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>回环隔离：Linux内的localhost只会找Linux自己监听的服务，不会跨边界转发到Windows。</li><li>监听范围：未开启局域网连接权限的客户端仅绑定127.0.0.1，跨网段连接直接被拒绝。</li><li>入站防火墙：Hyper-V虚拟交换机接口默认可能拦截非系统白名单端口的入站流量。</li><li>DNS与环境变量割裂：apt、git、Docker daemon各自读取不同的配置文件，并不会自动共享浏览器代理。</li></ul></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">推荐方案：启用Windows 11的mirrored镜像网络模式</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">常见疑难：为什么改完.wslconfig还是连不上</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">WSL2访问宿主机代理的两种网络架构方案对照</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">方案类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">系统要求</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">地址写法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">防火墙与监听改动</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">维护成本</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">mirrored镜像网络模式</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较新Windows 11与WSL 2.x</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接用127.0.0.1回环端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">免开allow-lan，配合firewall=true</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最低，重启不变化</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">NAT默认网关动态获取</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">兼容Windows 10/11各版本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">通过ip route读取宿主IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需开启局域网监听并放行WSL接口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中等，依赖shell封装函数</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">hosts文件硬编码固定IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅临时应急使用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手写172.x虚拟IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需开启局域网监听与防火墙放行</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，重启后地址会漂移</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">WSL内独立运行代理核心</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Linux发行版内自行部署</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接使用WSL本地回环端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无需穿透Windows宿主防火墙</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">偏高，需维护两套规则与订阅</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">路由层透明网关接管</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">需局域网具备旁路由设备</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无需在终端配置代理环境变量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">宿主与WSL均按普通终端上网</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">前期部署高，日常无感</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">个人Windows 11开发机首选mirrored模式；若受企业VPN驱动限制出现异常，再退回NAT动态网关方案。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">旧版系统或保留NAT模式时的环境变量封装</h2>
+        <div class="space-y-3">
+
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">Docker Desktop与Docker Engine镜像拉取和构建配置</h2>
+        <div class="space-y-3">
+
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">较新版本Docker已支持在daemon.json中写入proxies字段控制拉取行为，但systemd环境配置在多数Linux发行版上兼容性更直观。另外请注意：不要用ENV指令把带地址或账密的代理写死在Dockerfile里，只用ARG或BuildKit挂载，防止推送到公共仓库后泄露内网信息。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">为什么普通容器里127.0.0.1访问不到宿主机</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Docker各生命周期环节的代理配置位置速查</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-emerald-50/90 text-emerald-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">运行环节</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">实际发起请求的进程</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">有效配置位置</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见踩坑点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">docker pull 拉取镜像</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Docker守护进程dockerd</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Desktop Proxies菜单或systemd drop-in</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误以为shell里的HTTP_PROXY会自动生效</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">docker build 构建层依赖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">构建器临时容器内部进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">--build-arg参数或BuildKit配置</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">误用ENV把本地地址写死进镜像层</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">docker run 容器运行期</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">容器内业务进程</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">run命令-e参数或~/.docker/config.json</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">bridge模式下127.0.0.1指向容器自己</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">docker compose 编排启动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Compose调用引擎及各服务容器</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">compose.yaml的args/environment字段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不同服务混用内网域名却未填NO_PROXY</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">docker login 仓库鉴权</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">守护进程与CLI客户端协同</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">守护进程代理与系统证书链同步</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">私有仓库未排除直连引发证书校验报错</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">docker-compose与Docker Desktop版本迭代较快，涉及BuildKit特性时请以当前本地docker version输出为准。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-emerald-400 leading-snug">多工具协同下的冲突治理与安全边界</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>维护一份完整的NO_PROXY清单：把localhost、127.0.0.1、内网域名后缀、私网CIDR网段和本地镜像仓库域名全部列入直连例外。</li><li>区分socks5与socks5h：在WSL2终端内使用socks5h能让域名解析也经由代理远端完成，避免本地DNS污染导致工具拉取失败。</li><li>小心企业VPN抢占默认路由：开启公司VPN后mirrored模式偶发路由冲突，需要时先给公司内网网段加上明确直连策略，或切回专用WSL发行版隔离办公环境。</li><li>收紧局域网监听权限：只在需要跨网段连接时打开allow-lan，并在使用公共Wi-Fi时及时关闭或限制入站网卡别名，防止同一热点的其他设备蹭用代理端口。</li><li>排查优先用分层验证法：依次测试宿主浏览器、宿主PowerShell、WSL2终端curl、Docker拉取和容器内请求，在哪一层断掉就只修哪一层。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/macos-apple-silicon-rosetta-proxy" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Apple Silicon芯片Mac客户端原生ARM64内核对比</a>、<a href="/articles/harmonyos-next-compatibility-status" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">HarmonyOS与HarmonyOS NEXT兼容现状解析</a>、<a href="/articles/loon-ios-routing-and-plugins" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Loon入门与策略组编排指南</a>。实际部署或排查阶段也可延伸参考 <a href="/devices" class="font-medium text-emerald-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">多平台客户端设备专柜指引</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-emerald-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启mirrored模式后，WSL2终端里执行curl报Proxy CONNECT aborted怎么排查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这种现象通常说明TCP连接已经成功触达了宿主机代理端口，但在协议握手阶段被拒绝或提前断开。请依次核对三件事：一是客户端监听的到底是HTTP混合端口还是纯SOCKS5端口，别在HTTP_PROXY里填纯SOCKS端口；二是目标域名是否触发了代理客户端规则里的拒绝策略；三是Windows安全软件或抓包工具是否在中间重置了TLS握手。必要时打开客户端连接日志看一眼具体命中原因。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>autoProxy=true到底好不好用，要不要手动关掉？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">autoProxy会在WSL启动时自动读取Windows的系统代理开关并映射成子系统环境变量，对日常习惯把代理常开的新手确实省心。但它的局限在于变更系统代理状态后，已经打开的旧终端会话不会实时更新变量，而且部分命令行工具对带大写或小写的环境变量解析顺序不一致。如果你经常在代理与纯直连间切换，或者要跑需要精细NO_PROXY控制的脚本，关闭autoProxy并改用手动开关函数会更可控。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么配置了Docker Desktop Proxies后，拉取国内私有仓库反而变慢或报错？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这多半是因为忽略了设置页里的代理排除绕过列表。启用手动代理后，所有未列在例外中的镜像仓库域名都会尝试先绕行代理出口，内网IP或私有企业域名根本无法从公网回连，自然会报超时或解析失败。把内网镜像域、localhost、127.0.0.1以及常见私网CIDR网段完整写入绕过列表后即可恢复直连。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>WSL2里VS Code Remote安装服务端一直卡在Downloading怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">VS Code Remote插件会先尝试在Windows端下载后推送到WSL，或者直接让WSL内的脚本去访问微软分发地址。若WSL终端自身走代理不畅，或当前代理客户端开启了严格分流把部分CDN错分到不稳定出口，下载就会卡住。可以先在WSL终端里用curl测试一下网络连通性，确认环境变量已生效，必要时再检查VS Code设置里的http.proxy与remote.SSH/WSL代理继承选项。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>用host.docker.internal在容器里访问宿主代理时提示域名无法解析怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">Docker Desktop默认会在内部注入host.docker.internal映射，但原生安装在Linux或WSL2里的Docker Engine并不会自动添加这条记录。在原生Engine环境下，启动容器时可以显式加上--add-host=host.docker.internal:host-gateway参数，或者改在Compose文件中使用extra_hosts声明，同时确认代理客户端允许来自docker0网桥子网的连接请求。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>mirrored模式和公司使用的零信任VPN客户端能不能和平共存？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">取决于企业VPN软件的底层驱动类型。部分基于传统全局路由接管的VPN会强制重写默认网卡和DNS，开启mirrored后容易出现WSL内能ping通公网却解析不了公司内网域名，甚至把宿主机VPN断开。遇到这类冲突时，建议先关闭dnsTunneling观察，如果依然打架，就退回默认的NAT模式并为工作目录单独建一个WSL发行版。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我修改了~/.docker/config.json的proxies段，为什么docker pull还是没变化？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是最容易混淆的两个配置位置：~/.docker/config.json里的proxies主要作用于你启动的业务容器（自动注入容器环境变量），并不会控制后台dockerd守护进程自己去拉镜像的行为。镜像拉取流量必须通过Docker Desktop图形界面的Proxies设置，或者在原生Linux Engine下通过systemd环境变量和daemon.json proxies字段来接管。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在Dockerfile里写ENV HTTPS_PROXY之后忘了删，会有什么隐患？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">除了会导致其他同事或CI服务器构建时因找不到你本机的私有IP而全部失败之外，更严重的是镜像元数据会永久保留ENV内容。如果未来镜像被上传到公开仓库或共享环境，里面若不小心包含了带账号密码或内网网段信息的代理地址，就会造成信息泄露。正确姿势是使用ARG在构建阶段临时传入，或者利用BuildKit secret机制隔离敏感信息。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Windows防火墙规则放行7890端口后，去咖啡馆连公共Wi-Fi会不会被别人连进来？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果你在创建防火墙规则时没有限定网卡作用域，或者把配置文件放行范围勾上了“公用网络”，再加上代理软件打开了allow-lan且没设认证密码，同一局域网下的其他设备确实有可能扫到并借用你的代理端口。因此建议给规则明确绑定WSL虚拟网卡别名，同时养成在外部公共网络关闭局域网共享监听的习惯。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>git clone走SSH协议（22端口）时，HTTP_PROXY变量为什么不起作用？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">HTTP_PROXY与HTTPS_PROXY只影响走HTTP(S)协议的请求，Git的SSH协议基于原生TCP和OpenSSH连接，不会主动读取这些环境变量。遇到SSH端口连接慢或超时的情况，通常有两种处理方式：一是把仓库地址改回HTTPS形式走已有代理；二是在~/.ssh/config里为特定代码托管域名配置ProxyCommand，利用nc或connect工具把SSH流量转发至本地SOCKS5或HTTP代理端口。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/macos-apple-silicon-rosetta-proxy" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Apple Silicon芯片Mac客户端原生ARM64内核对比</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果在团队里同时使用Windows开发机与M系Mac笔记本，可对照查看Mac端的原生内核配置差异。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/harmonyos-next-compatibility-status" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">HarmonyOS与HarmonyOS NEXT兼容现状解析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">涉及跨终端办公联调且团队成员持有鸿蒙手机时，建议先看清不同系统版本的兼容性边界。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/loon-ios-routing-and-plugins" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Loon入门与策略组编排指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">移动端日常调试或外出查文档时，可以参考iOS端的低功耗策略组编排方法。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/devices" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">多平台客户端设备专柜指引</a>
+            <span class="text-xs text-[#6B6560] block mt-1">集中浏览Windows、macOS、iOS、Android与路由器各平台客户端指引。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估与排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">对UDP转发与延迟抖动同样敏感的开发者，可顺便了解低延迟链路评估思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">从零开始的订阅导入与新手上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">还不熟悉本地混合端口、规则模式与订阅链接基本概念的读者，建议先阅读新手指南。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错、计费争议与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到端口占用、TLS握手失败或计费安全疑问时，可前往常见问题页面速查。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

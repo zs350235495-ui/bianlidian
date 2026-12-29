@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>分流生效却显示国内IPv6：泄露排查与接管指南</title>
+  <meta name="description" content="解释分流规则配置正确却仍暴露本地IPv6地址的底层原因，提供双栈出口检测方法、系统代理与TUN接管差异对比，以及启用双栈接管或关闭IPv6的实操权衡建议。" />
+  <meta name="keywords" content="IPv6泄露导致分流失效, 分流显示国内IPv6, Happy Eyeballs双栈竞速, AAAA解析泄露, TUN接管IPv6, 关闭IPv6利弊" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/ipv6-leak-and-disable-troubleshooting" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="分流生效却显示国内IPv6：泄露排查与接管指南" />
+  <meta property="og:description" content="解释分流规则配置正确却仍暴露本地IPv6地址的底层原因，提供双栈出口检测方法、系统代理与TUN接管差异对比，以及启用双栈接管或关闭IPv6的实操权衡建议。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/ipv6-leak-and-disable-troubleshooting" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="分流生效却显示国内IPv6：泄露排查与接管指南" />
+  <meta name="twitter:description" content="解释分流规则配置正确却仍暴露本地IPv6地址的底层原因，提供双栈出口检测方法、系统代理与TUN接管差异对比，以及启用双栈接管或关闭IPv6的实操权衡建议。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/ipv6-leak-and-disable-troubleshooting#article",
+      "headline": "分流规则全对但部分网站仍显示国内IPv6：排查IPv6泄露与客户端接管",
+      "description": "解释分流规则配置正确却仍暴露本地IPv6地址的底层原因，提供双栈出口检测方法、系统代理与TUN接管差异对比，以及启用双栈接管或关闭IPv6的实操权衡建议。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/ipv6-leak-and-disable-troubleshooting",
+      "keywords": "IPv6泄露导致分流失效, 分流显示国内IPv6, Happy Eyeballs双栈竞速, AAAA解析泄露, TUN接管IPv6, 关闭IPv6利弊",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/ipv6-leak-and-disable-troubleshooting#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "断流排障与性能调优",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "分流规则全对但部分网站仍显示国内IPv6：排查IPv6泄露与客户端接管",
+          "item": "https://jichangbianli.org/articles/ipv6-leak-and-disable-troubleshooting"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/ipv6-leak-and-disable-troubleshooting#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "分流规则里已经明确写了目标域名走代理，为什么网站还是显示我的国内 IPv6？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "核心原因通常是双栈竞速与接管不完整。网站同时有 IPv4 和 IPv6 地址，浏览器优先尝试建立 IPv6 连接；如果当时你的客户端只接管了 IPv4 路由、仅开启了系统 HTTP 代理，或者浏览器自行通过安全 DNS（DoH）拿到了真实 AAAA 地址，流量就会绕过只覆盖 IPv4 的代理隧道，直接走本地宽带的原生 IPv6 网关出去。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "在路由器或电脑网卡上直接关闭 IPv6，会不会影响日常上网速度？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "对绝大多数日常浏览网页、办公和看主流流媒体的用户来说，几乎没有负面感知，因为现行主流网站仍然完整提供 IPv4 访问。唯一受影响的是依赖公网 IPv6 直连的场景，例如教育网/校园网免流量资源、没有公网 IPv4 却想从外网直连回家里的 NAS，以及部分偏爱 IPv6 互联的 PT 站点。有这些需求就不要关闭网卡 IPv6，改为在代理内核层过滤海外 AAAA 记录即可。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么打开代理软件里的 ipv6: true 后，打开国外网站反而要转圈等好几秒？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是因为不少代理线路的出口服务器本身只配置了 IPv4，并没有开通可用的原生 IPv6 路由。当你强行打开内核 IPv6 解析后，客户端会先拿 AAAA 地址尝试经由节点建立 IPv6 连接，等握手超时失败后才慢吞吞回退到 IPv4。除非你明确确认自己用的节点稳定支持 IPv6 出站，否则日常把内核 DNS 的 IPv6 关掉反而更快更稳。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "只关闭代理软件里的 IPv6 DNS 开关，就绝对不会发生 IPv6 泄露了吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "还不够彻底。如果 Chrome 或 Edge 浏览器默认开启了内置“使用安全 DNS（DoH）”，或者个别程序硬编码向外部公共 DNS 请求 AAAA 记录，它们会直接绕过代理核心拿到 IPv6 地址；此时如果 TUN 路由又没有接管 ::/1 等 IPv6 默认路由，照样会出现泄露。建议把“内核过滤 AAAA + 关闭浏览器内置 DoH + 开启 TUN 严格路由”三项组合检查。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "IPv6 泄露除了暴露大致城市归属地，还会引发哪些实际使用问题？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见的影响是地区判定混乱和频繁触发风控。例如某些海外流媒体或 AI 服务要求出口地区一致，你的 IPv4 已经切到海外，IPv6 却还留在国内，服务端一旦优先读取到 IPv6 源地址，就会直接弹“当前地区暂不支持”或不断要求进行人机验证。此外，如果你在做严格的账号地区隔离，IPv6 泄露同样会导致出口特征不一致。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "curl -4 和 curl -6 测试结果不一致，说明我该改哪个地方？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这个对照测试非常精准：如果 curl -4 输出的是代理节点 IP，而 curl -6 输出的是你家宽带的真实公网 IPv6，说明问题出在操作系统的 IPv6 路由没有被 TUN 虚拟网卡接管，或者内核漏配了 IPv6 出口拦截。你应当先开启客户端的 TUN 接管并确认 strict-route 生效，同时决定是屏蔽代理侧 AAAA 解析还是为隧道补全 IPv6 路由规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机连 Wi-Fi 检测没有泄露，一出门切到 5G 流量就冒出国内 IPv6 怎么回事？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "很多家庭路由器本身没开 IPv6 或者光猫只工作在桥接未下发状态，所以你在家连 Wi-Fi 时客观上不存在 IPv6 泄露条件；一旦走出门切换成电信、联通或移动的 4G/5G 数据网，运营商几乎默认都会分配公网 IPv6，立刻把客户端原本没拦严的 IPv6 漏洞暴露出来。排查手机端时一定要关掉 Wi-Fi 在纯蜂窝网络下复测一次。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "软路由环境下开启 Fake-IP 模式，能顺带解决局域网设备的 IPv6 泄露吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "能解决很大一部分，前提是路由器上的 DNS 劫持同时覆盖了 IPv4 和 IPv6 查询，并且你明确处理了 AAAA 记录（比如在 Fake-IP 下直接屏蔽海外 AAAA 或丢弃无代理路由的 v6 流量）。如果局域网手机通过运营商光猫或路由器下发的 RA 拿到了原生 IPv6 DNS 服务器地址，就可能直接绕开软路由的 Fake-IP 解析导致泄露，因此要在 LAN 口关闭无关 DNS 通告。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "IPv6 泄露和 DNS 泄露是一回事吗？排查顺序有什么不同？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "两者经常结伴出现但不是同一概念。DNS 泄露指的是域名解析请求本身发给了本地运营商或预期外的 DNS 服务器，暴露了你查询过哪些域名；IPv6 泄露则是实际建立业务 TCP/UDP 连接时走了本地原生 IPv6 网关，直接暴露了本地真实 IP 地址。排查上建议先堵住 DNS（确保解析可控且不透传海外 AAAA），再核查 TUN 路由确保没有旁路 IPv6 直连。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么某些浏览器无痕模式下没有 IPv6 泄露，普通窗口却有？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最常见原因是普通窗口安装了某个管理代理、去广告或安全防护扩展，干扰了系统 DNS 或代理转发策略；另一个可能是普通窗口早已打开目标站点并建立了持久化的 HTTP/3（QUIC）连接或 DNS 缓存，在代理模式切换后仍继续复用老连接。遇到这种差异，先禁用扩展逐一二分排查，并在切换代理策略后彻底重启浏览器清理连接池。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>断流排障与性能调优</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">IPv6泄露排查</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-rose-50 text-rose-800 border-rose-200">
+          <span>断流排障与性能调优</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">分流规则全对但部分网站仍显示国内IPv6：排查IPv6泄露与客户端接管</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">代理规则明明准确命中了目标域名，打开出口检测网站却依然挂着一长串国内运营商的 IPv6 地址。这通常不是规则库写错了，而是双栈环境下系统的 AAAA 解析和直连默认路由直接抢跑了原本的 IPv4 隧道。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>国内宽带与蜂窝网络近年已普遍下发公网 IPv6，浏览器默认遵循 Happy Eyeballs 竞速优先尝试 IPv6 连接，绕开了只接管 IPv4 的代理通道。</li>
+          <li>仅开启系统 HTTP 代理很难彻底拦截所有应用的 IPv6 流量；想实现全链路可控，通常需要在 TUN 模式中明确定义 IPv6 接管与 DNS 过滤策略。</li>
+          <li>在代理核心未支持或节点出站未开通 IPv6 时，一味强制“开启 IPv6 双栈”只会引发连接慢半拍或直接泄露本地真实地址。</li>
+          <li>对于纯本地局域网无 IPv6 刚需的普通桌面用户，在代理内核层禁用 IPv6 响应或仅屏蔽海外域名 AAAA 解析，往往是比改光猫最省心的收敛方案。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">一、规则命中却暴露本地地址：双栈环境下IPv6优先竞速的底层成因</h2>
+        <div class="space-y-3">
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">几年前大量家庭宽带还没有默认分配公网 IPv6，即便软件忽略了 IPv6 路由也不会触发实际泄露。如今光猫与手机流量默认双栈已成常态，只要有一环（网卡路由、DNS 解析或内核开关）没有对齐，原本正常的 IPv4 分流就会立刻被 IPv6 旁路撕开一个口子。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">二、五分钟双栈出口体检：区分AAAA解析泄露、路由绕过与浏览器缓存</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>访问双栈检测页（例如 test-ipv6.com 或支持同时展示 v4/v6 的出口查询页），分别记录 IPv4 归属地、IPv6 归属地以及 DNS 解析服务器归属。</li><li>打开代理软件的“连接/日志”页面，刷新检测页：如果页面上连这条 IPv6 连接记录都看不到，说明流量根本没有进代理内核，直接走了系统物理网卡直连。</li><li>如果日志里能看到域名解析，但目标地址显示为 240e/2408/2409 或海外原生 IPv6 且动作却是 DIRECT，说明内核收到了 AAAA 记录却没有匹配到代理规则（常见于旧版只含 IPv4 的绕过规则）。</li><li>在命令行做一次对照测试：同时执行 curl -4 和 curl -6 查询简单 IP 接口（需确认终端已受 TUN 或代理环境变量覆盖），观察两者的实际出口是否一致。</li><li>留意浏览器安全 DNS（DoH）与旧会话缓存：Chrome/Edge 若单独开启了内置安全 DNS 或 QUIC/HTTP3，有时会绕过本机代理 DNS 拿到真实 AAAA 地址。</li></ol>
+<pre class="rounded-xl bg-[#2E2A27] text-[#FFF8F0] text-xs md:text-[13px] leading-6 p-4 overflow-x-auto font-mono"><code>分别强制指定 IPv4 与 IPv6 查看出口地址：
+curl -4 -s https://api64.ipify.org
+curl -6 -s https://api64.ipify.org
+
+检查目标域名是否返回 AAAA 记录：
+nslookup -type=AAAA www.google.com
+或 dig AAAA www.google.com</code></pre>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见 IPv6 泄露症状、根本原因与排查验证特征对照表</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型症状</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">高概率成因</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">连接日志特征</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">最快捷验证方法</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">优先处理层</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IPv4 海外、IPv6 国内宽带</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TUN 仅接管 IPv4 路由或节点未管 v6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日志中看不到 IPv6 连接记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">命令行分别跑 curl -4 与 curl -6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TUN 路由表 / 严格路由</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">部分大站直接走国内且无代理图标</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统开启 IPv6，浏览器 Happy Eyeballs 竞速直连</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日志偶现 DIRECT 或无记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">查看浏览器 DevTools 远端 IP 是否为 240e/2408/2409</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS 过滤 AAAA / 代理规则</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关了 DNS ipv6 依然漏出真实地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器开启内置安全 DNS（DoH）绕开核心</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">核心无该域名 DNS 查询记录</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">检查浏览器设置中的“使用安全 DNS”</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">浏览器设置层</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅开系统代理时终端与 App 泄露</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">命令行与非浏览器程序不读 HTTP 代理字段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统代理下日志零流量</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">切到 TUN 模式复测同一命令</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">接管模式层</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启核心 ipv6 后反而打开网页卡几秒</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点出站无真实 IPv6，触发连接超时回退</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日志出现大量 IPv6 connect timeout</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对比关闭核心 ipv6 前后的首包耗时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">内核 ipv6 开关</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">手机切到 5G 后突然出现国内 IPv6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">蜂窝网络默认下发公网 v6 且 VPN 未拦 v6 路由</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Wi-Fi 正常、5G 下检测页亮出国内 v6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">关闭 Wi-Fi 仅用移动数据复测 test-ipv6</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">移动端客户端 VPN 配置</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">三、系统代理与TUN虚拟网卡接管差异：为什么仅设HTTP代理拦不住IPv6</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">四、关闭IPv6还是启用全双栈接管：家庭宽带、校园网与软路由的取舍</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>普通家用或办公单机（无公网 IPv6 入站刚需）：最省心且副作用最小的方案是在代理核心的 DNS 配置中关闭 IPv6（ipv6: false）并配合 TUN 接管，同时保留网卡本身对局域网或直连环境的兼容性。这样既不暴露真实国内 IPv6，也不会因为远端节点不支持 IPv6 而导致网页白屏等待。</li><li>依赖 IPv6 的校园网、PT 下载或远程访问 NAS：千万别一刀切去光猫里关闭全屋 IPv6！正确的做法是在内核或软路由层保留国内直连域名的 AAAA 解析与 IPv6 通路，仅对需要走代理的海外域名过滤 AAAA（返回空记录促使客户端回退 IPv4 走隧道），或者在确实确认节点本身原生支持双栈出站的前提下，把 TUN 的 IPv6 路由也完整纳入接管。</li><li>同时在排查国际线路成本与节点支持度时，你也可以参考国际跨境线路成本解析指南，理解为什么并非所有专线出口都会默认提供高质量原生 IPv6 出口——不少中继与专线架构仍以 IPv4 出口为主，强行把代理请求扔向 IPv6 反而容易绕路或丢包。</li></ul>
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">开启全双栈接管与关闭代理侧 IPv6 两种方案的权衡矩阵</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-rose-50/90 text-rose-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">方案 A：内核/DNS 关闭代理侧 IPv6</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">方案 B：TUN 完整接管双栈（节点需支持 v6）</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">方案 C：网卡彻底禁用系统 IPv6</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">防泄露可靠性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高（海外无 AAAA 记录即回退 IPv4 隧道）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高（依赖 strict-route 与规则完整性）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高（物理层彻底无 v6 出站能力）</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">节点兼容性要求</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，几乎适配所有主流 IPv4 出口节点</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，必须确认节点本身具备稳定 IPv6 出站</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，仅需常规 IPv4 节点即可</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">连接耗时表现</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极佳，避免无用 v6 握手超时回退</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">取决于节点 v6 路由质量，偶有绕远</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极佳，但损失原生直连 v6 通道</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对国内 PT/NAS/校园网影响</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无影响（保留物理网卡直连 v6 能力）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置精细时无影响，规则误写易误拦</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严重影响，无法再使用原生公网 v6 服务</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">最适用人群</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">绝大多数桌面与移动端日常分流用户</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">有明确双栈需求且节点支持高质量 v6 的玩家</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯办公机/无任何 IPv6 直连需求的单机环境</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-rose-400 leading-snug">五、Windows、macOS、移动端与内核覆写的安全收敛操作步骤</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>代理内核层（优先）：在配置文件或覆写模板里确认 dns.ipv6 与核心全局 ipv6 状态一致。若所选节点仅支持 IPv4 出站，将代理相关域名解析限制为 IPv4（禁用 AAAA 或在 Fake-IP 模式下开启过滤），并在 TUN 启用时开启 strict-route（严格路由）避免旁路逃逸。</li><li>浏览器层（必查）：关闭 Chrome/Edge/Firefox 里与本地代理 DNS 冲突的内置安全 DNS（DoH），避免浏览器绕开代理核心直接拿到海外域名的真实 AAAA 记录。</li><li>桌面系统层（兜底）：如果确认这台电脑完全不用公网 IPv6，且关闭代理内核 ipv6 后仍有旧版软件尝试直连，再考虑在系统网卡属性里取消勾选 Internet 协议版本 6（TCP/IPv6）；macOS 可在网络偏好中将 IPv6 设为“仅本地链接”。</li><li>移动端层（防漏）：iOS 与安卓的 VPN 接口多数支持选择是否拦截或拒绝未接管的 IPv6 流量；排查时先确保代理 App 内已开启 IPv6 路由接管或明确屏蔽代理域 AAAA 解析，并在蜂窝网络下重新访问检测页确认。</li><li>收尾复验：变更完毕后重启浏览器清理旧连接池，利用测速冰箱里提到的延迟与晚高峰评估步骤复查访问速度和出口一致性，若还有计费争议或安全自检疑问，可随时对照常见避坑问答。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/android-background-kill-fixes" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">安卓锁屏断代理保活排查</a>、<a href="/articles/ios-vpn-disconnect-sleep-issue" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">iPhone 息屏重连与按需连接排查</a>、<a href="/articles/clash-party-mihomo-party-guide" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">Clash Party（Mihomo Party）新手设置</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-rose-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">常见避坑问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-rose-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>分流规则里已经明确写了目标域名走代理，为什么网站还是显示我的国内 IPv6？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">核心原因通常是双栈竞速与接管不完整。网站同时有 IPv4 和 IPv6 地址，浏览器优先尝试建立 IPv6 连接；如果当时你的客户端只接管了 IPv4 路由、仅开启了系统 HTTP 代理，或者浏览器自行通过安全 DNS（DoH）拿到了真实 AAAA 地址，流量就会绕过只覆盖 IPv4 的代理隧道，直接走本地宽带的原生 IPv6 网关出去。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>在路由器或电脑网卡上直接关闭 IPv6，会不会影响日常上网速度？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">对绝大多数日常浏览网页、办公和看主流流媒体的用户来说，几乎没有负面感知，因为现行主流网站仍然完整提供 IPv4 访问。唯一受影响的是依赖公网 IPv6 直连的场景，例如教育网/校园网免流量资源、没有公网 IPv4 却想从外网直连回家里的 NAS，以及部分偏爱 IPv6 互联的 PT 站点。有这些需求就不要关闭网卡 IPv6，改为在代理内核层过滤海外 AAAA 记录即可。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么打开代理软件里的 ipv6: true 后，打开国外网站反而要转圈等好几秒？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是因为不少代理线路的出口服务器本身只配置了 IPv4，并没有开通可用的原生 IPv6 路由。当你强行打开内核 IPv6 解析后，客户端会先拿 AAAA 地址尝试经由节点建立 IPv6 连接，等握手超时失败后才慢吞吞回退到 IPv4。除非你明确确认自己用的节点稳定支持 IPv6 出站，否则日常把内核 DNS 的 IPv6 关掉反而更快更稳。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>只关闭代理软件里的 IPv6 DNS 开关，就绝对不会发生 IPv6 泄露了吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">还不够彻底。如果 Chrome 或 Edge 浏览器默认开启了内置“使用安全 DNS（DoH）”，或者个别程序硬编码向外部公共 DNS 请求 AAAA 记录，它们会直接绕过代理核心拿到 IPv6 地址；此时如果 TUN 路由又没有接管 ::/1 等 IPv6 默认路由，照样会出现泄露。建议把“内核过滤 AAAA + 关闭浏览器内置 DoH + 开启 TUN 严格路由”三项组合检查。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>IPv6 泄露除了暴露大致城市归属地，还会引发哪些实际使用问题？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见的影响是地区判定混乱和频繁触发风控。例如某些海外流媒体或 AI 服务要求出口地区一致，你的 IPv4 已经切到海外，IPv6 却还留在国内，服务端一旦优先读取到 IPv6 源地址，就会直接弹“当前地区暂不支持”或不断要求进行人机验证。此外，如果你在做严格的账号地区隔离，IPv6 泄露同样会导致出口特征不一致。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>curl -4 和 curl -6 测试结果不一致，说明我该改哪个地方？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这个对照测试非常精准：如果 curl -4 输出的是代理节点 IP，而 curl -6 输出的是你家宽带的真实公网 IPv6，说明问题出在操作系统的 IPv6 路由没有被 TUN 虚拟网卡接管，或者内核漏配了 IPv6 出口拦截。你应当先开启客户端的 TUN 接管并确认 strict-route 生效，同时决定是屏蔽代理侧 AAAA 解析还是为隧道补全 IPv6 路由规则。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机连 Wi-Fi 检测没有泄露，一出门切到 5G 流量就冒出国内 IPv6 怎么回事？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">很多家庭路由器本身没开 IPv6 或者光猫只工作在桥接未下发状态，所以你在家连 Wi-Fi 时客观上不存在 IPv6 泄露条件；一旦走出门切换成电信、联通或移动的 4G/5G 数据网，运营商几乎默认都会分配公网 IPv6，立刻把客户端原本没拦严的 IPv6 漏洞暴露出来。排查手机端时一定要关掉 Wi-Fi 在纯蜂窝网络下复测一次。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>软路由环境下开启 Fake-IP 模式，能顺带解决局域网设备的 IPv6 泄露吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">能解决很大一部分，前提是路由器上的 DNS 劫持同时覆盖了 IPv4 和 IPv6 查询，并且你明确处理了 AAAA 记录（比如在 Fake-IP 下直接屏蔽海外 AAAA 或丢弃无代理路由的 v6 流量）。如果局域网手机通过运营商光猫或路由器下发的 RA 拿到了原生 IPv6 DNS 服务器地址，就可能直接绕开软路由的 Fake-IP 解析导致泄露，因此要在 LAN 口关闭无关 DNS 通告。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>IPv6 泄露和 DNS 泄露是一回事吗？排查顺序有什么不同？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">两者经常结伴出现但不是同一概念。DNS 泄露指的是域名解析请求本身发给了本地运营商或预期外的 DNS 服务器，暴露了你查询过哪些域名；IPv6 泄露则是实际建立业务 TCP/UDP 连接时走了本地原生 IPv6 网关，直接暴露了本地真实 IP 地址。排查上建议先堵住 DNS（确保解析可控且不透传海外 AAAA），再核查 TUN 路由确保没有旁路 IPv6 直连。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么某些浏览器无痕模式下没有 IPv6 泄露，普通窗口却有？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最常见原因是普通窗口安装了某个管理代理、去广告或安全防护扩展，干扰了系统 DNS 或代理转发策略；另一个可能是普通窗口早已打开目标站点并建立了持久化的 HTTP/3（QUIC）连接或 DNS 缓存，在代理模式切换后仍继续复用老连接。遇到这种差异，先禁用扩展逐一二分排查，并在切换代理策略后彻底重启浏览器清理连接池。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/android-background-kill-fixes" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">安卓锁屏断代理保活排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">排查安卓蜂窝网络休眠与后台回收引发的断连与重连旁路泄露。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ios-vpn-disconnect-sleep-issue" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">iPhone 息屏重连与按需连接排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理清 iPhone 切网和息屏场景下 VPN 隧道重建导致的双栈短暂绕过。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/clash-party-mihomo-party-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Clash Party（Mihomo Party）新手设置</a>
+            <span class="text-xs text-[#6B6560] block mt-1">查看 Mihomo 内核客户端中 DNS、TUN 开关与覆写模板的具体位置。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">常见避坑问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">核对常见报错、安全自检与连接稳定性基础疑问。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-guoji-xianlu-chengben-zhuanxian-yuefu-jichang-zhinan" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">国际跨境线路成本解析指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解专线与中继节点的底层出站特征，判断节点是否适合双栈转发。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/troubleshooting-decision-matrix" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">一站式代理故障诊断速查表</a>
+            <span class="text-xs text-[#6B6560] block mt-1">按症状快速归类 DNS、路由与端口故障，确定先查哪一层。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱</a>
+            <span class="text-xs text-[#6B6560] block mt-1">验证关闭或接管 IPv6 后延迟、抖动与晚高峰表现是否改善。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

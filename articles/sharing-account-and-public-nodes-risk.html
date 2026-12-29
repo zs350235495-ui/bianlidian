@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>免费公共节点和合租账号能用吗：监听劫持与连坐封号</title>
+  <meta name="description" content="客观区分临时连通性测试与日常主力账号的安全边界，深度剖析免费分享节点与多人合租订阅在明文监听、恶意出口注入、IP连坐封号及凭证泄露上的真实风险，并列出敏感操作红线清单。" />
+  <meta name="keywords" content="免费公共节点风险, 合租机场账号风险, 公共代理流量监听, 共享IP连坐封号, 临时测试节点安全红线" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/sharing-account-and-public-nodes-risk" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="免费公共节点和合租账号能用吗：监听劫持与连坐封号" />
+  <meta property="og:description" content="客观区分临时连通性测试与日常主力账号的安全边界，深度剖析免费分享节点与多人合租订阅在明文监听、恶意出口注入、IP连坐封号及凭证泄露上的真实风险，并列出敏感操作红线清单。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/sharing-account-and-public-nodes-risk" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="免费公共节点和合租账号能用吗：监听劫持与连坐封号" />
+  <meta name="twitter:description" content="客观区分临时连通性测试与日常主力账号的安全边界，深度剖析免费分享节点与多人合租订阅在明文监听、恶意出口注入、IP连坐封号及凭证泄露上的真实风险，并列出敏感操作红线清单。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/sharing-account-and-public-nodes-risk#article",
+      "headline": "网上免费分享的节点与合租账号能不能用：流量监听、恶意脚本与连坐封号",
+      "description": "客观区分临时连通性测试与日常主力账号的安全边界，深度剖析免费分享节点与多人合租订阅在明文监听、恶意出口注入、IP连坐封号及凭证泄露上的真实风险，并列出敏感操作红线清单。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/sharing-account-and-public-nodes-risk",
+      "keywords": "免费公共节点风险, 合租机场账号风险, 公共代理流量监听, 共享IP连坐封号, 临时测试节点安全红线",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/sharing-account-and-public-nodes-risk#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "风险识别与防坑手册",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "网上免费分享的节点与合租账号能不能用：流量监听、恶意脚本与连坐封号",
+          "item": "https://jichangbianli.org/articles/sharing-account-and-public-nodes-risk"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/sharing-account-and-public-nodes-risk#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "只是用免费节点看一看公开的网页视频，不登录账号也会有风险吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "即便不登录任何账号，风险也没有完全归零。一方面，全局代理可能顺带让电脑后台其他软件连入该节点；另一方面，部分未严格校验的广告资源或跳转页可能被注入恶意脚本，诱导下载伪造插件。如果只是做一次性连通测试，务必在独立的无痕环境里完成并立刻断开。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "很多网站已经是HTTPS小锁标志了，免费节点还能偷看我输入的内容吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在网站证书正常且没有被安装伪造根证书的前提下，TLS加密可以挡住中间节点读取你提交的表单正文和密码。但节点运营方依然能看到你访问了哪个域名、什么时候连接、传输了多少字节的数据，而且一旦误点进未加密HTTP跳转或伪造钓鱼页，保护就会立刻失效。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "网上说的“公益慈善节点”会不会比普通免费分享更安全？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能仅凭标题自称“公益”就放松警惕。网络上任何人都可以免费建频道并贴上公益标签，普通用户根本无法审计对方服务器的真实部署与日志策略。哪怕维护者本身并无恶意，公开贴出的链接也极易被大量自动化脚本挤满，导致IP信誉迅速恶化并牵连正常访问。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "和现实里的熟人室友拼一个账号，是不是比在网上找陌生人合租安全？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "相比陌生人拼车，熟人之间确实少了一层恶意转卖和暗中偷卖链接的风险，但依然存在几个现实问题：比如双方作息叠合导致的流量分配纠纷、某一方设备误中木马引发的订阅泄露，以及同时访问某些敏感平台时因同一出口IP引发的并发风控与误封。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么连了合租账号后，常用海外邮箱或社交平台突然要求我验证手机号？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这正是典型的IP连坐风控信号。多人合租的共享出口在短期内可能同时发起大量登录、发帖或自动化请求，平台安全模型会将该IP标记为异常来源。当你随后使用同一出口登录自己原本清白的账号时，系统就会自动升级校验等级，严重时甚至会直接冻结账号。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "免费节点里常常标注“永久有效、不限流量”，这种宣传可信吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "从商业和运维成本来看几乎不可信。跨境带宽与服务器租用按月持续产生费用，真正长期稳定承载流量的服务不可能无限免费开放。这类宣传通常要么在几天后失联跑路，要么靠诱导点击高危广告、收集用户行为数据乃至夹带恶意安装包来间接获利。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果不小心在免费节点上登录过某个次要账号，事后应该怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不必过度恐慌，但需要果断完成收尾清理。先断开免费节点并切回可信网络，立即修改该账号的登录密码，同时在账号安全中心查看近期登录记录并强制退出所有历史会话。如果该账号和其他重要平台共用了相同密码，请务必一并更换为彼此独立的强密码。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "二手平台购买的合租月卡价格很便宜，为什么还是不划算？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "算总账时不能只看几块钱的月费，还要把隐性折腾与损失算进去。合租号普遍面临随时失联无处维权、车主改密踢人、晚高峰被挤爆断流以及平台账号被连坐风控的问题。相比之下，直接选用小额月付的独立入门订阅，反而能省下大量时间与安全隐患。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么在浏览器里防止后台软件蹭到临时测试用的公共节点？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最简单的办法是在测试时绝对不要开启客户端的“TUN虚拟网卡”和“系统全局代理”开关，而是仅记录本地混合端口，通过独立浏览器启动参数或专属无痕测试配置指定代理。测完之后立刻关闭该窗口并终止测试内核，就能避免日常办公软件误走陌生线路。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "买独立套餐时怎么确认不是商家又暗中把同账号倒卖给了别人？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "正规独立服务会让你用自己的邮箱注册并拥有完整后台权限，包括自主修改登录密码、绑定双因素验证、查看独立流量明细与连接数统计，以及随时重置订阅地址。只要你发现商家只肯发一条固定链接、拒绝提供独立账号后台，就应警惕其本质可能是多人拼装池。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>风险识别与防坑手册</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">免费节点与合租风险</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-stone-100 text-stone-800 border-stone-300">
+          <span>风险识别与防坑手册</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">网上免费分享的节点与合租账号能不能用：流量监听、恶意脚本与连坐封号</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">社交平台与群聊里常有人放出“公益免费节点”或低价拼车合租账号。偶尔拿它测个连通性或许无伤大雅，可一旦当成日常主力出口甚至用来登录邮箱、网银和工作后台，付出的代价往往远超省下的订阅费。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 7 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>来路不明的免费节点与合租出口属于“零信任网络”，节点运营者可轻易记录访问域名、篡改未加密页面并注入恶意脚本。</li>
+          <li>多人共用同一账号与出口IP不仅会触发并发限流，更容易因他人的违规请求导致邮箱、社媒或电商账号遭受连坐风控。</li>
+          <li>务必区分“一次性连通测试”和“长期主力使用”两种场景，绝不要在公共节点下输入密码、验证码或支付信息。</li>
+          <li>低预算用户应优先选择透明低价的独立入门月付方案，而不是把核心数字资产暴露在陌生共享出口中。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">谁在无偿提供免费节点，背后有哪些常见动机</h2>
+        <div class="space-y-3">
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">低价合租拼车与免费分享的本质差异</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">共享出口下最容易被忽视的三重连锁隐患</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>流量监听与未加密内容截取：哪怕大部分主流网站启用了HTTPS，老旧站点、部分App接口以及未开启加密的DNS查询仍可能以明文形式流经出口节点，暴露你的设备特征、访问时间与查询习惯。</li><li>响应篡改与钓鱼脚本注入：对未强制校验TLS或跳转HTTP的页面，恶意出口可以在下载文件、软件更新包或登录框中悄悄塞入劫持脚本，诱导你输入账号口令或安装伪造插件。</li><li>IP信誉污染与平台连坐风控：公共节点与多人合租号往往在同一天被数百个会话用于批量注册、爬虫抓取或异常登录。只要你紧随其后登录常用海外邮箱、云盘或社媒，就极易被判定为关联风险账号，轻则反复跳验证，重则直接冻结。</li></ul>
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">即便你只是想用免费节点临时打开一个网页，只要开启了系统代理或全局接管，后台自动同步的邮箱客户端、输入法词库、即时通讯工具和软件更新器也会在同一秒把请求送进陌生出口。</div></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">免费公共节点、多人合租账号与独立自用订阅风险对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-stone-100 text-stone-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">评估维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">网上免费公共节点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">二手低价合租账号</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">独立自用订阅账号</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">运营者透明度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极低，多为匿名转发</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低，夹杂中间商转售层</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，直接面向官方服务面板</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">流量监听与篡改风险</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，缺乏契约与审计约束</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">中高，无法核验中间端与车主</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">较低，仍依赖HTTPS与服务商规范</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">IP连坐封号概率</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极高，万人共用同一出口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高，同车行为互相波及</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">低至中，仅受同节点共享池规模影响</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">流量与并发稳定性</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">极差，随时失效或被挤爆</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">差，常遇设备超限互踢</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可控，可自主监控用量与重置</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">适用场景边界</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限无账号的临时连通测试</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不推荐作为日常主力方案</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日常办公、学习与长期稳定使用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">任何第三方代理出口都无法替代网站自身的端到端TLS加密，上表用于横向比较不同获取方式带来的额外暴露风险。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">合租订阅为什么还会演变成隐私泄露与纠纷</h2>
+        <div class="space-y-3">
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">实在需要临时救急时的最小风险操作守则</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>绝不使用主力浏览器配置：优先改用全新的无痕窗口或独立便携测试环境，确保里面没有任何已保存密码、Cookie和常用账号会话。</li><li>只开单进程定向代理，不开全局TUN：避免后台办公软件、云盘同步和通讯工具顺着陌生节点偷偷发起自动重连。</li><li>全程零输入原则：不登录邮箱、社交账号、代码托管、工作后台，更不要输入手机号、银行卡号或一次性验证码。</li><li>不下载可执行文件或安装更新：即使页面提示“浏览器版本过低请更新”，也绝不从共享出口下点击任何下载链接。</li><li>测试结束立即清空配置：删除临时订阅地址并关闭代理开关，防止日后误切换把日常流量重新切回不可信线路。</li></ol></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">低成本独立账号的更稳妥替代思路</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">不同敏感等级操作在非专属网络环境下的准入红线</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-stone-100 text-stone-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">操作类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型示例</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">免费公共节点</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">多人合租账号</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">风险说明</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯公开信息查阅</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">阅读新闻、开源文档、技术问答</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">慎用（仅无痕测试）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不建议长期使用</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仍可能被记录域名偏好或遭遇页面注入</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">下载安装软件与脚本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">获取exe/dmg/apk或系统补丁</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格禁止</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格禁止</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">若未校验哈希值，极易被替换成木马包</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">登录常规社交或论坛</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">社区发帖、评论区互动</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格禁止</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高风险不推荐</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">出口IP异常极易触发账号锁定或连坐封禁</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">访问工作后台与代码库</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">企业SSO、Git私钥、管理控制台</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格禁止</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">严格禁止</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">存在会话劫持与公司数据外泄合规隐患</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">金融支付与核心邮箱</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">网银转账、云盘找回密码、2FA管理</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">绝对禁止</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">绝对禁止</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">一旦凭证或会话暴露，损失往往难以挽回</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">只要涉及任何账号登录态或个人身份输入，都应切回可信直连网络或由你独立掌控的合规代理环境。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-stone-500 leading-snug">三步判断你手头的账号是否正处于连坐危险区</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>查验登录与验证频率：正常独立出口下，主流搜索引擎与常用平台偶尔才会弹出人机校验；若几乎每次刷新都要求反复选图验证，说明同一出口IP可能正承载大量自动化异常流量。</li><li>观察非使用时段流量变化：睡前记录面板已用流量，次日清晨对比。若电脑手机均未开启大体积下载却凭空多出数GB消耗，高度怀疑订阅被他人共用或泄露。</li><li>确认独立面板控制权：真正属于你的账号应当允许自主修改登录密码、独立启用双因素验证并随时一键重置订阅地址，而不是只能等中间商在群里发新链接。</li></ul>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/logging-and-privacy-policy-reading" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">看懂隐私政策与 TLS 加密技术边界</a>、<a href="/articles/subscription-token-reset-emergency" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">订阅链接泄露后的5分钟紧急重置流程</a>、<a href="/articles/discount-code-expiry-and-verification" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">结算页优惠码折扣核验与失效防坑</a>。实际部署或排查阶段也可延伸参考 <a href="/faq" class="font-medium text-stone-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">高频报错、计费争议与安全自检问答</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-stone-500">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>只是用免费节点看一看公开的网页视频，不登录账号也会有风险吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">即便不登录任何账号，风险也没有完全归零。一方面，全局代理可能顺带让电脑后台其他软件连入该节点；另一方面，部分未严格校验的广告资源或跳转页可能被注入恶意脚本，诱导下载伪造插件。如果只是做一次性连通测试，务必在独立的无痕环境里完成并立刻断开。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>很多网站已经是HTTPS小锁标志了，免费节点还能偷看我输入的内容吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在网站证书正常且没有被安装伪造根证书的前提下，TLS加密可以挡住中间节点读取你提交的表单正文和密码。但节点运营方依然能看到你访问了哪个域名、什么时候连接、传输了多少字节的数据，而且一旦误点进未加密HTTP跳转或伪造钓鱼页，保护就会立刻失效。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>网上说的“公益慈善节点”会不会比普通免费分享更安全？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不能仅凭标题自称“公益”就放松警惕。网络上任何人都可以免费建频道并贴上公益标签，普通用户根本无法审计对方服务器的真实部署与日志策略。哪怕维护者本身并无恶意，公开贴出的链接也极易被大量自动化脚本挤满，导致IP信誉迅速恶化并牵连正常访问。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>和现实里的熟人室友拼一个账号，是不是比在网上找陌生人合租安全？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">相比陌生人拼车，熟人之间确实少了一层恶意转卖和暗中偷卖链接的风险，但依然存在几个现实问题：比如双方作息叠合导致的流量分配纠纷、某一方设备误中木马引发的订阅泄露，以及同时访问某些敏感平台时因同一出口IP引发的并发风控与误封。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么连了合租账号后，常用海外邮箱或社交平台突然要求我验证手机号？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这正是典型的IP连坐风控信号。多人合租的共享出口在短期内可能同时发起大量登录、发帖或自动化请求，平台安全模型会将该IP标记为异常来源。当你随后使用同一出口登录自己原本清白的账号时，系统就会自动升级校验等级，严重时甚至会直接冻结账号。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>免费节点里常常标注“永久有效、不限流量”，这种宣传可信吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">从商业和运维成本来看几乎不可信。跨境带宽与服务器租用按月持续产生费用，真正长期稳定承载流量的服务不可能无限免费开放。这类宣传通常要么在几天后失联跑路，要么靠诱导点击高危广告、收集用户行为数据乃至夹带恶意安装包来间接获利。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果不小心在免费节点上登录过某个次要账号，事后应该怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不必过度恐慌，但需要果断完成收尾清理。先断开免费节点并切回可信网络，立即修改该账号的登录密码，同时在账号安全中心查看近期登录记录并强制退出所有历史会话。如果该账号和其他重要平台共用了相同密码，请务必一并更换为彼此独立的强密码。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>二手平台购买的合租月卡价格很便宜，为什么还是不划算？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">算总账时不能只看几块钱的月费，还要把隐性折腾与损失算进去。合租号普遍面临随时失联无处维权、车主改密踢人、晚高峰被挤爆断流以及平台账号被连坐风控的问题。相比之下，直接选用小额月付的独立入门订阅，反而能省下大量时间与安全隐患。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么在浏览器里防止后台软件蹭到临时测试用的公共节点？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最简单的办法是在测试时绝对不要开启客户端的“TUN虚拟网卡”和“系统全局代理”开关，而是仅记录本地混合端口，通过独立浏览器启动参数或专属无痕测试配置指定代理。测完之后立刻关闭该窗口并终止测试内核，就能避免日常办公软件误走陌生线路。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>买独立套餐时怎么确认不是商家又暗中把同账号倒卖给了别人？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">正规独立服务会让你用自己的邮箱注册并拥有完整后台权限，包括自主修改登录密码、绑定双因素验证、查看独立流量明细与连接数统计，以及随时重置订阅地址。只要你发现商家只肯发一条固定链接、拒绝提供独立账号后台，就应警惕其本质可能是多人拼装池。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/logging-and-privacy-policy-reading" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">看懂隐私政策与 TLS 加密技术边界</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理性分清代理出口能看到域名元数据却看不到HTTPS正文的技术界限，避免盲信宣传。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/subscription-token-reset-emergency" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">订阅链接泄露后的5分钟紧急重置流程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">一旦合租或测试时意外露出个人订阅链接，立刻按五步流程完成重置与改密止损。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/discount-code-expiry-and-verification" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">结算页优惠码折扣核验与失效防坑</a>
+            <span class="text-xs text-[#6B6560] block mt-1">想控制独立月付预算时，先核验真实折扣率往往比冒险买来历不明的拼车卡更稳妥。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/faq" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">高频报错、计费争议与安全自检问答</a>
+            <span class="text-xs text-[#6B6560] block mt-1">遇到并发超限、连坐验证或订阅异常等常见疑问时，可先在这里对照核查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/reviews" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">店长严选：15 款主流品牌参数对照与评分</a>
+            <span class="text-xs text-[#6B6560] block mt-1">预算明确后，可横向对比各品牌公开参数、重置规则与透明说明再挑选主力方案。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-guoji-xianlu-chengben-zhuanxian-yuefu-jichang-zhinan" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">国际线路真实成本解析与月付选型指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解跨境带宽的客观成本结构，就能一眼识破违背常识的“永久免费无限量”噱头。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志：协议原理与排查笔记专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">浏览更多围绕网络排障、套餐精算与防坑识别的实用原创教程。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/malware-cracked-client-risks" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">来历不明魔改与破解版客户端的木马风险</a>
+            <span class="text-xs text-[#6B6560] block mt-1">免费节点常与魔改客户端捆绑出现，两者叠加会成倍放大窃密与劫持风险。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

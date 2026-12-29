@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fake-IP和Redir-Host怎么选：延迟差异、兼容性与局域网过滤规则全解析</title>
+  <meta name="description" content="深入拆解Clash与mihomo内核里Fake-IP和Redir-Host两种增强模式的工作原理，说明保留网段如何省去首包域名解析等待，分析时间同步、联机打洞、局域网投屏与公司内网报错的具体成因，并提供过滤名单与实用排障清单，帮你少走弯路。" />
+  <meta name="keywords" content="Fake-IP和Redir-Host区别, enhanced-mode配置, 198.18.0.1网段作用, fake-ip-filter列表, Clash DNS解析机制" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/fake-ip-vs-redir-host-mode" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Fake-IP和Redir-Host怎么选：延迟差异、兼容性与局域网过滤规则全解析" />
+  <meta property="og:description" content="深入拆解Clash与mihomo内核里Fake-IP和Redir-Host两种增强模式的工作原理，说明保留网段如何省去首包域名解析等待，分析时间同步、联机打洞、局域网投屏与公司内网报错的具体成因，并提供过滤名单与实用排障清单，帮你少走弯路。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/fake-ip-vs-redir-host-mode" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Fake-IP和Redir-Host怎么选：延迟差异、兼容性与局域网过滤规则全解析" />
+  <meta name="twitter:description" content="深入拆解Clash与mihomo内核里Fake-IP和Redir-Host两种增强模式的工作原理，说明保留网段如何省去首包域名解析等待，分析时间同步、联机打洞、局域网投屏与公司内网报错的具体成因，并提供过滤名单与实用排障清单，帮你少走弯路。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/fake-ip-vs-redir-host-mode#article",
+      "headline": "Clash里Fake-IP和Redir-Host怎么选：延迟差异、兼容性与局域网副作用",
+      "description": "深入拆解Clash与mihomo内核里Fake-IP和Redir-Host两种增强模式的工作原理，说明保留网段如何省去首包域名解析等待，分析时间同步、联机打洞、局域网投屏与公司内网报错的具体成因，并提供过滤名单与实用排障清单，帮你少走弯路。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:15:00+08:00",
+      "dateModified": "2026-12-29T16:15:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/fake-ip-vs-redir-host-mode",
+      "keywords": "Fake-IP和Redir-Host区别, enhanced-mode配置, 198.18.0.1网段作用, fake-ip-filter列表, Clash DNS解析机制",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/fake-ip-vs-redir-host-mode#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Clash里Fake-IP和Redir-Host怎么选：延迟差异、兼容性与局域网副作用",
+          "item": "https://jichangbianli.org/articles/fake-ip-vs-redir-host-mode"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/fake-ip-vs-redir-host-mode#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么我在命令行里ping百度或谷歌都显示198.18开头的IP？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是Fake-IP正在正常工作的典型标志，并不代表电脑中了病毒或路由器被劫持。当你开启代理并启用虚拟地址模式时，内核会把域名临时映射到RFC 2544保留网段198.18.0.1/16中，等应用真正发起连接时再还原回原域名进行分流。如果你确实需要查看某个域名的真实公网IP，可以绕开本地代理DNS向指定公共DNS查询，或临时把该域名写入fake-ip-filter。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Fake-IP会不会导致ICMP ping延迟变成0毫秒或1毫秒？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "会的，因为本地的TUN虚拟网卡或代理接口直接在操作系统内部应答了发往198.18网段的探测包，ICMP报文根本没有真正跨过宽带去到远端服务器。因此在这种模式下用系统自带ping命令测出来的一两毫秒没有任何参考价值，想要了解真实跨境链路质量，必须依靠代理客户端内置的HTTP延迟检测或专门的端到端延迟与抖动评估方法。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "关闭代理软件后部分网页打不开，过几分钟又恢复正常是什么原因？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "多数情况是操作系统或浏览器缓存了代理运行期间分配的198.18假地址。软件退出后虚拟网卡随即卸载，路由表里不再有人接收这段保留地址的数据包，但浏览器在缓存TTL到期前仍会傻傻地继续访问旧IP。遇到这种情况不必重启电脑，在Windows执行ipconfig /flushdns或重启对应浏览器标签页，通常几秒钟就能重新拿回真实解析结果。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "使用系统代理而不是TUN模式时，Fake-IP还会生效吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "纯系统代理模式通常只把支持HTTP或SOCKS的浏览器流量送入本地代理端口，客户端直接把域名写在代理请求头部交给内核，并不依赖TUN拦截198.18网段的数据包。不过如果你同时把系统网卡的DNS手动指向了代理内核的监听端口，某些未走系统代理的命令行工具或应用就可能拿到198.18假地址却无路可走，最终引发连接超时。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "fake-ip-range一定要写198.18.0.1/16吗，能不能改成10.0.0.1/8？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "技术上确实可以调整为其他私网段，但极不推荐随意改成10.0.0.0/8或192.168.0.0/16这类常见局域网范围。因为公司VPN、云服务器内网、虚拟机网桥以及Docker默认子网大量占用这些地址段，一旦冲突就会导致内网服务完全失联。除非你所在的特殊网络环境恰好占用了198.18测试段，否则沿用默认值是最稳妥且维护成本最低的选择。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "游戏下载更新变慢，把游戏平台域名加进fake-ip-filter有用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果问题出在下载域名没有正确命中就近CDN节点，单纯加入fake-ip-filter只能让它先返回真实地址，真正起作用的是DNS分流归属与规则本身是否走直连。你需要确认该下载域名既被国内上游DNS解析以获得本地运营商CDN，又在分流规则中指向DIRECT直连策略。仅改过滤表而遗漏直连规则，流量仍可能绕行远端出口造成带宽受限。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手机端Shadowrocket或Clash客户端也适用同样的Fake-IP逻辑吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "原理完全相通。移动端的VPN扩展接口本质上和桌面端TUN类似，都会在手机里建立一张虚拟隧道网卡并接管系统DNS查询，默认大多使用Fake-IP来减少蜂窝网络下的等待耗时并降低唤醒功耗。如果你在手机上遇到校园网认证页打不开、智能家居App找不到设备或银行客户端报错，同样可以检查客户端设置里的跳过假IP列表或分流白名单。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启Fake-IP之后是不是就绝对不会发生DNS泄露了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "并非如此。Fake-IP主要防止了系统拿到假地址后抢先在本地建立直连解析，但内核自己在决定分流策略、评估fallback条件或处理被fake-ip-filter豁免的域名时，仍然需要向你配置的nameserver发起真实上游查询。如果默认上游全部填了本地运营商DNS又没启用respect-rules或合理分流策略，海外域名照样可能在后台查询时暴露给本地网络。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "局域网里有软路由做透明代理时，电视盒和打印机该如何避开Fake-IP副作用？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在软路由架构下有两种常用处理方式：第一是在fake-ip-filter里完整列出局域网后缀、投屏发现域与家电云端探测域名；第二则是直接在DHCP或防火墙策略里把电视、打印机和智能网关划入绕过透明代理的独立名单，让它们直接使用光猫或主路由提供的DNS与出口。后者隔离得更彻底，也避免后续某个固件更新换了新域名后再次出现兼容性中断。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "新版本内核把redir-host标记为弃用后，遇到不兼容软件该怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "优先利用fake-ip-filter对该软件依赖的域名做精确放行，同时打开内核自带的域名嗅探能力以便在仅见IP时还能通过TLS握手识别主机名。如果某款桌面软件极端依赖真实IP且域名动态变化难以枚举，可以考虑把该进程名直接加入规则直连，或者借助fake-ip-filter-mode设为白名单思路，只让明确需要代理的站点进入虚拟地址池。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">Fake-IP解析</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">Clash里Fake-IP和Redir-Host怎么选：延迟差异、兼容性与局域网副作用</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">同样导入一份订阅，有人开启TUN后网页秒开却连不上打印机，有人切回传统映射后首屏转圈明显变长。问题根源往往不在节点线路，而在内核如何应答系统发起的第一条DNS查询。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 8 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>Fake-IP通过把域名即时映射到198.18.0.1/16保留地址，让代理内核免去本地先等真实IP的时间开销，并避免代理侧二次域名解析。</li>
+          <li>Redir-Host先向外部DNS取回真实地址，再依靠域名与IP的缓存表反查原始主机名，兼容传统网络探测工具但容易因TTL短或双域名共用IP而失准。</li>
+          <li>NTP校时、游戏P2P打洞、局域网mDNS设备发现及企业内网单点登录等场景依赖真实IP或原样透传，必须配合fake-ip-filter精确放行。</li>
+          <li>桌面日常与软路由透明代理通常优先使用Fake-IP并维护过滤表；排查接口报错、抓包定位或运行老旧办公软件时再考虑切换或分流。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">两种增强模式到底在拦截链路的哪一步动手</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">该网段专供设备基准测试，公网不会广播路由，家庭与办公网多用192.168或10段，冲突极低。六万余个地址足以缓存海量域名，重启核心或达上限即自动回收。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">延迟差异、内存占用与现代内核演进现状</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">域名嗅探（Sniffer）能完全取代Fake-IP吗</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">Fake-IP与Redir-Host核心工作机制对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">对比维度</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Fake-IP模式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">Redir-Host模式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">工程选型提示</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">DNS应答内容</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">立即返回198.18.0.1/16保留地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">转发上游查询并返回真实公网或内网IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">依赖真实地址的工具需豁免Fake-IP</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">首包建立耗时</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">几乎无本地DNS等待，连接迅速发起</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">必须等待上游DNS响应后才能握手</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">跨网新站点访问时Fake-IP体感更轻快</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">CDN共享IP串台</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">按域名独立分配假地址，基本不冲突</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多域名共用边缘IP时易发生映射覆盖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高并发访问大厂云服务时Fake-IP更稳</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">代理侧解析次数</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">海外域名通常仅由远端出口解析一次</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">本地先查一遍，代理节点往往还需重查</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">减少一次跨区解析有助于就近接入CDN</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">抓包与诊断直观度</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">日志充斥198.18占位符，需对照映射表</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">直接显示真实地址，便于传统运维工具查看</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">排障时可在内核面板反查域名关联记录</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">对比基于标准mihomo及Clash兼容内核的常规分流行为；具体字段名称可能随客户端版本有所调整。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">Fake-IP在局域网与桌面软件中的典型副作用</h2>
+        <div class="space-y-3">
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>时间同步出错：NTP校验返回IP并向123端口发包，若假地址未被TUN正确接管，时钟漂移会引发证书报错。</li><li>局域网设备失联：NAS、投屏与打印机常用.local或.lan后缀，被Fake-IP接管后流量误入代理核心而非交换机。</li><li>企业VPN冲突：办公客户端常检查域名是否落在公司私网段，看到198.18便判定越界并拒绝单点登录。</li><li>STUN打洞降级：联机与语音软件用STUN探测公网映射，返回假IP易误判为严格NAT导致组队卡顿。</li><li>诊断输出失真：ping或nslookup满屏198.18占位符，排障时容易误以为宽带被劫持。</li></ul>
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">用fake-ip-filter与真实IP回退实现精细放行</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">有人为了省心把整个国内域名列表直接粘贴到fake-ip-filter里，结果内核每次访问国内站点都要同步等待外部DNS解析，反而丧失了快速响应优势，还可能让规则匹配退化为纯IP匹配。过滤表只应收录确实需要真实IP的特殊协议和内网主机。</div></div>
+        
+        <div class="mt-4">
+          <h3 class="text-base md:text-lg font-bold text-[#2E2A27] mb-2">blacklist与whitelist过滤模式的区别</h3>
+          <div class="space-y-3"></div>
+        </div>
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">常见软件与协议的fake-ip-filter处理建议</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">场景或流量类型</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">典型特征或域名范围</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">建议策略</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">忽略处理可能带来的后果</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">局域网私有服务</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">*.lan、*.local、路由器管理域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加入filter返回真实内网IP</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无法打开NAS界面、打印机脱机、投屏消失</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统校时协议</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">time.*.com、ntp.*.com</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加入filter直接透传</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">系统时间偏移导致TLS证书校验报错</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Wi-Fi认证探测</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">msftconnecttest、captive探测域名</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加入filter返回真实地址</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">酒店或校园网弹不出登录页，图标提示离线</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">STUN与联机打洞</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">+.stun.*.*、语音平台探测域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加入filter并结合直连分流</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">NAT类型误判，组队语音卡顿或房间连不上</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">企业办公与银行控件</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">公司内网后缀、特定安全校验域</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">加入filter避免触发网段风控</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">单点登录循环失败或插件提示环境异常</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-[#6B6560] leading-5">仅建议按实际遇到的软件逐条添加豁免，避免无节制堆砌规则拖慢核心匹配效率。</p>
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">按使用场景决策与故障定位顺序</h2>
+        <div class="space-y-3">
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>查解析IP形态：若终端返回198.18且软件提示证书或网段异常，优先考虑缺少过滤豁免。</li><li>查TUN与路由表：Fake-IP依赖虚拟网卡接管198.18.0.0/16；驱动失效时假地址立刻变黑洞超时。</li><li>验证豁免效果：将可疑域名写入fake-ip-filter并清空缓存，恢复则说明软件依赖真实地址。</li><li>核对DNS防泄露：返回真实IP后若仍被定位错乱，问题已转向规则顺序与上游DNS归属。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/dns-leak-mechanism-and-prevention" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">DNS泄露检测与防泄露分流指南</a>、<a href="/articles/ech-encrypted-client-hello-basics" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">ECH加密Client Hello原理解析</a>、<a href="/articles/tun-mode-wont-start-errors" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">TUN虚拟网卡启动失败排查</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱延迟与晚高峰评估</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么我在命令行里ping百度或谷歌都显示198.18开头的IP？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">这是Fake-IP正在正常工作的典型标志，并不代表电脑中了病毒或路由器被劫持。当你开启代理并启用虚拟地址模式时，内核会把域名临时映射到RFC 2544保留网段198.18.0.1/16中，等应用真正发起连接时再还原回原域名进行分流。如果你确实需要查看某个域名的真实公网IP，可以绕开本地代理DNS向指定公共DNS查询，或临时把该域名写入fake-ip-filter。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Fake-IP会不会导致ICMP ping延迟变成0毫秒或1毫秒？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">会的，因为本地的TUN虚拟网卡或代理接口直接在操作系统内部应答了发往198.18网段的探测包，ICMP报文根本没有真正跨过宽带去到远端服务器。因此在这种模式下用系统自带ping命令测出来的一两毫秒没有任何参考价值，想要了解真实跨境链路质量，必须依靠代理客户端内置的HTTP延迟检测或专门的端到端延迟与抖动评估方法。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>关闭代理软件后部分网页打不开，过几分钟又恢复正常是什么原因？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">多数情况是操作系统或浏览器缓存了代理运行期间分配的198.18假地址。软件退出后虚拟网卡随即卸载，路由表里不再有人接收这段保留地址的数据包，但浏览器在缓存TTL到期前仍会傻傻地继续访问旧IP。遇到这种情况不必重启电脑，在Windows执行ipconfig /flushdns或重启对应浏览器标签页，通常几秒钟就能重新拿回真实解析结果。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>使用系统代理而不是TUN模式时，Fake-IP还会生效吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">纯系统代理模式通常只把支持HTTP或SOCKS的浏览器流量送入本地代理端口，客户端直接把域名写在代理请求头部交给内核，并不依赖TUN拦截198.18网段的数据包。不过如果你同时把系统网卡的DNS手动指向了代理内核的监听端口，某些未走系统代理的命令行工具或应用就可能拿到198.18假地址却无路可走，最终引发连接超时。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>fake-ip-range一定要写198.18.0.1/16吗，能不能改成10.0.0.1/8？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">技术上确实可以调整为其他私网段，但极不推荐随意改成10.0.0.0/8或192.168.0.0/16这类常见局域网范围。因为公司VPN、云服务器内网、虚拟机网桥以及Docker默认子网大量占用这些地址段，一旦冲突就会导致内网服务完全失联。除非你所在的特殊网络环境恰好占用了198.18测试段，否则沿用默认值是最稳妥且维护成本最低的选择。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>游戏下载更新变慢，把游戏平台域名加进fake-ip-filter有用吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">如果问题出在下载域名没有正确命中就近CDN节点，单纯加入fake-ip-filter只能让它先返回真实地址，真正起作用的是DNS分流归属与规则本身是否走直连。你需要确认该下载域名既被国内上游DNS解析以获得本地运营商CDN，又在分流规则中指向DIRECT直连策略。仅改过滤表而遗漏直连规则，流量仍可能绕行远端出口造成带宽受限。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>手机端Shadowrocket或Clash客户端也适用同样的Fake-IP逻辑吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">原理完全相通。移动端的VPN扩展接口本质上和桌面端TUN类似，都会在手机里建立一张虚拟隧道网卡并接管系统DNS查询，默认大多使用Fake-IP来减少蜂窝网络下的等待耗时并降低唤醒功耗。如果你在手机上遇到校园网认证页打不开、智能家居App找不到设备或银行客户端报错，同样可以检查客户端设置里的跳过假IP列表或分流白名单。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启Fake-IP之后是不是就绝对不会发生DNS泄露了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">并非如此。Fake-IP主要防止了系统拿到假地址后抢先在本地建立直连解析，但内核自己在决定分流策略、评估fallback条件或处理被fake-ip-filter豁免的域名时，仍然需要向你配置的nameserver发起真实上游查询。如果默认上游全部填了本地运营商DNS又没启用respect-rules或合理分流策略，海外域名照样可能在后台查询时暴露给本地网络。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>局域网里有软路由做透明代理时，电视盒和打印机该如何避开Fake-IP副作用？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在软路由架构下有两种常用处理方式：第一是在fake-ip-filter里完整列出局域网后缀、投屏发现域与家电云端探测域名；第二则是直接在DHCP或防火墙策略里把电视、打印机和智能网关划入绕过透明代理的独立名单，让它们直接使用光猫或主路由提供的DNS与出口。后者隔离得更彻底，也避免后续某个固件更新换了新域名后再次出现兼容性中断。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>新版本内核把redir-host标记为弃用后，遇到不兼容软件该怎么办？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">优先利用fake-ip-filter对该软件依赖的域名做精确放行，同时打开内核自带的域名嗅探能力以便在仅见IP时还能通过TLS握手识别主机名。如果某款桌面软件极端依赖真实IP且域名动态变化难以枚举，可以考虑把该进程名直接加入规则直连，或者借助fake-ip-filter-mode设为白名单思路，只让明确需要代理的站点进入虚拟地址池。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/dns-leak-mechanism-and-prevention" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">DNS泄露检测与防泄露分流指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">理解Fake-IP之后，继续核对内核上游DNS查询是否仍可能向本地运营商泄露访问意图。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/ech-encrypted-client-hello-basics" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">ECH加密Client Hello原理解析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解SNI加密机制对域名嗅探和分流识别带来的新变化与落地限制。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/tun-mode-wont-start-errors" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">TUN虚拟网卡启动失败排查</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果开启Fake-IP与TUN后出现198.18网段全超时，可优先对照此文检查虚拟驱动与权限。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱延迟与晚高峰评估</a>
+            <span class="text-xs text-[#6B6560] block mt-1">Fake-IP下本地ping无参考价值，使用科学方法评估延迟、抖动与晚高峰表现。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/online-gaming-low-latency-vpn-ladder-rankings-2026" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">外服游戏低延迟节点评估指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">外服玩家在排查STUN与NAT状态之余，可参考游戏低延迟链路选型思路。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志协议与排查专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">浏览更多网络协议工程原理、分流策略与排障笔记文章。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当订阅导入与上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">如果尚未完成客户端导入与基础模式配置，可从入门教程逐步搭起环境。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/trojan-protocol-strengths-and-limits" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">Trojan协议特征与TLS开销分析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">结合上层代理协议的TLS握手特性，理解完整请求链路里的开销来源。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>代理Sniffer流量嗅探原理：如何修好IP直连分流</title>
+  <meta name="description" content="解析Mihomo与sing-box等代理客户端的流量嗅探（Sniffer）原理，讲清TLS SNI、HTTP Host与QUIC域名还原机制，以及误判副作用与稳定配置建议。" />
+  <meta name="keywords" content="Clash流量嗅探Sniffer" />
+  <link rel="canonical" href="https://jichangbianli.org/articles/sniffer-domain-sniffing-in-proxy" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="applicable-device" content="pc,mobile" />
+  <meta http-equiv="Cache-Control" content="no-transform" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="代理Sniffer流量嗅探原理：如何修好IP直连分流" />
+  <meta property="og:description" content="解析Mihomo与sing-box等代理客户端的流量嗅探（Sniffer）原理，讲清TLS SNI、HTTP Host与QUIC域名还原机制，以及误判副作用与稳定配置建议。" />
+  <meta property="og:url" content="https://jichangbianli.org/articles/sniffer-domain-sniffing-in-proxy" />
+  <meta property="og:site_name" content="机场便利店 Speed Mart" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="代理Sniffer流量嗅探原理：如何修好IP直连分流" />
+  <meta name="twitter:description" content="解析Mihomo与sing-box等代理客户端的流量嗅探（Sniffer）原理，讲清TLS SNI、HTTP Host与QUIC域名还原机制，以及误判副作用与稳定配置建议。" />
+  <meta name="twitter:image" content="https://jichangbianli.org/favicon.svg" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://jichangbianli.org/articles/sniffer-domain-sniffing-in-proxy#article",
+      "headline": "代理客户端的流量嗅探（Sniffer）是什么：为什么能修好IP直连分流",
+      "description": "解析Mihomo与sing-box等代理客户端的流量嗅探（Sniffer）原理，讲清TLS SNI、HTTP Host与QUIC域名还原机制，以及误判副作用与稳定配置建议。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-29T16:55:00+08:00",
+      "dateModified": "2026-12-29T16:55:00+08:00",
+      "mainEntityOfPage": "https://jichangbianli.org/articles/sniffer-domain-sniffing-in-proxy",
+      "keywords": "Clash流量嗅探Sniffer",
+      "author": {
+        "@type": "Organization",
+        "name": "机场便利店 Speed Mart",
+        "url": "https://jichangbianli.org/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "机场便利店",
+        "url": "https://jichangbianli.org/",
+        "logo": "https://jichangbianli.org/favicon.svg"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://jichangbianli.org/articles/sniffer-domain-sniffing-in-proxy#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "首页",
+          "item": "https://jichangbianli.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "便利店日志",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "网络协议与工程原理",
+          "item": "https://jichangbianli.org/blog"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "代理客户端的流量嗅探（Sniffer）是什么：为什么能修好IP直连分流",
+          "item": "https://jichangbianli.org/articles/sniffer-domain-sniffing-in-proxy"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://jichangbianli.org/articles/sniffer-domain-sniffing-in-proxy#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "开启流量嗅探（Sniffer）会不会泄露我的隐私或降低HTTPS安全性？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。流量嗅探完全运行在你自己的本地代理客户端或家庭路由器内部，且它读取的只是TLS ClientHello中的SNI扩展、QUIC Initial帧内嵌SNI或明文HTTP的Host请求头。这些字段在加密隧道建立前本来就是可见的路由元数据，Sniffer既不安装中间人根证书，也不解密任何加密后的网页内容、账号密码或业务载荷。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我已经用了fake-ip模式，还有必要打开Sniffer吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "依然建议作为兜底保留。fake-ip虽然能管住乖乖调用系统DNS的绝大多数应用，但现在不少浏览器和App内置了DoH（加密DNS），或者干脆硬编码了某些公共DNS服务器IP直连查询，这些请求会绕过fake-ip映射表直接以纯IP到达代理核心。保留轻量Web端口的Sniffer，就能把这些漏网之鱼的域名重新认回来。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "开启override-destination和不开启有什么本质区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不开启时，Sniffer提取出域名仅用于内部规则匹配，帮你决定这条连接该走直连还是哪个代理分组，实际向外建连时仍沿用原来的纯IP目标；开启后，核心还会把出站目标地址直接替换成嗅探到的域名。后者好处是能让远端代理在出口侧重新解析出更优的CDN IP并规避本地污染，缺点是少数硬编码IP调度的应用可能因此出现兼容问题。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么打开Sniffer后，家里某款智能家居App反而离线了？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "部分物联网设备或厂商私有云客户端虽然借用了443等常见端口，但实际跑的是自定义心跳协议，或者携带了非标准伪造的SNI标识。Sniffer试图解析并强制覆盖目标地址后，设备反而无法连上原本的调度服务器。遇到这种情况，只需把对应厂商域名或设备局域网IP段加入skip-domain或例外跳过列表即可恢复正常。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么不应该把所有TCP端口都放进Sniffer嗅探列表？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "因为有些非Web协议（比如SSH、SMTP或部分数据库协议）在连接建立后是服务端先发送欢迎报文，客户端要等收到横幅后才说话。如果你对这些端口强开嗅探，代理核心会死等客户端先发ClientHello或HTTP请求头，双方互等直到连接超时，表现为SSH怎么都连不上或者邮件客户端卡死。所以端口务必精准收敛。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "HTTP/3（QUIC）流量也能被Sniffer嗅探出域名吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以，前提是你的代理内核支持QUIC嗅探并且在配置中启用了UDP 443等对应端口。虽然QUIC对数据包进行了封装，但首个Initial数据包中依然包含TLS 1.3 ClientHello以及SNI信息，且规范使用的是公开固定的初始密钥，因此客户端内核在收到并重组相关UDP分片后，能够准确提取目标域名用于规则匹配。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果目标网站启用了ECH（Encrypted ClientHello），Sniffer会失效吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在ECH全面生效的情况下，真正敏感的目标站点SNI会被加密隐藏，外层仅保留一个公开的公共域（如CDN共享入口名）。此时仅靠嗅探ClientHello确实无法还原出真实的内部业务域名，分流会更依赖代理客户端接管的DNS解析本身（如fake-ip）或IP/进程规则。目前ECH仍在逐步普及中，短期内传统SNI嗅探仍覆盖绝大多数场景。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Sniffer会明显增加手机或软路由的CPU耗电吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "正常仅针对80/443等常见端口做TLS SNI与HTTP Host提取时，只在每条新连接建立最初的寥寥几百字节上运行一次，并不会持续扫描后续传输的几个GB视频流量，因此平均算力开销很小。不过在高并发软路由上若开启大范围端口匹配或大量QUIC多包分片缓存重组，还是会带来一定的内存与处理器占用增加，合理收敛端口就能避免浪费。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么验证Sniffer到底有没有在我的客户端里正常工作？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "最直观的办法是打开客户端的实时连接（Connections）界面，找一个先前内置DoH或习惯纯IP直连的应用发起访问。如果该条连接记录里的目标从纯IP变成了真实域名，并且命中了对应的DOMAIN或RULE-SET规则而非兜底规则，同时能在连接详情里看到sniffHost等相关信息，就说明嗅探已经成功生效。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "配置了Sniffer以后，连接突然完全打不开网页怎么快速排查？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先做最简单的二分法测试：把sniffer.enable临时改为false并重载配置，看网页是否立刻恢复。如果关闭后恢复，重点检查是否把非Web端口误加入了列表、override-destination是否触发了本地解析与远端调度冲突，或是不是特定域名需要加入skip名单；如果关闭后依然打不开，问题通常在DNS配置、节点本身连通性或本地路由，按基础排障清单继续往下查即可。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/css/style.css" as="style" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    svg { max-width: 100%; height: auto; }
+    header svg { max-height: 48px; }
+    .navbar-blur { backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); }
+    .mobile-menu-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; }
+    .mobile-menu-enter.open { max-height: 480px; opacity: 1; }
+    #readingProgressBar { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #E8935A, #F5D78E); width: 0%; z-index: 9999; transition: width 0.1s ease-out; }
+    body { background-color: #FDFBF7; color: #2E2A27; font-family: 'Noto Sans SC', 'Outfit', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+  <div id="readingProgressBar"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 navbar-blur bg-[#FFF8F0]/90 border-b border-oat/70" id="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px]">
+        <a href="/" class="flex items-center gap-2.5 group py-1" aria-label="机场便利店首页">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="flex-shrink-0" style="width:36px;height:36px;">
+            <rect width="36" height="36" rx="10" fill="#E8935A"/>
+            <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+            <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+          </svg>
+          <span class="font-extrabold text-lg text-[#2E2A27] tracking-tight">机场便利店</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="/" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">首页</a>
+          <a href="/reviews" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">店长严选</a>
+          <a href="/guide" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">新手便当</a>
+          <a href="/devices" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">设备专柜</a>
+          <a href="/speedtest" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">测速冰箱</a>
+          <a href="/blog" class="px-3 py-2 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg transition-colors">便利店日志</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-medium text-carbonLight hover:text-warmOrange hover:bg-warmOrange/5 rounded-lg transition-colors">常见避坑</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center bg-oat/70 rounded-full px-3.5 py-2 gap-2 focus-within:ring-2 focus-within:ring-warmOrange/40 transition-shadow">
+            <svg class="w-4 h-4 text-carbonMuted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="blogSearchInput" placeholder="搜索文章或知识点..." class="bg-transparent outline-none text-sm text-carbon placeholder-carbonMuted w-36 lg:w-44" />
+          </div>
+          <button class="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-oat/60 transition-colors" id="menu-toggle" aria-label="打开菜单" aria-expanded="false">
+            <svg class="w-5 h-5 text-carbon" id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg class="w-5 h-5 text-carbon hidden" id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:hidden mobile-menu-enter bg-cream/95 navbar-blur border-t border-oat/40" id="mobile-menu">
+      <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+        <a href="/" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">首页</a>
+        <a href="/reviews" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">店长严选</a>
+        <a href="/guide" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">新手便当</a>
+        <a href="/devices" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">设备专柜</a>
+        <a href="/speedtest" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">测速冰箱</a>
+        <a href="/blog" class="block px-4 py-2.5 text-sm font-semibold text-warmOrange bg-warmOrange/5 rounded-lg">便利店日志</a>
+        <a href="/faq" class="block px-4 py-2.5 text-sm font-medium text-carbonLight hover:text-warmOrange rounded-lg">常见避坑</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full min-w-0">
+    <nav class="mb-6 text-xs text-[#6B6560] flex items-center gap-2 flex-wrap" aria-label="面包屑导航">
+      <a href="/" class="hover:text-[#D47A3F]">首页</a>
+      <span>/</span>
+      <a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a>
+      <span>/</span>
+      <span>网络协议与工程原理</span>
+      <span>/</span>
+      <span class="text-[#2E2A27] font-medium">流量嗅探原理</span>
+    </nav>
+
+    <article class="min-w-0">
+      <header class="mb-8 border-b border-[#EDE4D8] pb-7">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-4 bg-indigo-50 text-indigo-800 border-indigo-200">
+          <span>网络协议与工程原理</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-[34px] font-extrabold text-[#2E2A27] leading-tight mb-4 tracking-tight">代理客户端的流量嗅探（Sniffer）是什么：为什么能修好IP直连分流</h1>
+        <p class="text-sm md:text-base text-[#5C5650] leading-7 mb-4">明明把某个域名端端正正写进了分流规则，连接日志里却只冒出一串冷冰冰的IP地址，结果规则全数漏判、国内应用误走代理或海外网站被丢进直连。流量嗅探（Sniffer）就是专门用来帮客户端把丢失的域名重新认回来的那双眼睛。</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#6B6560]">
+          <span>发布日期：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>更新时间：<time datetime="2026-12-29">2026-12-29</time></span>
+          <span>预计阅读：约 9 分钟</span>
+        </div>
+      </header>
+
+      
+
+      <div class="mb-8 rounded-2xl bg-white border border-[#EDE4D8] p-4 md:p-5">
+        <div class="text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-2.5">本文要点速览</div>
+        <ul class="space-y-1.5 text-sm text-[#4A4541] leading-6 list-disc pl-5">
+          <li>明明把某个域名端端正正写进了分流规则，连接日志里却只冒出一串冷冰冰的IP地址，结果规则全数漏判、国内应用误走代理或海外网站被丢进直连。流量嗅探（Sniffer）就是专门用来帮客户端把丢失的域名重新认回来的那双眼睛。</li>
+        </ul>
+      </div>
+
+      
+      <section class="mb-9" id="sec-1">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">规则集明明写对了，为什么流量还是跑偏：IP直连盲区的由来</h2>
+        <div class="space-y-3">
+
+
+<div class="rounded-xl bg-[#FFF8F0] border-l-4 border-[#E8935A] px-4 py-3 text-sm text-[#4A4541] leading-6">流量嗅探不是破解或偷看你的加密聊天内容。它只读取握手开头本来就允许沿途协议栈识别的公开元数据（如TLS SNI或HTTP Host），并不会解密HTTPS业务载荷，也不需要安装任何根证书。</div></div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-2">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">Sniffer的工作原理：在不解密内容的前提下读取明文元数据</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      </section>
+
+      <section class="mb-9" id="sec-3">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">TLS ClientHello与HTTP Host之外：QUIC SNI及嗅探边界在哪里</h2>
+        <div class="space-y-3">
+
+</div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">主流协议可供嗅探的明文字段、触发时机与局限性对比</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">流量协议</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">可嗅探的目标字段</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">提取时机与方式</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">常见盲区与局限性</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTPS（TLS 1.2/1.3）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">ClientHello中的SNI扩展</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">TCP建连后首个TLS记录内解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启用ECH或目标为纯IP无SNI时失效</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTP（明文）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">请求头中的Host字段</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">读取首包HTTP请求头部文本</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅限明文流量，非标准端口需显式加入列表</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">HTTP/3（QUIC）</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">Initial包内嵌的TLS SNI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">解开固定初始封装并重组UDP分片</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">多包乱序或分片超限时解析难度增加</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">纯IP直连/P2P/SSH</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无标准域名元数据</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">嗅探器无法匹配已知协议指纹</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">只能回退依赖GeoIP、端口或进程名规则</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">自定义私有协议/DNS</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">无通用Host或SNI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">容易被误触发或完全跳过</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">不应盲目强开嗅探，避免增加首包等待</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-4">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">常见副作用与误判场景：override-destination、纯IP协议与CDN泛解析</h2>
+        <div class="space-y-3">
+
+<ul class="list-disc pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>非Web端口误判：把SSH、数据库或未知TCP端口粗暴塞进Sniffer列表，容易引发首包死锁或无效等待拖慢建连。</li><li>纯IP检测流量冲突：对只包含IP字面量的请求（例如访问1.1.1.1或内网网关地址），应跳过嗅探或禁止覆盖，避免破坏本地管理页访问。</li><li>特定应用兼容性：少数安全软件、金融客户端或内网SSO域名自带严格调度逻辑，建议纳入skip-domain例外名单。</li><li>额外的CPU与缓冲延迟：虽然常规HTTP/TLS嗅探开销极微，但在高并发路由设备上盲目扩大嗅探范围和QUIC重组队列，仍会带来可感知的内存与处理器负担。</li></ul></div>
+        
+        
+      <div class="my-6">
+        <div class="text-sm font-bold text-[#2E2A27] mb-2">典型流量嗅探配置项的作用、适用场景与潜在副作用</div>
+        <div class="overflow-x-auto rounded-xl border border-[#EDE4D8] bg-white shadow-sm">
+          <table class="min-w-full text-left border-collapse text-xs md:text-sm">
+            <thead class="bg-indigo-50/90 text-indigo-900">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">关键配置思路</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">核心作用</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">适用场景</th><th class="px-3.5 py-2.5 font-bold border-b border-[#EDE4D8] whitespace-nowrap">需警惕的副作用</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#F3ECE2]">
+              <tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">仅嗅探常见Web端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">将SNI/Host提取限定在80/443等端口</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">绝大多数透明代理与TUN分流环境</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">若应用走非常规HTTPS端口可能漏认</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">启用override-destination</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">用嗅探到的域名替换原IP作为出站目标</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合本地DNS防污染及远端就近解析</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">可能破坏客户端硬编码IP调度与探测</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">开启parse-pure-ip</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">即使目标已是纯IP地址也强制尝试嗅探</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">解决App自带DoH导致的纯IP分流盲区</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">少数内网直连服务或纯IP探测可能受影响</td></tr><tr class="bg-[#FDFBF7]"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配置skip-domain名单</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">对指定域名跳过嗅探或禁用目标覆盖</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">推送服务、苹果/微软直连或特定网银</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">维护不当可能漏掉关键例外造成误走代理</td></tr><tr class="bg-white"><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">配合QUIC端口嗅探</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">解析UDP 443的HTTP/3 Initial SNI</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">大量启用HTTP/3的现代浏览器与App</td><td class="px-3.5 py-2.5 text-[#4A4541] align-top leading-6">高并发软路由需关注分片重组内存占用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+      </div>
+      </section>
+
+      <section class="mb-9" id="sec-5">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-3.5 pl-3 border-l-4 border-indigo-400 leading-snug">稳定分流配置建议：如何搭配DNS模式、例外名单与验证步骤</h2>
+        <div class="space-y-3">
+
+
+<ol class="list-decimal pl-5 space-y-1.5 text-[#4A4541] leading-7 text-sm md:text-[15px]"><li>优先把嗅探端口收敛在常见Web端口，避免无脑通配全端口引发服务端先发包协议死锁。</li><li>在配合binary SRS等精简规则集使用时，注意定期检查连接面板的命中统计，确认Sniffer还原出的域名没有大面积误入兜底。</li><li>对于需要严格固定出口地域与纯净IP一致性的跨境业务环境，务必复核override-destination是否导致远端解析发生非预期漂移。</li><li>一旦遭遇连得上但完全打不开网页的怪现象，可暂时关闭Sniffer做二分对照，迅速确认是嗅探误覆盖还是DNS与路由故障。</li></ol>
+</div>
+        
+        
+      </section>
+
+      
+      <div class="mb-9 rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 text-sm text-[#4A4541] leading-7">
+        <span class="font-bold text-[#2E2A27]">关联参考：</span>阅读本文前，若想先建立横向对比视角，可配合查看 <a href="/articles/proxy-protocol-cpu-battery-overhead" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">加密协议与QUIC的CPU能耗分析</a>、<a href="/articles/geosite-srs-rule-engine-performance" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">SRS二进制规则集性能演进</a>、<a href="/articles/connected-but-no-internet-checklist" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">已连接却打不开网页7步排障清单</a>。实际部署或排查阶段也可延伸参考 <a href="/speedtest" class="font-medium text-indigo-700 underline decoration-dotted underline-offset-4 hover:text-[#D47A3F]">测速冰箱的评估与校验方法</a>。
+      </div>
+
+      
+      <section class="mb-10" id="faq">
+        <h2 class="text-xl md:text-2xl font-extrabold text-[#2E2A27] mb-4 pl-3 border-l-4 border-indigo-400">常见问题解答（FAQ）</h2>
+        <div class="space-y-3">
+          
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启流量嗅探（Sniffer）会不会泄露我的隐私或降低HTTPS安全性？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不会。流量嗅探完全运行在你自己的本地代理客户端或家庭路由器内部，且它读取的只是TLS ClientHello中的SNI扩展、QUIC Initial帧内嵌SNI或明文HTTP的Host请求头。这些字段在加密隧道建立前本来就是可见的路由元数据，Sniffer既不安装中间人根证书，也不解密任何加密后的网页内容、账号密码或业务载荷。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>我已经用了fake-ip模式，还有必要打开Sniffer吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">依然建议作为兜底保留。fake-ip虽然能管住乖乖调用系统DNS的绝大多数应用，但现在不少浏览器和App内置了DoH（加密DNS），或者干脆硬编码了某些公共DNS服务器IP直连查询，这些请求会绕过fake-ip映射表直接以纯IP到达代理核心。保留轻量Web端口的Sniffer，就能把这些漏网之鱼的域名重新认回来。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>开启override-destination和不开启有什么本质区别？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">不开启时，Sniffer提取出域名仅用于内部规则匹配，帮你决定这条连接该走直连还是哪个代理分组，实际向外建连时仍沿用原来的纯IP目标；开启后，核心还会把出站目标地址直接替换成嗅探到的域名。后者好处是能让远端代理在出口侧重新解析出更优的CDN IP并规避本地污染，缺点是少数硬编码IP调度的应用可能因此出现兼容问题。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么打开Sniffer后，家里某款智能家居App反而离线了？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">部分物联网设备或厂商私有云客户端虽然借用了443等常见端口，但实际跑的是自定义心跳协议，或者携带了非标准伪造的SNI标识。Sniffer试图解析并强制覆盖目标地址后，设备反而无法连上原本的调度服务器。遇到这种情况，只需把对应厂商域名或设备局域网IP段加入skip-domain或例外跳过列表即可恢复正常。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>为什么不应该把所有TCP端口都放进Sniffer嗅探列表？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">因为有些非Web协议（比如SSH、SMTP或部分数据库协议）在连接建立后是服务端先发送欢迎报文，客户端要等收到横幅后才说话。如果你对这些端口强开嗅探，代理核心会死等客户端先发ClientHello或HTTP请求头，双方互等直到连接超时，表现为SSH怎么都连不上或者邮件客户端卡死。所以端口务必精准收敛。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>HTTP/3（QUIC）流量也能被Sniffer嗅探出域名吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">可以，前提是你的代理内核支持QUIC嗅探并且在配置中启用了UDP 443等对应端口。虽然QUIC对数据包进行了封装，但首个Initial数据包中依然包含TLS 1.3 ClientHello以及SNI信息，且规范使用的是公开固定的初始密钥，因此客户端内核在收到并重组相关UDP分片后，能够准确提取目标域名用于规则匹配。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>如果目标网站启用了ECH（Encrypted ClientHello），Sniffer会失效吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">在ECH全面生效的情况下，真正敏感的目标站点SNI会被加密隐藏，外层仅保留一个公开的公共域（如CDN共享入口名）。此时仅靠嗅探ClientHello确实无法还原出真实的内部业务域名，分流会更依赖代理客户端接管的DNS解析本身（如fake-ip）或IP/进程规则。目前ECH仍在逐步普及中，短期内传统SNI嗅探仍覆盖绝大多数场景。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>Sniffer会明显增加手机或软路由的CPU耗电吗？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">正常仅针对80/443等常见端口做TLS SNI与HTTP Host提取时，只在每条新连接建立最初的寥寥几百字节上运行一次，并不会持续扫描后续传输的几个GB视频流量，因此平均算力开销很小。不过在高并发软路由上若开启大范围端口匹配或大量QUIC多包分片缓存重组，还是会带来一定的内存与处理器占用增加，合理收敛端口就能避免浪费。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>怎么验证Sniffer到底有没有在我的客户端里正常工作？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">最直观的办法是打开客户端的实时连接（Connections）界面，找一个先前内置DoH或习惯纯IP直连的应用发起访问。如果该条连接记录里的目标从纯IP变成了真实域名，并且命中了对应的DOMAIN或RULE-SET规则而非兜底规则，同时能在连接详情里看到sniffHost等相关信息，就说明嗅探已经成功生效。</p>
+          </details>
+          <details class="group rounded-xl bg-white border border-[#EDE4D8] px-4 py-3 open:border-[#E8935A]">
+            <summary class="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-sm md:text-[15px] text-[#2E2A27] leading-6">
+              <span>配置了Sniffer以后，连接突然完全打不开网页怎么快速排查？</span>
+              <span class="faq-preview-chevron text-[#E8935A] flex-shrink-0 mt-0.5">▾</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-[#F3ECE2] text-sm text-[#4A4541] leading-7">先做最简单的二分法测试：把sniffer.enable临时改为false并重载配置，看网页是否立刻恢复。如果关闭后恢复，重点检查是否把非Web端口误加入了列表、override-destination是否触发了本地解析与远端调度冲突，或是不是特定域名需要加入skip名单；如果关闭后依然打不开，问题通常在DNS配置、节点本身连通性或本地路由，按基础排障清单继续往下查即可。</p>
+          </details>
+        </div>
+      </section>
+
+      
+      <section class="mb-10 rounded-2xl bg-[#FFF8F0] border border-[#EDE4D8] p-5 md:p-6">
+        <h2 class="text-lg md:text-xl font-extrabold text-[#2E2A27] mb-3">站内延伸阅读与对照货架</h2>
+        <p class="text-xs md:text-sm text-[#6B6560] mb-4">以下站内页面均与本文主题直接相关，便于按场景继续查验参数、配置步骤或排查报错：</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/proxy-protocol-cpu-battery-overhead" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">加密协议与QUIC的CPU能耗分析</a>
+            <span class="text-xs text-[#6B6560] block mt-1">了解高并发下QUIC分片重组及加解密协议对软路由和移动芯片算力的真实影响。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/geosite-srs-rule-engine-performance" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">SRS二进制规则集性能演进</a>
+            <span class="text-xs text-[#6B6560] block mt-1">配合Sniffer还原的域名信息，发挥SRS二进制规则集低内存高效率的匹配优势。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/connected-but-no-internet-checklist" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">已连接却打不开网页7步排障清单</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若误配嗅探导致连接显示已建立却打不开网页，按7步清单逐层二分排查。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/speedtest" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">测速冰箱的评估与校验方法</a>
+            <span class="text-xs text-[#6B6560] block mt-1">确认分流修复后，再用晚高峰延迟与实际加载表现检验规则是否生效。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/articles/2026-airport-ladder-crossborder-ecommerce-guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">跨境电商与社媒稳连指南</a>
+            <span class="text-xs text-[#6B6560] block mt-1">在跨境电商与社媒运营中警惕override-destination导致的解析与IP地域漂移。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/blog" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">便利店日志专栏</a>
+            <span class="text-xs text-[#6B6560] block mt-1">返回专栏阅读更多分流原理与协议工程解析。</span>
+          </li>
+          <li class="rounded-xl bg-white border border-[#EDE4D8] px-3.5 py-2.5 hover:border-[#E8935A] transition-colors">
+            <a href="/guide" class="font-semibold text-[#2E2A27] hover:text-[#D47A3F] leading-snug block">新手便当上手教程</a>
+            <span class="text-xs text-[#6B6560] block mt-1">若尚未熟悉TUN模式与fake-ip基础概念，可先查阅入门上手教程。</span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="bg-[#F8F5F0] border-t border-[#F0EAE1] py-10 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-[#6B6560]">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="width:24px;height:24px;">
+              <rect width="36" height="36" rx="8" fill="#E8935A"/>
+              <path d="M10 18L16 12V24L10 18Z" fill="#FFF8F0"/>
+              <path d="M18 12L26 18L18 24V12Z" fill="#F5D78E"/>
+            </svg>
+            <span class="font-bold text-sm text-[#2E2A27]">机场便利店 Speed Mart</span>
+          </div>
+          <p class="leading-relaxed">24 小时不打烊的跨境网络知识货架。坚持口径透明、结构化对照与理性选型。</p>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">专栏导航</div>
+          <ul class="space-y-2">
+            <li><a href="/" class="hover:text-[#D47A3F]">首页</a></li>
+            <li><a href="/reviews" class="hover:text-[#D47A3F]">店长严选</a></li>
+            <li><a href="/guide" class="hover:text-[#D47A3F]">新手便当</a></li>
+            <li><a href="/devices" class="hover:text-[#D47A3F]">设备专柜</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">知识与参考</div>
+          <ul class="space-y-2">
+            <li><a href="/speedtest" class="hover:text-[#D47A3F]">测速冰箱</a></li>
+            <li><a href="/blog" class="hover:text-[#D47A3F]">便利店日志</a></li>
+            <li><a href="/network-sla-cost-whitepaper-2026" class="hover:text-[#D47A3F]">网络链路成本白皮书</a></li>
+            <li><a href="/faq" class="hover:text-[#D47A3F]">常见避坑指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-[#2E2A27] mb-3">版权与口径说明</div>
+          <p class="leading-relaxed mb-2">本站文章遵循 CC BY-NC-SA 4.0 许可协议。涉及的第三方套餐与价格请以服务商官网实时页面为准。</p>
+          <p class="text-[11px] text-[#8A8480]">© 2026 机场便利店 jichangbianli.org</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      window.addEventListener('scroll', function() {
+        var top = document.body.scrollTop || document.documentElement.scrollTop;
+        var h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        var bar = document.getElementById('readingProgressBar');
+        if (bar) bar.style.width = (h > 0 ? (top / h) * 100 : 0) + '%';
+      });
+      var btn = document.getElementById('menu-toggle');
+      var menu = document.getElementById('mobile-menu');
+      var io = document.getElementById('menu-icon-open');
+      var ic = document.getElementById('menu-icon-close');
+      if (btn && menu) {
+        btn.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          if (io) io.classList.toggle('hidden', open);
+          if (ic) ic.classList.toggle('hidden', !open);
+        });
+      }
+      var s = document.getElementById('blogSearchInput');
+      if (s) {
+        s.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            var v = s.value.trim();
+            window.location.href = '/blog' + (v ? ('?q=' + encodeURIComponent(v)) : '');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
